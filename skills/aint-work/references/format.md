@@ -207,7 +207,8 @@ frontmatter：
 
 - 加载方式只决定上下文中放什么，执笔者可以读到作品中的全部文档。希望延后揭示的内容，在文档里用自然语言写明揭示时机。
 - `_index.md`：目录摘要，frontmatter 的 `summary` 作为整个目录在索引中的一行；配合子文档 `load: none`，索引只显示目录级摘要。
-- 正文中的 `[[id]]` 在执笔者用 read 读取该文档时补全为 `[[id]](/work/lore/…)`；目标必须是存在的文档 ID，否则校验报 `E-REF`。`always` 文档的正文直接进入上下文，其中的 `[[id]]` 不会补全。
+- 在设定正文中用 `[[id]]` 引用另一份设定。正文作为 `always` 资料进入上下文或由 `read` 读取时，执笔者会看到 `[[id]](/work/lore/…)`。路径取自目标文档，目标可以是 `load: none`。校验器对缺失的目标 ID 报 `E-REF`。
+- 引用按文本匹配，行内代码和代码块中的 `[[id]]` 也会补全。完整路径和已有的 `[[id]](路径)` 按原文呈现。
 - `always` 文档开局就在执笔者的上下文里：执笔指令按标题提及即可，不必让执笔者去读；它的 `summary` 不出现在设定索引中，只在执笔者 list 目录时作为一行说明。
 - `kind: character` 或写了 `display` 的文档登记为人物：`<say who>` 可以写它的 ID、标题或别名。
 - 索引建议 ≤ 150 条或 6k token；更多时用目录摘要与 `load: none`。
@@ -410,8 +411,8 @@ custom_css: ui/custom.css
 | `<act cmd>`、选项（含静态开场选项）的 `command` | 以 `/` 开头的完整命令：`/命令 参数` |
 | `<ui-button command args>` | 命令名（可带 `/`），参数另写在 `args` |
 | `layout.yaml` 的 `command_bar` | 不带 `/` 的命令名 |
-| 设定文档正文中的 `[[id]]` | 文档 ID；执笔者读取该文档时补全为路径 |
-| 执笔指令、`always` 文档、命令模板、开场指引中希望执笔者去读的文件 | 完整路径 `/work/lore/…`、`/work/assets/…`（这些地方的 `[[id]]` 不会补全） |
+| 设定文档正文中的 `[[id]]` | 目标文档 ID，常驻正文与 `read` 结果中均附上目标路径 |
+| 执笔指令、命令模板、生成式开场指引中希望执笔者去读的文件 | 完整路径 `/work/lore/…`、`/work/assets/…` |
 | 状态路径（`update_state`、`initial_state`、`{{ state.… }}`） | 点分路径；map 的键可以出现在 `initial_state` 与 `update_state` 中，开局表单的 `key` 不能指向 map 的键 |
 | 命令的 `mode_style`、选项的 `style` | 样式标签名 |
 

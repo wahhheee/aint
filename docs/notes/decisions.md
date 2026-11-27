@@ -46,7 +46,7 @@
 | D-32 | `engine` 比较独立的**作品能力版本**（程序内置，目前 `2.0`），与程序发布版本解耦；多开场格式属于能力版本 `2.0` | `internal/work/engine.go` |
 | D-33 | 静态开场节点存两条消息：合成的 user `<input kind="opening">（开场）</input>` + 助手开场正文与选项工具调用（有选项时）；历史始终以 user 开头，首轮作答回填为工具结果 | `internal/save/opening.go` |
 | D-34 | 模型价格带货币；费用按货币分别汇总，不做汇率换算 | `internal/llm/usage.go`、`usage_log.currency`、`internal/usage`（汇总） |
-| D-35 | AI 读取设定文档时把 `[[id]]` 补全为路径（不改作品文件）；校验器检查链接目标 | `internal/work/links.go` |
+| D-35 | 设定正文作为常驻资料进入上下文或由 `read` 读取时，`[[id]]` 均附上目标文档路径。作品文件保留原文，校验器检查目标 ID | `internal/work/links.go` |
 | D-36 | 作者模板中的 `turn` 是对象，`turn.no` 为回合序号 | `internal/panel`、`internal/runtime/turn.go` |
 | D-37 | 开发版本是"树哈希即版本身份"的例外：每部作品至多一个，原地更新，不参与去重 | `store/migrations/0001_init.sql`（部分唯一索引） |
 | D-38 | 视觉语言取材线装书：宣纸白、墨、磁青、泥金；书架以线装书封面呈现 | `web/src/styles/globals.css`、`features/library/WorkCover.tsx` |

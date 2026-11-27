@@ -163,7 +163,7 @@ func (b *Builder) renderL3(ctx context.Context, in BuildInput) []llm.Part {
 		if d.Load != "always" || d.IsIndex {
 			continue
 		}
-		fmt.Fprintf(&sb, "<lore path=\"/work/%s\" title=\"%s\">\n%s\n</lore>\n", d.Path, d.Title, strings.TrimSpace(d.Body))
+		fmt.Fprintf(&sb, "<lore path=\"/work/%s\" title=\"%s\">\n%s\n</lore>\n", d.Path, d.Title, strings.TrimSpace(in.Work.LinkDocs(d.Body)))
 	}
 	var parts []llm.Part
 	if sb.Len() > 0 {

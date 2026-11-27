@@ -290,6 +290,48 @@ func (r recordingProvider) Stream(ctx context.Context, m *llm.Model, req *llm.Re
 	return r.Provider.Stream(ctx, m, req)
 }
 
+func TestResidentLoreLinksMatchRead(t *testing.T) {
+	const target = "/work/lore/characters/keeper.md"
+	const original = "灯塔由 [[old-chen]] 看守。档案在 " + target + "，交班记录见 [[old-chen]](" + target + "#交班)。"
+	const want = "灯塔由 [[old-chen]](" + target + ") 看守。档案在 " + target + "，交班记录见 [[old-chen]](" + target + "#交班)。"
+	files := work.NewFileSet()
+	for name, body := range map[string]string{
+		"work.yaml":                 "format: 1\nid: test.lore-links\nversion: 1.0.0\ntitle: 灯塔\nopenings:\n  - {id: default, title: 黄昏, mode: generate}\n",
+		"lore/harbor.md":            "---\ntitle: 港口\nload: always\n---\n" + original,
+		"lore/characters/keeper.md": "---\nid: old-chen\nload: none\n---\n## 交班\n日落时交班。",
+	} {
+		if err := files.Add(name, []byte(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	script := &fake.Script{Responses: []fake.Response{
+		{ToolCalls: []fake.ToolCall{{Name: "read", Args: map[string]any{"path": "/work/lore/harbor.md"}}}},
+		{Text: "老陈登上灯塔。"},
+	}}
+	var reqs []*llm.Request
+	e := setupWith(t, recordingProvider{Provider: fake.New(script), reqs: &reqs})
+	imported, err := work.NewService(e.db, e.blobs).ImportFileSet(t.Context(), files, work.Source{Type: "dir"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sv, err := e.saves.Create(t.Context(), save.CreateParams{WorkID: imported.WorkID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	play(t, e, sv.ID, save.TurnInput{Kind: save.InputOpening})
+	if len(reqs) != 2 {
+		t.Fatalf("模型调用次数 = %d，期望 2", len(reqs))
+	}
+	if got := reqs[0].Messages[0].TextOf(); !strings.Contains(got, want) {
+		t.Errorf("常驻设定缺少完整引用行 %q：\n%s", want, got)
+	}
+	msgs := reqs[1].Messages
+	results := toolResults(msgs[len(msgs)-1])
+	if len(results) != 1 || len(results[0].Parts) != 1 || !strings.Contains(results[0].Parts[0].Text, want) {
+		t.Errorf("read 结果缺少完整引用行 %q：%+v", want, msgs[len(msgs)-1])
+	}
+}
+
 // read 与 list：读取设定文档（补全 [[id]] 链接，D-35）、列出记忆目录，结果回填后继续写正文。
 func TestReadAndListTools(t *testing.T) {
 	script := &fake.Script{Responses: []fake.Response{
