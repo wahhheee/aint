@@ -1,19 +1,14 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { EditorView } from '@codemirror/view'
 
-/** 软键盘和候选词栏改变可见视口时，编辑区跟随其上下边界。 */
+/** 手机编辑区随横幅或软键盘改变高度时，将光标保持在可见范围内。 */
 export function useEditorViewport(mobile: boolean, editor: RefObject<EditorView | null>) {
   const workspace = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const host = workspace.current
     if (!mobile || !host) return
-    const viewport = window.visualViewport
-    let frame = 0
 
     function measure() {
-      if (!host || (viewport && viewport.scale !== 1)) return
-      host.style.setProperty('--editor-height', (viewport?.height ?? window.innerHeight) + 'px')
-      host.style.setProperty('--editor-top', (viewport?.offsetTop ?? 0) + 'px')
       editor.current?.requestMeasure({
         key: host,
         read(view) {
@@ -33,25 +28,13 @@ export function useEditorViewport(mobile: boolean, editor: RefObject<EditorView 
       })
     }
 
-    function schedule() {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(measure)
-    }
-
-    measure()
-    viewport?.addEventListener('resize', schedule)
-    viewport?.addEventListener('scroll', schedule)
-    window.addEventListener('resize', schedule)
-    host.addEventListener('focusin', schedule)
+    const observer = new ResizeObserver(measure)
+    observer.observe(host)
+    host.addEventListener('focusin', measure)
 
     return () => {
-      cancelAnimationFrame(frame)
-      viewport?.removeEventListener('resize', schedule)
-      viewport?.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
-      host.removeEventListener('focusin', schedule)
-      host.style.removeProperty('--editor-height')
-      host.style.removeProperty('--editor-top')
+      observer.disconnect()
+      host.removeEventListener('focusin', measure)
     }
   }, [mobile, editor])
 

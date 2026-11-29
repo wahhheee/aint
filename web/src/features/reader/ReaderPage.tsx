@@ -80,7 +80,7 @@ export function ReaderPage() {
       </div>
     )
   }
-  if (!presentation.data || !settings.data) return <div className="h-dvh" aria-busy />
+  if (!presentation.data || !settings.data) return <div className="h-full" aria-busy />
 
   return (
     <DebugCaptureGate key={saveId} saveId={saveId} autoCapture={settings.data.play.auto_debug}>
@@ -265,7 +265,7 @@ function ReaderView({ loadEarlier, loadingEarlier, saveId, presentation, timelin
   return (
     <ReaderContext.Provider value={ctx}>
       <MarkupProvider value={markupCtx}>
-        <div className="work-root relative isolate flex h-dvh overflow-hidden bg-paper" style={readingStyle}>
+        <div className="work-root relative isolate flex h-full overflow-hidden bg-paper" style={readingStyle}>
           {/* 作品主题的背景图（低透明度的纸纹、雾气等），在舞台背景之下 */}
           {theme?.reading.backdrop && <div aria-hidden className="work-backdrop pointer-events-none absolute inset-0 bg-cover bg-center" />}
           {/* 舞台背景铺满整页（侧栏是半透明的磨砂面，背景从下面透出来） */}

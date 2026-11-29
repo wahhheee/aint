@@ -1,0 +1,61 @@
+import { expect, test, type Page } from '@playwright/test'
+
+async function showBanner(page: Page) {
+  await page.route('**/api/v1/auth/status', (route) => route.fulfill({ json: { enabled: false, authenticated: true, exposed: true } }))
+}
+
+async function expectPageFits(page: Page) {
+  await expect(page.getByRole('link', { name: '设置访问密码' })).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
+}
+
+test('访问提示下的书架、作品详情与设置在内容区内滚动', async ({ page }) => {
+  await showBanner(page)
+  for (const path of ['/', '/works/aint.inverted-stars', '/settings/access']) {
+    await page.goto(path)
+    const main = page.getByRole('main')
+    await expect(main.getByRole('heading').first()).toBeVisible()
+    await expect(main).toBeInViewport({ ratio: 1 })
+    await main.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await expectPageFits(page)
+  }
+})
+
+test('访问提示下的阅读输入栏完整可见', async ({ page, request }) => {
+  const response = await request.post('/api/v1/saves', { data: { work_id: 'aint.misty-harbor' } })
+  expect(response.ok()).toBeTruthy()
+  const save = await response.json()
+  await showBanner(page)
+  await page.goto(`/play/${save.id}`)
+  await expect(page.getByRole('button', { name: '发送', exact: true })).toBeInViewport({ ratio: 1 })
+  await expectPageFits(page)
+})
+
+test('访问提示下的编辑器顶栏和底部状态栏完整可见', async ({ page, request, isMobile }) => {
+  const response = await request.post('/api/v1/drafts', { data: { title: '横幅布局测试' } })
+  expect(response.ok()).toBeTruthy()
+  const draft = await response.json()
+  await showBanner(page)
+  await page.goto(`/edit/${draft.id}`)
+  const editor = page.getByRole('main')
+  await expect(editor.getByRole('heading', { name: '横幅布局测试' })).toBeVisible()
+  await expect(editor.getByRole('button', { name: '问题', exact: true })).toBeInViewport({ ratio: 1 })
+  const banner = page.getByRole('alert').filter({ hasText: '设置访问密码' })
+  const bounds = (await banner.boundingBox())!
+  expect((await editor.boundingBox())!.y).toBeCloseTo(bounds.y + bounds.height, 0)
+  await expectPageFits(page)
+
+  if (isMobile) {
+    // 模拟软键盘弹出后可见视口的高度和顶部偏移。
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!
+      Object.defineProperties(viewport, { height: { value: 400, configurable: true }, offsetTop: { value: 60, configurable: true } })
+      viewport.dispatchEvent(new Event('resize'))
+    })
+    const keyboardBanner = (await banner.boundingBox())!
+    const keyboardEditor = (await editor.boundingBox())!
+    expect(keyboardBanner.y).toBe(60)
+    expect(keyboardEditor.y).toBeCloseTo(keyboardBanner.y + keyboardBanner.height, 0)
+    expect(keyboardEditor.y + keyboardEditor.height).toBeCloseTo(460, 0)
+  }
+})

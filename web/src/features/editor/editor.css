@@ -1,7 +1,7 @@
 .editor-workspace {
   display: flex;
   flex-direction: column;
-  height: var(--editor-height, 100dvh);
+  height: 100%;
   overflow: hidden;
   background: var(--paper);
   color: var(--ink);
@@ -314,11 +314,6 @@
   }
 }
 @media (max-width: 767px) {
-  .editor-workspace {
-    position: fixed;
-    inset-inline: 0;
-    top: var(--editor-top, 0px);
-  }
   .editor-actions {
     flex: 0 0 100%;
     justify-content: flex-end;

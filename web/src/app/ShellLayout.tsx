@@ -11,7 +11,7 @@
  *   │ 演示模型 ◐ │                      │     │                      │
  *   └──────────┴──────────────────────┘     └──────────────────────┘
  *
- * 外壳本身不滚动（h-dvh），只有内容区滚动，并且始终预留滚动条的位置（.scroll-stable）：
+ * 外壳填满横幅下方的可用空间，内容区独立滚动，并始终预留滚动条的位置（.scroll-stable）：
  * 切换页面或标签时内容长短变化，侧栏、顶栏与内容的左边缘都不会移动。
  */
 import { LibraryBig, Settings2, type LucideIcon } from 'lucide-react'
@@ -35,7 +35,7 @@ export function ShellLayout() {
   }, [pathname])
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex h-full overflow-hidden">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />

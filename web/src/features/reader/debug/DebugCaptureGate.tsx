@@ -21,5 +21,5 @@ export function DebugCaptureGate({ saveId, autoCapture, children }: { saveId: st
     })
   }, [saveId, captureOnEntry, mutate])
 
-  return ready ? children : <div className="h-dvh" aria-busy />
+  return ready ? children : <div className="h-full" aria-busy />
 }
