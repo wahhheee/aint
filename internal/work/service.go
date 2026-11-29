@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/yuin/goldmark"
 
@@ -20,7 +21,7 @@ import (
 
 // Source 记录作品版本的来源（work_versions.source）。
 type Source struct {
-	Type   string `json:"type"`            // zip | dir | github | url | dev | builtin
+	Type   string `json:"type"`            // zip | dir | github | url | dev | builtin | local
 	Name   string `json:"name,omitzero"`   // builtin 名称、zip 文件名、浏览器上传的文件夹名
 	Path   string `json:"path,omitzero"`   // dev 的本机路径（dir 是浏览器上传的文件夹，没有路径）
 	Repo   string `json:"repo,omitzero"`   // github：owner/repo
@@ -38,8 +39,11 @@ type Service struct {
 
 	analyze Analyzer // 编译后补充报告（token 估算）；为空时只做编译期检查
 
-	mu    sync.Mutex
-	cache map[string]*Model // 版本 ID → 编译结果（TODO(M1)：缓存需要 LRU 淘汰与容量上限）
+	watch      atomic.Pointer[directoryWatcher]
+	builtinIDs sync.Map   // 程序内嵌的作品 ID，包括已从书架删除的示例。
+	draftMu    sync.Mutex // 串行化编辑器对创作目录的读改写。
+	mu         sync.Mutex
+	cache      map[string]*Model // 版本 ID → 编译结果（TODO(M1)：缓存需要 LRU 淘汰与容量上限）
 }
 
 // SetAnalyzer 设置编译后补充报告的分析器（app.wire 中设置为 contextx.Analyze）。在开始导入之前调用。
@@ -75,6 +79,10 @@ func (s *Service) ImportFileSet(ctx context.Context, set *FileSet, src Source) (
 		return s.importDev(ctx, set, src, "")
 	}
 	m, rep := s.compile(set)
+	return s.importFixed(ctx, set, src, m, rep)
+}
+
+func (s *Service) importFixed(ctx context.Context, set *FileSet, src Source, m *Model, rep *Report) (*ImportResult, error) {
 	if rep.HasErrors() {
 		n, _ := rep.Count()
 		return nil, errs.New(errs.CodeWorkInvalid, "作品有 %d 处错误，无法导入", n).WithDetails(rep)
@@ -88,6 +96,9 @@ func (s *Service) ImportFileSet(ctx context.Context, set *FileSet, src Source) (
 		}
 		if existing != "" {
 			res.VersionID = existing
+			if src.Type == "local" {
+				return nil
+			}
 			if src.Type != "builtin" {
 				return setLatest(ctx, tx, m.Manifest.ID, existing, src)
 			}
@@ -144,6 +155,7 @@ func (s *Service) EnsureBuiltins(ctx context.Context, fsys fs.FS) {
 			m, rep := Compile(set)
 			var deleted int
 			if !rep.HasErrors() {
+				s.builtinIDs.Store(m.Manifest.ID, true)
 				if err := s.db.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM settings WHERE key = ?`, "deleted_builtin:"+m.Manifest.ID).Scan(&deleted); err != nil {
 					slog.WarnContext(ctx, "读取内置作品删除标记失败", "err", err)
 					continue
@@ -184,17 +196,18 @@ type VersionInfo struct {
 
 // Summary 是书架上的作品卡片。
 type Summary struct {
-	ID            string      `json:"id"`
-	Title         string      `json:"title"`
-	Subtitle      string      `json:"subtitle,omitzero"`
-	Description   string      `json:"description,omitzero"`
-	Tags          []string    `json:"tags"`
-	ContentRating string      `json:"content_rating,omitzero"`
-	Authors       []Author    `json:"authors"`
-	Latest        VersionInfo `json:"latest"`
-	SaveCount     int         `json:"save_count"`
-	UpdatedAt     int64       `json:"updated_at"`
-	CoverURL      string      `json:"cover_url,omitzero"` // 作品提供封面图时（work.yaml 的 cover）；没有时前端用标题生成排版封面
+	ID            string       `json:"id"`
+	Title         string       `json:"title"`
+	Subtitle      string       `json:"subtitle,omitzero"`
+	Description   string       `json:"description,omitzero"`
+	Tags          []string     `json:"tags"`
+	ContentRating string       `json:"content_rating,omitzero"`
+	Authors       []Author     `json:"authors"`
+	HasDraft      bool         `json:"has_draft"`
+	Latest        *VersionInfo `json:"latest"`
+	SaveCount     int          `json:"save_count"`
+	UpdatedAt     int64        `json:"updated_at"`
+	CoverURL      string       `json:"cover_url,omitzero"` // 作品提供封面图时（work.yaml 的 cover）；没有时前端用标题生成排版封面
 }
 
 // Detail 是作品详情页。
@@ -218,10 +231,15 @@ func versionInfo(v versionRow) VersionInfo {
 
 func summaryOf(w workRow, v versionRow) Summary {
 	mf := v.Manifest
+	var latest *VersionInfo
+	if v.ID != "" {
+		info := versionInfo(v)
+		latest = &info
+	}
 	return Summary{
-		ID: w.ID, Title: mf.Title, Subtitle: mf.Subtitle, Description: mf.Description,
+		ID: w.ID, Title: w.Title, Subtitle: mf.Subtitle, Description: mf.Description,
 		Tags: nonNil(mf.Tags), ContentRating: mf.ContentRating, Authors: nonNil(mf.Authors),
-		Latest: versionInfo(v), SaveCount: w.SaveCount, UpdatedAt: w.UpdatedAt,
+		Latest: latest, HasDraft: w.DraftPath != "" || w.DevPath != "", SaveCount: w.SaveCount, UpdatedAt: w.UpdatedAt,
 	}
 }
 
@@ -233,6 +251,10 @@ func (s *Service) List(ctx context.Context) ([]Summary, error) {
 	}
 	out := make([]Summary, 0, len(rows))
 	for _, w := range rows {
+		if w.LatestVersionID == "" {
+			out = append(out, summaryOf(w, versionRow{}))
+			continue
+		}
 		v, err := getVersion(ctx, s.db.Read(), w.LatestVersionID)
 		if err != nil {
 			return nil, fmt.Errorf("读取作品 %s 的最新版本失败: %w", w.ID, err)
@@ -287,6 +309,10 @@ func (s *Service) Get(ctx context.Context, workID string) (*Detail, error) {
 	d.Openings = mf.OpeningSummaries()
 	d.Report = &latest.Report
 
+	if latest.ID == "" {
+		d.Report = &Report{Issues: []Issue{}}
+		return d, nil
+	}
 	if m, err := s.Model(ctx, latest.ID); err == nil && m.Readme != "" {
 		var buf bytes.Buffer
 		// goldmark 默认不输出原始 HTML（安全）；前端展示前仍会经 DOMPurify 净化。
@@ -344,7 +370,7 @@ func (s *Service) Model(ctx context.Context, versionID string) (*Model, error) {
 		// 入库时校验通过，此处仍报错说明编译器规则变严了（程序升级）；带上报告便于排查。
 		return nil, errs.New(errs.CodeWorkInvalid, "作品版本无法加载").WithDetails(rep)
 	}
-	m.VersionID, m.WorkID, m.IsDev = v.ID, v.WorkID, v.IsDev
+	m.VersionID, m.WorkID, m.IsDev, m.IsPreview = v.ID, v.WorkID, v.IsDev || v.Source.Type == "preview", v.Source.Type == "preview"
 	s.cache[versionID] = m
 	return m, nil
 }

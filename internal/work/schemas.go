@@ -25,6 +25,9 @@ func JSONSchemas() map[string]schemaObject {
 	prop(openingConf, "id")["pattern"] = reDocID.String()
 	prop(openingConf, "title")["minLength"] = 1
 	enum(prop(openingConf, "mode"), "static", "generate")
+	prop(openingConf, "mode")["description"] = "开场正文的产生方式。"
+	prop(openingConf, "mode")["markdownEnumDescriptions"] = []string{"直接展示作者写的开场，须填写 file。", "由执笔者生成第一幕，file 可提供开场指引。"}
+	prop(openingConf, "file")["description"] = "作品内的开场正文或生成指引路径。"
 	openingConf["if"] = schemaObject{"properties": schemaObject{"mode": schemaObject{"const": "static"}}}
 	openingConf["then"] = schemaObject{"required": []string{"file"}, "properties": schemaObject{"file": schemaObject{"minLength": 1}}}
 	enum(prop(manifest, "presentation", "dialogue"), "plain", "tagged")
@@ -34,6 +37,10 @@ func JSONSchemas() map[string]schemaObject {
 	enum(prop(form, "type"), "text", "textarea", "number", "select", "multiselect", "toggle")
 	doc := schemaOf(reflect.TypeFor[docFront]())
 	enum(prop(doc, "load"), "always", "index", "none")
+	prop(doc, "load")["description"] = "设定正文进入上下文的方式；省略时沿用 docs.default_load。"
+	loadHelp := []string{"每回合提供正文。", "提供索引，按需读取正文。", "省略索引，仍可通过链接或检索读取。"}
+	prop(doc, "load")["markdownEnumDescriptions"] = loadHelp
+	prop(manifest, "docs", "default_load")["markdownEnumDescriptions"] = loadHelp
 	command := schemaOf(reflect.TypeFor[cmdFront]())
 	enum(prop(command, "present")["items"].(schemaObject), "slash", "mode", "button")
 	layout := schemaOf(reflect.TypeFor[Layout]())

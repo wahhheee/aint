@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/png"
 	"io/fs"
+	"maps"
 	"os"
 	"strings"
 	"testing"
@@ -261,5 +262,50 @@ func TestAssetMagic(t *testing.T) {
 	}
 	if len(m.Assets) != 2 {
 		t.Fatalf("有问题的素材不进入素材索引：%+v", m.Assets)
+	}
+}
+
+func TestIndependentDiagnostics(t *testing.T) {
+	const manifest = `format: 1
+id: test.story
+title: 故事
+version: 1.0.0
+openings:
+  - {id: first, title: 开场, mode: generate, initial_state: {score: 1}}
+new_game: {fields: [{key: score, type: number}]}
+`
+	for _, tc := range []struct {
+		name, manifest string
+		manifestErrors int
+	}{
+		{"清单可读", manifest, 0},
+		{"清单损坏", "openings: [", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			set := NewFileSet()
+			for p, text := range map[string]string{
+				"work.yaml":              tc.manifest,
+				"state.yaml":             "fields:\n  score: {type: number, default: 文本}\n  other: {type: count}\n",
+				"ui/panels/story.liquid": "{% broken_tag %}",
+			} {
+				if err := set.Add(p, []byte(text)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, rep := Compile(set)
+			got := map[string]int{}
+			for _, issue := range rep.Issues {
+				if issue.Level == LevelError {
+					got[issue.Path]++
+				}
+			}
+			want := map[string]int{"state.yaml": 2, "ui/panels/story.liquid": 1}
+			if tc.manifestErrors > 0 {
+				want["work.yaml"] = tc.manifestErrors
+			}
+			if !maps.Equal(got, want) {
+				t.Fatalf("独立检查结果：%+v", rep.Issues)
+			}
+		})
 	}
 }

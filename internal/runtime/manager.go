@@ -208,8 +208,14 @@ func (m *Manager) submitOperation(ctx context.Context, saveID, parentID string, 
 	if err := validateInput(in); err != nil {
 		return "", err
 	}
-	if _, err := m.d.Saves.Get(ctx, saveID); err != nil {
+	sv, err := m.d.Saves.Get(ctx, saveID)
+	if err != nil {
 		return "", err
+	}
+	if sv.TrialHash != "" {
+		if _, _, err := m.d.Works.SnapshotDraft(ctx, sv.WorkID, true); err != nil {
+			return "", err
+		}
 	}
 	s := m.lockSession(saveID)
 	defer func() { s.mu.Unlock(); m.dropIdle(saveID, s) }()

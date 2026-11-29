@@ -1,9 +1,13 @@
 import { PackageOpen, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
+import { NameDialog } from '@/features/editor/NameDialog'
+import { http } from '@/api/client'
+import { qk } from '@/api/queries'
+import { useQueryClient } from '@tanstack/react-query'
 import { useRecentSaves, useWorks } from '@/api/queries'
 import type { Save, WorkSummary } from '@/api/types'
 import { LoadError } from '@/components/common/LoadError'
@@ -36,6 +40,9 @@ function slipVisibility(i: number) {
 export function LibraryPage() {
   const { t } = useTranslation()
   const works = useWorks()
+  const qc = useQueryClient()
+  const navigate = useNavigate()
+  const [creating, setCreating] = useState(false)
   const recent = useRecentSaves()
   const [importing, setImporting] = useState(false)
   const imp = useWorkImport()
@@ -53,10 +60,17 @@ export function LibraryPage() {
       <PageHeader
         title={t('library.shelf')}
         actions={
-          <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
-            <Plus />
-            {t('library.import')}
-          </Button>
+          <>
+            {' '}
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus />
+              {t('editor.create')}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
+              <Plus />
+              {t('library.import')}
+            </Button>
+          </>
         }
       />
 
@@ -92,6 +106,17 @@ export function LibraryPage() {
         )}
       </section>
 
+      {creating && (
+        <NameDialog
+          label={t('editor.title')}
+          onClose={() => setCreating(false)}
+          onSubmit={async (title) => {
+            const { id } = await http.post<{ id: string }>('/drafts', { title })
+            void qc.invalidateQueries({ queryKey: qk.works })
+            await navigate('/edit/' + encodeURIComponent(id))
+          }}
+        />
+      )}
       <ImportDialog open={importing} onOpenChange={setImporting} imp={imp} />
       {dragging && <DropOverlay />}
     </>
@@ -116,18 +141,25 @@ function DropOverlay() {
 function ShelfBook({ work }: { work: WorkSummary }) {
   const { t } = useTranslation()
   return (
-    <Link to={`/works/${encodeURIComponent(work.id)}`} className="group block rounded-sm outline-offset-4">
-      <WorkCover
-        id={work.id}
-        title={work.title}
-        dev={work.latest.is_dev}
-        image={work.cover_url}
-        className="transition-[translate,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-lift"
-      />
-      <p className="mt-4 truncate font-serif text-[15px] leading-6 font-semibold tracking-[0.04em] text-ink">{work.title}</p>
-      <p className="truncate text-xs leading-5 text-ink-muted">{work.subtitle || ' '}</p>
-      <p className="mt-1 text-xs leading-5 text-ink-faint">{t('library.saveCount', { count: work.save_count })}</p>
-    </Link>
+    <>
+      <Link to={`/works/${encodeURIComponent(work.id)}`} className="group block rounded-sm outline-offset-4">
+        <WorkCover
+          id={work.id}
+          title={work.title}
+          dev={work.latest?.is_dev}
+          image={work.cover_url}
+          className="transition-[translate,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-lift"
+        />
+        <p className="mt-4 truncate font-serif text-[15px] leading-6 font-semibold tracking-[0.04em] text-ink">{work.title}</p>
+        <p className="truncate text-xs leading-5 text-ink-muted">{work.latest ? work.subtitle || ' ' : t('editor.draft')}</p>
+        <p className="mt-1 text-xs leading-5 text-ink-faint">{work.latest && t('library.saveCount', { count: work.save_count })}</p>
+      </Link>
+      {work.has_draft && (
+        <Link className="text-xs text-gold-text hover:underline" to={'/edit/' + encodeURIComponent(work.id)}>
+          {t('editor.resume')}
+        </Link>
+      )}
+    </>
   )
 }
 

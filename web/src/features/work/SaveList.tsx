@@ -27,7 +27,7 @@ import { formatRelative, saveTitle } from '@/lib/format'
 import { UpgradeDialog } from './UpgradeDialog'
 
 /** 作品的存档列表。存档每回合自动保存；游玩与分支都在存档内部进行，只有"开始新故事"会新增存档。 */
-export function SaveList({ workId, saves, onStart }: { workId: string; saves?: Save[]; onStart: () => void }) {
+export function SaveList({ workId, saves, onStart }: { workId: string; saves?: Save[]; onStart?: () => void }) {
   const { t } = useTranslation()
   const [renaming, setRenaming] = useState<Save | null>(null)
   const [deleting, setDeleting] = useState<Save | null>(null)
@@ -48,9 +48,11 @@ export function SaveList({ workId, saves, onStart }: { workId: string; saves?: S
     return (
       <div className="flex flex-col items-center py-16 text-center">
         <p className="text-ink-muted">{t('work.noSaves')}</p>
-        <Button className="mt-5" onClick={onStart}>
-          {t('work.startNew')}
-        </Button>
+        {onStart && (
+          <Button className="mt-5" onClick={onStart}>
+            {t('work.startNew')}
+          </Button>
+        )}
       </div>
     )
   }

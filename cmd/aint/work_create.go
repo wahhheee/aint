@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 
 	"github.com/wahhheee/aint/internal/pkg/fsx"
-	"github.com/wahhheee/aint/internal/pkg/ids"
 	"github.com/wahhheee/aint/internal/work"
 )
 
@@ -16,21 +15,7 @@ func workInit(args []string) error {
 		return fmt.Errorf("用法：aint work init <新目录或空目录>")
 	}
 	dir := args[0]
-	entries, err := os.ReadDir(dir)
-	if err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	if len(entries) != 0 {
-		return fmt.Errorf("目录不为空，请选择新目录或空目录：%s", dir)
-	}
-	if err := os.MkdirAll(filepath.Join(dir, "prompts"), fsx.DirPerm); err != nil { //nolint:gosec // 目标目录直接来自本机命令行，命令职责就是在指定位置创建模板。
-		return err
-	}
-	manifest := "format: 1\nengine: ^" + work.EngineVersion + "\nopenings:\n  - {id: default, title: 故事开场, mode: generate}\nid: local." + ids.New() + "\nversion: 0.1.0\ntitle: 我的故事\ndescription: 在这里介绍你的作品。\n"
-	if err := os.WriteFile(filepath.Join(dir, "work.yaml"), []byte(manifest), fsx.PrivateFilePerm); err != nil { //nolint:gosec // 目标目录由本机命令行指定，且已确认不存在其他文件。
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(dir, "prompts", "narrator.md"), []byte("# 执笔指令\n\n与玩家共同讲述一个故事。描写人物、环境与行动的后果，在需要玩家决定时给出选项。\n\n在这里补充世界、人物、文风与故事的走向。\n"), fsx.PrivateFilePerm); err != nil { //nolint:gosec // 固定文件名写入本机命令行指定的空目录。
+	if _, err := work.InitDirectory(dir, "我的故事"); err != nil {
 		return err
 	}
 	fmt.Printf("已创建作品：%s\n使用 aint work validate 校验，或在书架中链接为开发目录。\n", dir)

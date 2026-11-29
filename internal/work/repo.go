@@ -26,7 +26,7 @@ type versionRow struct {
 // findVersionByHash 按文件树哈希查找已导入的版本。开发版本不参与去重（D-37）。
 func findVersionByHash(ctx context.Context, q store.Querier, workID, treeHash string) (string, error) {
 	var id string
-	err := q.QueryRowContext(ctx, `SELECT id FROM work_versions WHERE work_id = ? AND tree_hash = ? AND is_dev = 0`,
+	err := q.QueryRowContext(ctx, `SELECT id FROM work_versions WHERE work_id = ? AND tree_hash = ? AND is_dev = 0 AND json_extract(source, '$.type') <> 'preview'`,
 		workID, treeHash).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
@@ -95,7 +95,7 @@ func getVersion(ctx context.Context, q store.Querier, versionID string) (version
 }
 
 func listVersions(ctx context.Context, q store.Querier, workID string) ([]versionRow, error) {
-	rows, err := q.QueryContext(ctx, `SELECT `+versionColumns+` FROM work_versions v WHERE v.work_id = ? ORDER BY v.imported_at DESC`, workID)
+	rows, err := q.QueryContext(ctx, `SELECT `+versionColumns+` FROM work_versions v WHERE v.work_id = ? AND json_extract(v.source,'$.type') <> 'preview' ORDER BY v.imported_at DESC`, workID)
 	if err != nil {
 		return nil, err
 	}
@@ -112,16 +112,17 @@ func listVersions(ctx context.Context, q store.Querier, workID string) ([]versio
 }
 
 type workRow struct {
-	ID              string
-	LatestVersionID string
-	SaveCount       int
-	UpdatedAt       int64
+	Title, DraftPath, DevPath string
+	ID                        string
+	LatestVersionID           string
+	SaveCount                 int
+	UpdatedAt                 int64
 }
 
 func listWorks(ctx context.Context, q store.Querier) ([]workRow, error) {
 	rows, err := q.QueryContext(ctx, `
-		SELECT w.id, COALESCE(w.latest_version_id, ''), w.updated_at,
-		       (SELECT COUNT(*) FROM saves s WHERE s.work_id = w.id)
+		SELECT w.id, w.title, COALESCE((SELECT path FROM work_drafts WHERE work_id=w.id), ''), COALESCE(w.dev_path, ''), COALESCE(w.latest_version_id, ''), w.updated_at,
+		       (SELECT COUNT(*) FROM saves s WHERE s.work_id = w.id AND NOT EXISTS (SELECT 1 FROM trial_saves WHERE save_id=s.id))
 		FROM works w ORDER BY w.updated_at DESC`)
 	if err != nil {
 		return nil, err
@@ -130,7 +131,7 @@ func listWorks(ctx context.Context, q store.Querier) ([]workRow, error) {
 	var out []workRow
 	for rows.Next() {
 		var r workRow
-		if err := rows.Scan(&r.ID, &r.LatestVersionID, &r.UpdatedAt, &r.SaveCount); err != nil {
+		if err := rows.Scan(&r.ID, &r.Title, &r.DraftPath, &r.DevPath, &r.LatestVersionID, &r.UpdatedAt, &r.SaveCount); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -153,9 +154,9 @@ func deleteWorkWithSaves(ctx context.Context, tx *sql.Tx, id string) error {
 func getWork(ctx context.Context, q store.Querier, id string) (workRow, error) {
 	var r workRow
 	err := q.QueryRowContext(ctx, `
-		SELECT w.id, COALESCE(w.latest_version_id, ''), w.updated_at,
-		       (SELECT COUNT(*) FROM saves s WHERE s.work_id = w.id)
-		FROM works w WHERE w.id = ?`, id).Scan(&r.ID, &r.LatestVersionID, &r.UpdatedAt, &r.SaveCount)
+		SELECT w.id, w.title, COALESCE((SELECT path FROM work_drafts WHERE work_id=w.id), ''), COALESCE(w.dev_path, ''), COALESCE(w.latest_version_id, ''), w.updated_at,
+		       (SELECT COUNT(*) FROM saves s WHERE s.work_id = w.id AND NOT EXISTS (SELECT 1 FROM trial_saves WHERE save_id=s.id))
+		FROM works w WHERE w.id = ?`, id).Scan(&r.ID, &r.Title, &r.DraftPath, &r.DevPath, &r.LatestVersionID, &r.UpdatedAt, &r.SaveCount)
 	return r, err
 }
 

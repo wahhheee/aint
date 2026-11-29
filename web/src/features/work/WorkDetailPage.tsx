@@ -52,12 +52,12 @@ export function WorkDetailPage() {
       <Breadcrumb title={w.title} />
 
       <div className="grid gap-8 sm:grid-cols-[176px_minmax(0,1fr)] md:grid-cols-[208px_minmax(0,1fr)] md:gap-12">
-        <WorkCover id={w.id} title={w.title} dev={w.latest.is_dev} image={w.cover_url} className="w-40 sm:w-full" />
+        <WorkCover id={w.id} title={w.title} dev={w.latest?.is_dev} image={w.cover_url} className="w-40 sm:w-full" />
         <div className="min-w-0">
           <h1 className="title-book text-[32px] leading-[1.25] tracking-[0.1em] md:text-[36px]">{w.title}</h1>
           {w.subtitle && <p className="mt-2 font-serif text-base leading-7 text-ink-muted">{w.subtitle}</p>}
           {w.description && <p className="mt-5 max-w-[60ch] text-[15px] leading-7 text-ink">{w.description}</p>}
-          <Meta work={w} />
+          {w.latest ? <Meta work={w} /> : <p className="mt-4 text-sm text-ink-muted">{t('editor.noVersionHint')}</p>}
           {w.tags.length > 0 && (
             <ul className="mt-5 flex flex-wrap gap-1.5">
               {w.tags.map((tag) => (
@@ -67,10 +67,15 @@ export function WorkDetailPage() {
               ))}
             </ul>
           )}
-          {w.requires.vision !== 'none' && <p className="mt-4 text-xs text-warn">{t(`work.vision.${w.requires.vision}`)}</p>}
+          {w.latest && w.requires.vision !== 'none' && <p className="mt-4 text-xs text-warn">{t(`work.vision.${w.requires.vision}`)}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button size="lg" onClick={() => setStarting(true)}>
-              {t('work.startNew')}
+            {w.latest && (
+              <Button size="lg" onClick={() => setStarting(true)}>
+                {t('work.startNew')}
+              </Button>
+            )}
+            <Button asChild variant="outline" size="lg">
+              <Link to={'/edit/' + encodeURIComponent(w.id)}>{t('editor.edit')}</Link>
             </Button>
             {lastSave && (
               <Button asChild size="lg" variant="outline">
@@ -102,7 +107,7 @@ export function WorkDetailPage() {
           )}
         </TabsContent>
         <TabsContent value="saves" className="pt-4">
-          <SaveList workId={w.id} saves={saves.data} onStart={() => setStarting(true)} />
+          <SaveList workId={w.id} saves={saves.data} onStart={w.latest ? () => setStarting(true) : undefined} />
         </TabsContent>
         <TabsContent value="versions" className="pt-4">
           <VersionList work={w} />
@@ -112,7 +117,7 @@ export function WorkDetailPage() {
         </TabsContent>
       </Tabs>
 
-      <NewGameDialog work={w} open={starting} onOpenChange={setStarting} />
+      {w.latest && <NewGameDialog work={w} open={starting} onOpenChange={setStarting} />}
     </div>
   )
 }
@@ -142,7 +147,7 @@ function Meta({ work }: { work: WorkDetail }) {
   const { t } = useTranslation()
   const items: [string, string][] = []
   if (work.authors.length) items.push([t('work.by'), work.authors.map((a) => a.name).join('、')])
-  items.push([t('work.version'), work.latest.version])
+  if (work.latest) items.push([t('work.version'), work.latest.version])
   if (work.license) items.push([t('work.license'), work.license])
   if (work.content_rating) items.push([t('work.ratingLabel'), t(`work.rating.${work.content_rating}`)])
   return (

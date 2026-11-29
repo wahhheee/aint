@@ -40,6 +40,22 @@ func (im *Importer) PreviewDirectory(ctx context.Context, dir string, dev bool) 
 	}
 	typ := "dir"
 	if dev {
+		if _, err := os.Stat(filepath.Join(abs, "work.yaml")); errors.Is(err, os.ErrNotExist) {
+			entries, err := os.ReadDir(abs)
+			if err != nil {
+				return nil, err
+			}
+			for _, entry := range entries {
+				if !entry.IsDir() || alwaysIgnoredPath(entry.Name()) {
+					continue
+				}
+				candidate := filepath.Join(abs, entry.Name())
+				if info, e := os.Lstat(filepath.Join(candidate, "work.yaml")); e == nil && info.Mode().IsRegular() {
+					abs = candidate
+					break
+				}
+			}
+		}
 		typ = "dev"
 	}
 	return im.preview(ctx, set, Source{Type: typ, Path: abs, Name: filepath.Base(abs)})
@@ -87,37 +103,7 @@ func (s *Service) importDev(ctx context.Context, set *FileSet, src Source, expec
 			return err
 		}
 		v := versionRow{ID: res.VersionID, WorkID: m.Manifest.ID, Version: m.Manifest.Version, TreeHash: m.TreeHash, IsDev: true, Source: src, Manifest: m.Manifest, Report: *rep, ImportedAt: store.NowMillis()}
-		if res.Created {
-			if err := insertVersion(ctx, tx, v); err != nil {
-				return err
-			}
-		} else {
-			mf, err := jsonx.Marshal(v.Manifest)
-			if err != nil {
-				return err
-			}
-			rp, err := jsonx.Marshal(rep)
-			if err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, `UPDATE work_versions SET version = ?, tree_hash = ?, manifest = ?, report = ?, imported_at = ? WHERE id = ?`, v.Version, v.TreeHash, string(mf), string(rp), v.ImportedAt, v.ID); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, `DELETE FROM work_files WHERE version_id = ?`, v.ID); err != nil {
-				return err
-			}
-		}
-		for _, p := range set.Paths() {
-			b, _ := set.Get(p)
-			hash, err := s.blobs.Put(ctx, tx, b, "")
-			if err != nil {
-				return err
-			}
-			if err := insertFile(ctx, tx, v.ID, p, hash, len(b)); err != nil {
-				return err
-			}
-		}
-		return nil
+		return s.writeMutableVersion(ctx, tx, v, set, res.Created)
 	})
 	if err != nil {
 		return nil, err
@@ -133,7 +119,7 @@ type devLink struct {
 }
 
 func (s *Service) devLinks(ctx context.Context) ([]devLink, error) {
-	rows, err := s.db.Read().QueryContext(ctx, `SELECT w.id, w.dev_path, v.id, v.tree_hash, v.report FROM works w JOIN work_versions v ON v.work_id = w.id AND v.is_dev = 1 WHERE w.dev_path IS NOT NULL`)
+	rows, err := s.db.Read().QueryContext(ctx, `SELECT w.id, w.dev_path, v.id, v.tree_hash, v.report FROM works w JOIN work_versions v ON v.work_id = w.id AND v.is_dev = 1 WHERE w.dev_path IS NOT NULL UNION ALL SELECT d.work_id,d.path,'','','{}' FROM work_drafts d JOIN works w ON w.id=d.work_id WHERE w.dev_path IS NULL`)
 	if err != nil {
 		return nil, err
 	}
@@ -186,6 +172,47 @@ func (s *Service) reloadDev(ctx context.Context, link devLink) *Report {
 	return rep
 }
 
+type directoryWatcher struct {
+	changes chan directoryChange
+	done    chan struct{}
+}
+
+type directoryChange struct {
+	source string
+	rename func() error
+	result chan error
+}
+
+// Windows 移动目录时需要关闭后代目录的监听句柄。监听循环在移动结束后重新扫描目录。
+func (change directoryChange) apply(w *fsnotify.Watcher) error {
+	for _, p := range w.WatchList() {
+		rel, err := filepath.Rel(change.source, p)
+		if err != nil || !filepath.IsLocal(rel) {
+			continue
+		}
+		if err := w.Remove(p); err != nil && !errors.Is(err, fsnotify.ErrNonExistentWatch) {
+			return err
+		}
+	}
+	return change.rename()
+}
+
+func (s *Service) moveDirectory(ctx context.Context, source string, rename func() error) error {
+	watcher := s.watch.Load()
+	if watcher == nil {
+		return rename()
+	}
+	change := directoryChange{source: source, rename: rename, result: make(chan error, 1)}
+	select {
+	case watcher.changes <- change:
+		return <-change.result
+	case <-watcher.done:
+		return rename()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
 // WatchDevelopment 递归监听开发目录，400 ms 去抖后重载；返回关闭并等待退出的函数。
 // 每秒同步链接与目录监听，覆盖新建子目录、目录重命名和重启后的链接恢复。
 func (s *Service) WatchDevelopment(parent context.Context, publish func(string, *Report)) (func(), error) {
@@ -195,7 +222,10 @@ func (s *Service) WatchDevelopment(parent context.Context, publish func(string, 
 	}
 	ctx, cancel := context.WithCancel(parent)
 	done := make(chan struct{})
+	watcher := &directoryWatcher{changes: make(chan directoryChange), done: done}
+	s.watch.Store(watcher)
 	go func() {
+		defer s.watch.CompareAndSwap(watcher, nil)
 		defer close(done)
 		defer func() { _ = w.Close() }()
 		tick := time.NewTicker(time.Second)
@@ -272,6 +302,10 @@ func (s *Service) WatchDevelopment(parent context.Context, publish func(string, 
 				return
 			case <-tick.C:
 				syncLinks()
+			case change := <-watcher.changes:
+				err := change.apply(w)
+				syncLinks()
+				change.result <- err
 			case e, ok := <-w.Events:
 				if !ok {
 					return
@@ -300,6 +334,10 @@ func (s *Service) WatchDevelopment(parent context.Context, publish func(string, 
 				}
 				for _, link := range links {
 					if dirty[link.id] {
+						if link.version == "" {
+							publish(link.id, nil)
+							continue
+						}
 						if rep := s.reloadDev(ctx, link); rep != nil {
 							publish(link.id, rep)
 						}
@@ -310,4 +348,39 @@ func (s *Service) WatchDevelopment(parent context.Context, publish func(string, 
 		}
 	}()
 	return sync.OnceFunc(func() { cancel(); <-done }), nil
+}
+
+// writeMutableVersion 在一个事务中替换开发目录或试玩的可运行内容。
+func (s *Service) writeMutableVersion(ctx context.Context, tx *sql.Tx, v versionRow, set *FileSet, created bool) error {
+	if created {
+		if err := insertVersion(ctx, tx, v); err != nil {
+			return err
+		}
+	} else {
+		mf, err := jsonx.Marshal(v.Manifest)
+		if err != nil {
+			return err
+		}
+		rp, err := jsonx.Marshal(v.Report)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE work_versions SET version = ?, tree_hash = ?, manifest = ?, report = ?, imported_at = ? WHERE id = ?`, v.Version, v.TreeHash, string(mf), string(rp), v.ImportedAt, v.ID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM work_files WHERE version_id = ?`, v.ID); err != nil {
+			return err
+		}
+	}
+	for _, p := range set.Paths() {
+		b, _ := set.Get(p)
+		hash, err := s.blobs.Put(ctx, tx, b, "")
+		if err != nil {
+			return err
+		}
+		if err := insertFile(ctx, tx, v.ID, p, hash, len(b)); err != nil {
+			return err
+		}
+	}
+	return nil
 }

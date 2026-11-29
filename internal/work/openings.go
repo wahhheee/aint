@@ -104,8 +104,10 @@ func (c *compiler) openings() {
 				c.r.Errorf(CodeRef, "work.yaml", 0, "", "开场 %q 的文件不存在：%s", op.ID, op.File)
 			}
 		}
-		if _, err := op.State(c.m.State); err != nil {
-			c.r.Errorf(CodeManifest, "work.yaml", 0, "检查状态定义与覆盖值的类型", "开场 %q：%v", op.ID, err)
+		if c.stateReady {
+			if _, err := op.State(c.m.State); err != nil {
+				c.r.Errorf(CodeManifest, "work.yaml", 0, "检查状态定义与覆盖值的类型", "开场 %q：%v", op.ID, err)
+			}
 		}
 		c.m.Openings = append(c.m.Openings, op)
 	}

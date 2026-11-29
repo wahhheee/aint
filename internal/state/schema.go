@@ -10,6 +10,7 @@
 package state
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -74,7 +75,7 @@ type SyntaxError struct {
 func (e *SyntaxError) Error() string { return yaml.FormatError(e.Err, false, true) }
 func (e *SyntaxError) Unwrap() error { return e.Err }
 
-// ParseSchema 解析 state.yaml。YAML 语法错误返回 *SyntaxError。
+// ParseSchema 解析 state.yaml。语法错误返回 *SyntaxError，可分别识别的字段错误按声明顺序合并。
 func ParseSchema(data []byte) (*Schema, error) {
 	var root any
 	if err := yaml.UnmarshalWithOptions(data, &root, yaml.UseOrderedMap()); err != nil {
@@ -84,6 +85,7 @@ func ParseSchema(data []byte) (*Schema, error) {
 	if !ok {
 		return nil, fmt.Errorf("state.yaml 顶层应为映射，且包含 fields")
 	}
+	var problems []error
 	s := &Schema{Fields: map[string]*Field{}}
 	for _, item := range top {
 		if key := fmt.Sprint(item.Key); key != "fields" {
@@ -98,11 +100,15 @@ func ParseSchema(data []byte) (*Schema, error) {
 			name := fmt.Sprint(f.Key)
 			field, err := parseField(name, f.Value, &s.Unknown)
 			if err != nil {
-				return nil, err
+				problems = append(problems, err)
+				continue
 			}
 			s.Fields[name] = field
 			s.Order = append(s.Order, name)
 		}
+	}
+	if len(problems) != 0 {
+		return nil, errors.Join(problems...)
 	}
 	return s, nil
 }
@@ -130,6 +136,7 @@ func parseField(path string, v any, unknown *[]UnknownKey) (*Field, error) {
 		return nil, fmt.Errorf("%s：字段定义应为映射或类型名", path)
 	}
 	f := &Field{Name: name}
+	var problems []error
 	var rawDefault any
 	hasDefault := false
 	for _, it := range m {
@@ -144,7 +151,8 @@ func parseField(path string, v any, unknown *[]UnknownKey) (*Field, error) {
 		case "items", "values":
 			sub, err := parseField(path+"[]", it.Value, unknown)
 			if err != nil {
-				return nil, err
+				problems = append(problems, err)
+				continue
 			}
 			if key == "items" {
 				f.Items = sub
@@ -154,14 +162,16 @@ func parseField(path string, v any, unknown *[]UnknownKey) (*Field, error) {
 		case "fields":
 			fields, ok := it.Value.(yaml.MapSlice)
 			if !ok {
-				return nil, fmt.Errorf("%s.fields 应为映射", path)
+				problems = append(problems, fmt.Errorf("%s.fields 应为映射", path))
+				continue
 			}
 			f.Fields = map[string]*Field{}
 			for _, sf := range fields {
 				sn := fmt.Sprint(sf.Key)
 				sub, err := parseField(path+"."+sn, sf.Value, unknown)
 				if err != nil {
-					return nil, err
+					problems = append(problems, err)
+					continue
 				}
 				f.Fields[sn] = sub
 				f.Order = append(f.Order, sn)
@@ -171,7 +181,10 @@ func parseField(path string, v any, unknown *[]UnknownKey) (*Field, error) {
 		}
 	}
 	if !f.Type.valid() {
-		return nil, fmt.Errorf("%s：未知类型 %q", path, f.Type)
+		problems = append(problems, fmt.Errorf("%s：未知类型 %q", path, f.Type))
+	}
+	if len(problems) != 0 {
+		return nil, errors.Join(problems...)
 	}
 	// items / values 缺省为 string（《03-作品格式规范》8.1）
 	if f.Type == List && f.Items == nil {

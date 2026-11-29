@@ -46,6 +46,7 @@ export interface UsageFilter {
 }
 
 export interface CreateSaveParams {
+  trial_hash?: string
   opening_id?: string
   work_id: string
   version_id?: string

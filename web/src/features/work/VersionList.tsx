@@ -46,7 +46,7 @@ export function VersionList({ work }: { work: WorkDetail }) {
             <div className="flex flex-wrap items-center gap-3">
               <span className="font-medium tabular">{v.version}</span>
               <span className="text-sm text-ink-muted">{t(`work.sources.${v.source.type}`)}</span>
-              {v.id === work.latest.id && (
+              {v.id === work.latest?.id && (
                 <span className="rounded-md bg-gold-soft px-1.5 py-0.5 text-xs text-gold-text">{t('work.latest')}</span>
               )}
               <span className="ml-auto text-xs text-ink-faint tabular">{formatDateTime(v.imported_at)}</span>

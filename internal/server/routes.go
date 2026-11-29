@@ -3,6 +3,17 @@ package server
 // routes 注册全部路由（《02-技术方案》18.2，前缀 /api/v1）。
 func (s *Server) routes() {
 	m := s.mux
+	m.HandleFunc("POST /api/v1/drafts", s.h(s.createDraft))
+	m.HandleFunc("POST /api/v1/drafts/{id}/open", s.h(s.openDraft))
+	m.HandleFunc("GET /api/v1/drafts/{id}/file", s.h(s.readDraft))
+	m.HandleFunc("POST /api/v1/drafts/{id}/file", s.h(s.changeDraft))
+	m.HandleFunc("GET /api/v1/drafts/{id}/references", s.h(s.draftReferences))
+	m.HandleFunc("POST /api/v1/drafts/{id}/save", s.h(s.saveDraft))
+	m.HandleFunc("POST /api/v1/drafts/{id}/copy", s.h(s.copyDraft))
+	m.HandleFunc("POST /api/v1/drafts/{id}/report", s.h(s.draftReport))
+	m.HandleFunc("POST /api/v1/drafts/{id}/version", s.h(s.draftVersion))
+	m.HandleFunc("POST /api/v1/drafts/{id}/trial", s.h(s.prepareTrial))
+	m.HandleFunc("GET /api/v1/drafts/{id}/trials", s.h(s.listTrials))
 
 	// 系统
 	m.HandleFunc("GET /api/v1/system/info", s.h(s.systemInfo))

@@ -47,13 +47,13 @@ func Compile(fs *FileSet) (*Model, *Report) {
 
 	c.lfsPointers() // 放在清单之前：work.yaml 本身是指针文件时，"指针文件"比"YAML 解析失败"更能说明问题
 	c.encodings()
-	if !c.manifest() {
-		return c.m, c.r // 清单都读不出来，后续检查没有意义
+	manifestReady := c.manifest()
+	c.stateReady = c.stateSchema()
+	if manifestReady {
+		c.m.WorkID = c.m.Manifest.ID
+		c.prompts()
+		c.openings()
 	}
-	c.m.WorkID = c.m.Manifest.ID
-	c.prompts()
-	c.stateSchema()
-	c.openings()
 	c.lore()
 	c.commands()
 	c.markup()
@@ -75,6 +75,7 @@ type compiler struct {
 	m  *Model
 	r  *Report
 
+	stateReady     bool                // 状态定义可用于检查开场覆盖和表单引用。
 	darkBackground string              // 主题的深色背景（样式标签的深色颜色据此计算）；没有时为平台的纯黑
 	uiUses         map[string][]string // 只给界面用的素材路径 → 引用处（如 work.yaml 的 cover），用于 W-UI-ASSET
 }
@@ -87,7 +88,14 @@ func (c *compiler) yamlError(file string, lineOffset int, err error) {
 		n, _ := strconv.Atoi(sub[1])
 		line = n + lineOffset
 	}
-	c.r.Errorf(CodeParse, file, line, "检查缩进、冒号与引号", "YAML 解析失败：%s", firstLine(msg))
+	hint := "检查缩进、冒号与引号"
+	switch file {
+	case "state.yaml":
+		hint += "；修好后会继续检查开场和表单的状态引用"
+	case "work.yaml":
+		hint += "；修好后会继续检查清单引用的文件和开场"
+	}
+	c.r.Errorf(CodeParse, file, line, hint, "YAML 解析失败：%s", firstLine(msg))
 }
 
 // decode 解码 YAML，并用严格模式再解一次以发现未知字段（W-UNKNOWN-FIELD：保留但不使用）。
@@ -145,8 +153,7 @@ func (c *compiler) encodings() {
 	}
 }
 
-// manifest 解析 work.yaml。返回 false 表示清单本身有错误（只看本步骤产生的问题：
-// 其他文件的 E-LFS 等错误不妨碍继续检查，好让作者一次看到全部问题）。
+// manifest 返回清单能否解码。字段取值错误仍可与其他文件一起检查。
 func (c *compiler) manifest() bool {
 	const file = "work.yaml"
 	data, ok := c.fs.Get(file)
@@ -157,11 +164,11 @@ func (c *compiler) manifest() bool {
 	if isLFSPointer(data) {
 		return false // 已报告 E-LFS；再报 YAML 解析失败只会让人困惑
 	}
-	before := len(c.r.Issues)
-	c.m.Manifest = defaultManifest()
-	if !c.decode(file, 0, data, &c.m.Manifest, func() any { m := defaultManifest(); return &m }) {
+	manifest := defaultManifest()
+	if !c.decode(file, 0, data, &manifest, func() any { m := defaultManifest(); return &m }) {
 		return false
 	}
+	c.m.Manifest = manifest
 	mf := &c.m.Manifest
 	if mf.Format != 1 {
 		c.r.Errorf(CodeManifest, file, 0, "目前只支持 format: 1", "format 应为 1，实际为 %d", mf.Format)
@@ -186,7 +193,7 @@ func (c *compiler) manifest() bool {
 				"作品需要的能力版本为 %s，当前程序为 %s", mf.Engine, EngineVersion)
 		}
 	}
-	return !(&Report{Issues: c.r.Issues[before:]}).HasErrors()
+	return true
 }
 
 func (c *compiler) prompts() {
@@ -208,20 +215,20 @@ func (c *compiler) prompts() {
 	}
 }
 
-func (c *compiler) stateSchema() {
+func (c *compiler) stateSchema() bool {
 	data, ok := c.fs.Get("state.yaml")
 	if !ok {
-		return
+		return true
 	}
 	s, err := state.ParseSchema(data)
 	var syntax *state.SyntaxError
 	if errors.As(err, &syntax) {
 		c.yamlError("state.yaml", 0, syntax.Err)
-		return
+		return false
 	}
 	if err != nil {
-		c.r.Errorf(CodeState, "state.yaml", 0, "类型只有 boolean、number、string、list、map、object 六种", "%s", firstLine(err.Error()))
-		return
+		c.stateError(err)
+		return false
 	}
 	c.m.State = s
 	for _, u := range s.Unknown {
@@ -237,6 +244,18 @@ func (c *compiler) stateSchema() {
 			c.r.Warnf(CodeNoDesc, "state.yaml", 0, "写清含义与范围，AI 才会稳定地维护它", "状态字段 %s 缺少 desc", name)
 		}
 	}
+	return true
+}
+
+// stateError 将状态解析器汇总的独立字段错误逐条列入报告。
+func (c *compiler) stateError(err error) {
+	if group, ok := err.(interface{ Unwrap() []error }); ok {
+		for _, problem := range group.Unwrap() {
+			c.stateError(problem)
+		}
+		return
+	}
+	c.r.Errorf(CodeState, "state.yaml", 0, "检查字段定义与默认值；修好后会继续检查开场和表单的状态引用", "%s", err)
 }
 
 func (c *compiler) lore() {
@@ -495,7 +514,7 @@ func (c *compiler) assets() {
 
 func (c *compiler) crossRefs() {
 	for _, f := range c.m.Manifest.NewGame.Fields {
-		if !c.statePathExists(f.Key) {
+		if c.stateReady && !c.statePathExists(f.Key) {
 			c.r.Errorf(CodeRef, "work.yaml", 0, "开局表单写入的字段需要先在 state.yaml 中定义",
 				"开局表单字段 %s 在状态定义中不存在", f.Key)
 		}

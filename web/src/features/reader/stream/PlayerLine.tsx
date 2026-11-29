@@ -1,10 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
 import { uploadURL } from '@/api/endpoints'
-import type { DisplayItem } from '@/api/types'
+import type { Command, DisplayItem } from '@/api/types'
 import { cn } from '@/lib/utils'
-
-import { useReaderContext } from '../ReaderContext'
 
 type InputItem = Extract<DisplayItem, { t: 'input' }>
 
@@ -12,12 +10,11 @@ type InputItem = Extract<DisplayItem, { t: 'input' }>
  * 玩家输入行：不用聊天气泡，而是一行"行动记录"——左侧泥金细线，小字号，带模式标签。
  * 场外对话以淡色呈现，表明它不属于故事。
  */
-export function PlayerLine({ item }: { item: InputItem }) {
+export function PlayerLine({ item, commands }: { item: InputItem; commands?: Command[] }) {
   const { t } = useTranslation()
-  const { ui } = useReaderContext()
   const isOOC = item.kind === 'ooc'
   // 输入模式按作品的样式标签着色（如「推论」用 hypo 的颜色）
-  const modeStyle = ui.commands.find((c) => c.mode_label === item.mode || c.title === item.mode)?.mode_style
+  const modeStyle = commands?.find((c) => c.mode_label === item.mode || c.title === item.mode)?.mode_style
 
   return (
     <p

@@ -97,7 +97,7 @@ export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartia
 /** work.Source */
 export interface WorkSource {
   etag?: string
-  type: 'zip' | 'dir' | 'github' | 'url' | 'dev' | 'builtin'
+  type: 'zip' | 'dir' | 'github' | 'url' | 'dev' | 'builtin' | 'local'
   name?: string
   path?: string
   repo?: string
@@ -133,7 +133,8 @@ export interface WorkSummary {
   tags: string[]
   content_rating?: 'general' | 'teen' | 'mature'
   authors: Author[]
-  latest: VersionInfo
+  has_draft?: boolean
+  latest: VersionInfo | null
   save_count: number
   updated_at: number
   /** 作品提供封面图时的地址；没有时用标题生成排版封面 */
@@ -307,6 +308,7 @@ export interface SaveSettings {
 
 /** save.Save */
 export interface Save {
+  trial_hash?: string
   opening_id: string
   opening_locked: boolean
   id: string

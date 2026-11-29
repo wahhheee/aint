@@ -102,5 +102,9 @@ export const http = {
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   del: <T = void>(path: string) => request<T>('DELETE', path),
+  binary: async <T>(path: string, body: Blob) => {
+    const res = await fetch(API_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body })
+    return parseResponse<T>('POST', path, res.status, await res.text(), res.headers.get('X-Request-ID'))
+  },
   upload,
 }

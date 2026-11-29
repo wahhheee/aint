@@ -45,6 +45,11 @@
             "index",
             "none"
           ],
+          "markdownEnumDescriptions": [
+            "每回合提供正文。",
+            "提供索引，按需读取正文。",
+            "省略索引，仍可通过链接或检索读取。"
+          ],
           "type": "string"
         }
       },
@@ -183,6 +188,7 @@
             "type": "string"
           },
           "file": {
+            "description": "作品内的开场正文或生成指引路径。",
             "type": "string"
           },
           "id": {
@@ -194,9 +200,14 @@
             "type": "object"
           },
           "mode": {
+            "description": "开场正文的产生方式。",
             "enum": [
               "static",
               "generate"
+            ],
+            "markdownEnumDescriptions": [
+              "直接展示作者写的开场，须填写 file。",
+              "由执笔者生成第一幕，file 可提供开场指引。"
             ],
             "type": "string"
           },

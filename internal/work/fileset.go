@@ -1,6 +1,7 @@
 package work
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -136,6 +137,10 @@ type srcFile struct {
 //
 // 限制在读取任何内容之前就按声明大小检查完毕；读取时再以声明大小为上限，实际内容不会超过检查过的量。
 func collect(files []srcFile, lim Limits) (*FileSet, error) {
+	return collectAt(files, lim, "")
+}
+
+func collectAt(files []srcFile, lim Limits, root string) (*FileSet, error) {
 	if len(files) > lim.maxEntries() {
 		return nil, rejectf("文件数超过上限（%d）", lim.MaxFiles)
 	}
@@ -160,9 +165,12 @@ func collect(files []srcFile, lim Limits) (*FileSet, error) {
 		}
 	}
 
-	root, err := locateRoot(byPath)
-	if err != nil {
-		return nil, err
+	if root == "" {
+		var err error
+		root, err = locateRoot(byPath)
+		if err != nil {
+			return nil, err
+		}
 	}
 	ign, err := readIgnore(byPath[path.Join(root, IgnoreFile)])
 	if err != nil {
@@ -284,6 +292,15 @@ func locateRoot(byPath map[string]*srcFile) (string, error) {
 // FromFS 从任意 fs.FS（本机目录、embed）读取作品：定位作品根、应用忽略规则与安全限制。
 // fsys 的根可以就是作品根，也可以只含一个作品文件夹。
 func FromFS(fsys fs.FS, lim Limits) (*FileSet, error) {
+	return fromDirectory(fsys, lim, "")
+}
+
+func fromDirectory(fsys fs.FS, lim Limits, root string) (*FileSet, error) {
+	return directoryOverlay(fsys, lim, root, nil)
+}
+
+func directoryOverlay(fsys fs.FS, lim Limits, root string, overlay map[string][]byte) (*FileSet, error) {
+	matched := 0
 	var files []srcFile
 	err := fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -292,7 +309,7 @@ func FromFS(fsys fs.FS, lim Limits) (*FileSet, error) {
 		if p == "." {
 			return nil
 		}
-		if slices.Contains(alwaysIgnored, d.Name()) {
+		if slices.Contains(alwaysIgnored, d.Name()) || strings.HasPrefix(d.Name(), ".aint-tmp-") {
 			if d.IsDir() {
 				return fs.SkipDir // 不遍历 .git/、node_modules/：可能有成千上万个文件
 			}
@@ -308,10 +325,13 @@ func FromFS(fsys fs.FS, lim Limits) (*FileSet, error) {
 		if err != nil {
 			return err
 		}
-		files = append(files, srcFile{
-			path: p, size: info.Size(), mode: d.Type(),
-			open: func() (io.ReadCloser, error) { return fsys.Open(p) },
-		})
+		file := srcFile{path: p, size: info.Size(), mode: d.Type(), open: func() (io.ReadCloser, error) { return fsys.Open(p) }}
+		if data, ok := overlay[p]; ok {
+			matched++
+			file.size = int64(len(data))
+			file.open = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(data)), nil }
+		}
+		files = append(files, file)
 		return nil
 	})
 	if err != nil {
@@ -321,7 +341,10 @@ func FromFS(fsys fs.FS, lim Limits) (*FileSet, error) {
 		}
 		return nil, fmt.Errorf("读取作品目录失败: %w", err)
 	}
-	return collect(files, lim)
+	if matched != len(overlay) {
+		return nil, errs.Conflict("文件路径已变化，请核对目录中的文件名")
+	}
+	return collectAt(files, lim, root)
 }
 
 // normPath 规范化路径：'\' 视为分隔符、去掉多余的 "/" 与 "."、NFC 规范化；

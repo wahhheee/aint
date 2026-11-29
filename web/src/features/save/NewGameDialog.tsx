@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
 import { errorMessage, isApiError } from '@/api/errors'
-import { useCreateSave, useModels, useProviders, useSettings } from '@/api/queries'
+import { useCreateSave, useSystemInfo, useModels, useProviders, useSettings } from '@/api/queries'
 import type { FormField, Pace, Reasoning, SaveSettings, WorkDetail } from '@/api/types'
 import { confirmContextBudget } from '@/lib/confirmContextBudget'
 import { modelLabel } from '@/lib/modelLabel'
@@ -26,12 +26,13 @@ const PACES: Pace[] = ['short', 'medium', 'long']
 const REASONING: Reasoning[] = ['off', 'low', 'medium', 'high']
 
 interface Props {
-  work: WorkDetail
+  work: Pick<WorkDetail, 'id' | 'title' | 'requires' | 'openings' | 'narrator' | 'new_game'>
+  trialHash?: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function NewGameDialog({ work, open, onOpenChange }: Props) {
+export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const settings = useSettings()
@@ -50,7 +51,8 @@ export function NewGameDialog({ work, open, onOpenChange }: Props) {
   const [reasoning, setReasoning] = useState<Reasoning>(work.narrator.reasoning ?? settings.data?.play.reasoning ?? 'low')
 
   const model = models.data?.find((m) => m.id === (modelId || settings.data?.models.narrator)) ?? models.data?.[0]
-  const noModel = models.data !== undefined && models.data.length === 0
+  const system = useSystemInfo()
+  const noModel = !system.data?.fake_llm && models.data !== undefined && models.data.length === 0
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -60,6 +62,7 @@ export function NewGameDialog({ work, open, onOpenChange }: Props) {
     create.mutate(
       {
         work_id: work.id,
+        trial_hash: trialHash,
         opening_id: openingId,
         title,
         form,

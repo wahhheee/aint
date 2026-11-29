@@ -32,6 +32,7 @@ func NewService(db *store.DB, blobs *store.Blobs, works *work.Service, tm *tmpl.
 
 // CreateParams 是新建存档的参数。
 type CreateParams struct {
+	TrialHash string         `json:"trial_hash,omitzero"`
 	OpeningID string         `json:"opening_id,omitzero"`
 	WorkID    string         `json:"work_id"`
 	VersionID string         `json:"version_id,omitzero"` // 为空取最新版本
@@ -42,6 +43,16 @@ type CreateParams struct {
 
 // Create 新建存档：保存开局表单，创建初始状态与记忆；静态开场同时写入零 token 回合。
 func (s *Service) Create(ctx context.Context, p CreateParams) (*Save, error) {
+	if p.TrialHash != "" {
+		m, _, err := s.works.SnapshotDraft(ctx, p.WorkID, true)
+		if err != nil {
+			return nil, err
+		}
+		if p.TrialHash != m.TreeHash {
+			return nil, errs.Conflict("稿件已变化，请重新试玩")
+		}
+		return s.createFromModel(ctx, p, m)
+	}
 	versionID := p.VersionID
 	if versionID == "" {
 		var err error
@@ -53,6 +64,14 @@ func (s *Service) Create(ctx context.Context, p CreateParams) (*Save, error) {
 	if err != nil {
 		return nil, err
 	}
+	if m.IsPreview {
+		return nil, errs.Invalid("请从编辑器进入试玩")
+	}
+	return s.createFromModel(ctx, p, m)
+}
+
+func (s *Service) createFromModel(ctx context.Context, p CreateParams, m *work.Model) (*Save, error) {
+	versionID := m.VersionID
 	if m.WorkID != p.WorkID {
 		return nil, errs.Invalid("作品版本 %s 不属于作品 %s", versionID, p.WorkID)
 	}
@@ -66,7 +85,7 @@ func (s *Service) Create(ctx context.Context, p CreateParams) (*Save, error) {
 	}
 	now := store.NowMillis()
 	sv := &Save{
-		ID: ids.New(), WorkID: p.WorkID, WorkVersionID: versionID, WorkTitle: m.Manifest.Title,
+		ID: ids.New(), WorkID: p.WorkID, WorkVersionID: versionID, WorkTitle: m.Manifest.Title, TrialHash: p.TrialHash,
 		Title: strings.TrimSpace(p.Title), Settings: p.Settings, CreatedAt: now, UpdatedAt: now, LastPlayedAt: now,
 		OpeningID: op.ID, InitialForm: init.form,
 	}
@@ -97,12 +116,16 @@ func (s *Service) Get(ctx context.Context, id string) (*Save, error) {
 
 // ListByWork 返回作品的全部存档（最近游玩在前）。
 func (s *Service) ListByWork(ctx context.Context, workID string) ([]*Save, error) {
-	return querySaves(ctx, s.db.Read(), `WHERE s.work_id = ? ORDER BY s.last_played_at DESC`, workID)
+	return querySaves(ctx, s.db.Read(), `WHERE trial.save_id IS NULL AND s.work_id = ? ORDER BY s.last_played_at DESC`, workID)
+}
+
+func (s *Service) Trials(ctx context.Context, workID string) ([]*Save, error) {
+	return querySaves(ctx, s.db.Read(), `WHERE trial.save_id IS NOT NULL AND s.work_id = ? ORDER BY s.last_played_at DESC, s.created_at DESC`, workID)
 }
 
 // Recent 返回最近游玩的存档（书架"继续阅读"）。
 func (s *Service) Recent(ctx context.Context, limit int) ([]*Save, error) {
-	return querySaves(ctx, s.db.Read(), `ORDER BY s.last_played_at DESC LIMIT ?`, limit)
+	return querySaves(ctx, s.db.Read(), `WHERE trial.save_id IS NULL ORDER BY s.last_played_at DESC LIMIT ?`, limit)
 }
 
 // Rename 重命名存档。title 为空表示清除名称、恢复自动标题。
@@ -255,6 +278,11 @@ func (s *Service) commitTx(ctx context.Context, tx *sql.Tx, c TurnCommit) (*Node
 	}
 	if c.LockOpening && c.Status == StatusCommitted {
 		if err := lockOpening(ctx, tx, c.SaveID); err != nil {
+			return nil, err
+		}
+	}
+	if c.Meta.WorkHash != "" {
+		if _, err := tx.ExecContext(ctx, `UPDATE trial_saves SET tree_hash=? WHERE save_id=?`, c.Meta.WorkHash, c.SaveID); err != nil {
 			return nil, err
 		}
 	}

@@ -16,12 +16,12 @@ AINT（AINT Is Not Tavern / Agentic Interactive Narrative Theatre）：以作品
 - `docs/README.md`：公开文档索引与术语；`docs/usage.md`、`docs/authoring.md`：使用与创作指南
 - `skills/aint-work/`：作品创作技能；`references/format.md` 集中维护作品格式。`TODO(M3-6)` 这类编号对应 `docs/progress.md` 的任务明细
 
-## 现阶段不做向后兼容（D-43）
+## 接口与持久化兼容约定（D-43）
 
-首次发布前，前后端在同一仓库、随同一个可执行文件发布，彼此是唯一的使用方。改动直接改到位，不要为不存在的旧版本、旧客户端写代码：
+前后端在同一仓库，随同一个可执行文件分发。接口可以同步调整，预览版玩家的数据目录须支持原地升级。
 
 - API 与事件（types / events / errors / routes）：直接改名、删字段、改结构，前后端在同一次改动中一起改；不保留旧字段、旧路由或别名，不加 API 版本号，不写"旧格式也接受"的分支与降级逻辑
-- 数据库：直接改 `internal/store/migrations/0001_init.sql`，不追加迁移；本地数据删 `.devdata/` 重建
+- 数据库：已发布的 SQL 脚本保持原样。表结构变更在 `internal/store/migrations/` 追加连续编号的脚本，通过启动迁移升级旧库。新增迁移尽量可重复执行，重复执行须保留已有数据。验证时使用临时目录和带存档的预览版数据库。
 - 设置、作品格式改定义时同步改示例作品与测试，不为旧写法留兼容
 - 产品功能中的版本机制不在此列：作品 `format` / `engine` 检查、存档绑定作品版本、存档升级（M6-6）是需求本身，照常实现
 

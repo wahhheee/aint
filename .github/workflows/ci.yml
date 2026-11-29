@@ -40,6 +40,8 @@ jobs:
       - uses: golangci/golangci-lint-action@v8
         with:
           version: v2.15.0 # 与 Taskfile.yml 的 GOLANGCI_VERSION 一致
+      - name: 检查编辑器 Go 格式
+        run: golangci-lint fmt --enable gofumpt --diff internal/server/api_editor.go internal/work/editor*.go
 
   web:
     name: 前端检查与测试

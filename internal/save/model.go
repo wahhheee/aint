@@ -55,6 +55,7 @@ type Settings struct {
 
 // Save 是一个存档条目。
 type Save struct {
+	TrialHash     string         `json:"trial_hash,omitzero"`
 	OpeningID     string         `json:"opening_id"`
 	OpeningLocked bool           `json:"opening_locked"` // 首次玩家交互成功后永久锁定，不随 head 回退
 	InitialForm   map[string]any `json:"-"`              // 建档时有效的开局表单，切换开场时重新应用

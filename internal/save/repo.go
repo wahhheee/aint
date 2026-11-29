@@ -58,6 +58,9 @@ func insertSave(ctx context.Context, q store.Querier, s *Save) error {
 		s.ID, s.WorkID, s.WorkVersionID, store.NullString(s.Title), store.NullString(s.TitleSource), marshalFork(s.ForkedFrom),
 		store.NullString(s.HeadNodeID), string(settings), s.CreatedAt, s.UpdatedAt, s.LastPlayedAt,
 		s.OpeningID, s.OpeningLocked, string(form))
+	if err == nil && s.TrialHash != "" {
+		_, err = q.ExecContext(ctx, `INSERT INTO trial_saves(save_id,tree_hash) VALUES(?,?)`, s.ID, s.TrialHash)
+	}
 	return err
 }
 
@@ -81,9 +84,9 @@ const saveColumns = `s.id, s.work_id, s.work_version_id, w.title, COALESCE(s.tit
 	COALESCE(s.head_node_id, ''), COALESCE(n.turn_no, 0),
 	(SELECT COUNT(*) FROM nodes c WHERE c.save_id = s.id
 		AND NOT EXISTS (SELECT 1 FROM nodes k WHERE k.save_id = c.save_id AND k.parent_id = c.id)),
-	s.forked_from, s.settings, s.created_at, s.updated_at, COALESCE(s.last_played_at, 0), s.opening_id, s.opening_locked, s.initial_form`
+	s.forked_from, s.settings, s.created_at, s.updated_at, COALESCE(s.last_played_at, 0), s.opening_id, s.opening_locked, s.initial_form, COALESCE(trial.tree_hash,'')`
 
-const saveFrom = ` FROM saves s JOIN works w ON w.id = s.work_id LEFT JOIN nodes n ON n.id = s.head_node_id `
+const saveFrom = ` FROM saves s JOIN works w ON w.id = s.work_id LEFT JOIN nodes n ON n.id = s.head_node_id LEFT JOIN trial_saves trial ON trial.save_id = s.id `
 
 func scanSave(sc interface{ Scan(...any) error }) (*Save, error) {
 	s := &Save{}
@@ -91,7 +94,7 @@ func scanSave(sc interface{ Scan(...any) error }) (*Save, error) {
 	var fork sql.NullString
 	if err := sc.Scan(&s.ID, &s.WorkID, &s.WorkVersionID, &s.WorkTitle, &s.Title, &s.TitleSource, &s.HeadNodeID,
 		&s.TurnCount, &s.BranchCount, &fork, &settings, &s.CreatedAt, &s.UpdatedAt, &s.LastPlayedAt,
-		&s.OpeningID, &s.OpeningLocked, &form); err != nil {
+		&s.OpeningID, &s.OpeningLocked, &form, &s.TrialHash); err != nil {
 		return nil, err
 	}
 	if fork.Valid {

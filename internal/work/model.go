@@ -4,6 +4,7 @@ import "github.com/wahhheee/aint/internal/state"
 
 // Model 是作品某个版本编译后的只读内存模型。创建后不得修改（多个存档并发读取）。
 type Model struct {
+	IsPreview bool // 编辑器试玩专用的运行内容。
 	WorkID    string
 	VersionID string
 	TreeHash  string

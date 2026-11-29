@@ -22,7 +22,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { useDebugActions, useDebugStatus, usePanels, usePresentation, useSettings, useTimeline } from '@/api/queries'
@@ -118,7 +118,11 @@ function ReaderView({ loadEarlier, loadingEarlier, saveId, presentation, timelin
   const { ui, save } = presentation
   const dockRef = useRef<InputDockHandle>(null)
   const saveSettings = useCallback(() => dockRef.current?.saveSettings() ?? Promise.resolve(true), [])
-  const actions = useTurnActions(saveId, ui.commands, timeline, saveSettings)
+  const navigate = useNavigate()
+  const showProblems = useCallback(() => {
+    void navigate('/edit/' + encodeURIComponent(save.work_id) + '?problems')
+  }, [navigate, save.work_id])
+  const actions = useTurnActions(saveId, ui.commands, timeline, saveSettings, save.trial_hash ? showProblems : undefined)
   const busy = useReader(selectBusy)
   const failedOpening = useReader((s) => s.failure?.input?.kind === 'opening')
   const connection = useReader((s) => s.connection)

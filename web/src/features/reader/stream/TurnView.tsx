@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { DisplayItem } from '@/api/types'
+import type { Command, DisplayItem } from '@/api/types'
 import { ImageViewer } from '@/components/common/ImageViewer'
 import { useContext } from 'react'
 import { MarkupContext, findAsset } from '@/markup/context'
 import { Markup } from '@/markup/render'
 
-import { useReaderContext } from '../ReaderContext'
+import { ReaderContext } from '../ReaderContext'
 import { ChoiceList, PastChoices } from './ChoiceList'
 import { DiceCard } from './DiceCard'
 import { Notice, QuietLine } from './Notice'
 import { PlayerLine } from './PlayerLine'
 
 interface Props {
+  commands?: Command[]
   items: DisplayItem[]
   /** 正文仍在流式生成（最后一段带光标） */
   drafting?: boolean
@@ -26,10 +27,10 @@ interface Props {
 }
 
 /** 一个回合：玩家输入行 → 正文 → 工具提示 → 选项 / 提示条。已提交回合与草稿回合共用。 */
-export function TurnView({ items, drafting, interactive, selected, noticeActions }: Props) {
+export function TurnView({ commands, items, drafting, interactive, selected, noticeActions }: Props) {
   const { t } = useTranslation()
   const markup = useContext(MarkupContext)
-  const { reading } = useReaderContext()
+  const reader = useContext(ReaderContext)
   const lastText = items.findLastIndex((it) => it.t === 'text')
 
   return (
@@ -37,7 +38,7 @@ export function TurnView({ items, drafting, interactive, selected, noticeActions
       {items.map((it, i) => {
         switch (it.t) {
           case 'input':
-            return <PlayerLine key={i} item={it} />
+            return <PlayerLine key={i} item={it} commands={commands ?? reader?.ui.commands} />
           case 'text':
             return (
               <div key={i} className="prose-book">
@@ -45,7 +46,7 @@ export function TurnView({ items, drafting, interactive, selected, noticeActions
               </div>
             )
           case 'tools':
-            return reading?.tool_hints === false ? null : <QuietLine key={i}>{it.summary}</QuietLine>
+            return reader?.reading?.tool_hints === false ? null : <QuietLine key={i}>{it.summary}</QuietLine>
           case 'choices':
             return interactive ? <ChoiceList key={i} item={it} selected={selected} /> : <PastChoices key={i} item={it} />
           case 'notice':

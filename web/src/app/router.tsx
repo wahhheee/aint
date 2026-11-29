@@ -31,6 +31,7 @@ export const router = createBrowserRouter([
           { path: '*', element: <NotFound /> },
         ],
       },
+      { path: 'edit/:workId', lazy: async () => ({ Component: (await import('@/features/editor/EditorPage')).EditorPage }) },
       { path: 'play/:saveId', element: <ReaderPage /> },
     ],
   },

@@ -19,7 +19,13 @@ import { parseInput } from './commands'
 import { displayedInput } from './stream/displayedInput'
 import type { SubmitOptions } from './input/InputDock'
 
-export function useTurnActions(saveId: string, commands: Command[], timeline?: Timeline, beforeAction?: () => Promise<boolean>) {
+export function useTurnActions(
+  saveId: string,
+  commands: Command[],
+  timeline?: Timeline,
+  beforeAction?: () => Promise<boolean>,
+  onInvalidDraft?: () => void,
+) {
   const { t } = useTranslation()
   const qc = useQueryClient()
 
@@ -32,10 +38,14 @@ export function useTurnActions(saveId: string, commands: Command[], timeline?: T
 
   const reportError = useCallback(
     (err: unknown) => {
+      if (onInvalidDraft && isApiError(err, 'work_invalid')) {
+        onInvalidDraft()
+        return
+      }
       toast.error(errorMessage(err))
       if (isApiError(err, 'conflict') && useReader.getState().saveId === saveId) useReader.getState().resync()
     },
-    [saveId],
+    [saveId, onInvalidDraft],
   )
 
   const busy = () => {

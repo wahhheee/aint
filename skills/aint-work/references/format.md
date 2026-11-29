@@ -122,7 +122,7 @@ presentation:
 | `id` | 必填，1–64 个小写字母、数字、下划线或连字符，以字母或数字开头；作品内唯一，作为稳定身份 |
 | `title` | 必填，非空名称 |
 | `description` | 可选，选择列表中的简短介绍 |
-| `mode` | 必填，`static` 或 `generate` |
+| `mode` | `static` 直接展示作者写的开场，须填写 `file`。`generate` 让执笔者写第一幕，可用 `file` 提供开场指引。 |
 | `file` | 作品内的文件路径；静态开场必填，生成式开场可省略 |
 | `initial_state` | 可选，状态路径到初始值的映射，例如 `trust.林舟: 0` |
 
@@ -194,7 +194,7 @@ frontmatter：
 | `kind` | 分类，决定设定索引的分组：`world` 世界、`outline` 主线、`character` 人物、`place` 地点、`faction` 势力、`item` 物品；其他取值原样作为组名，中文作品的自定义分类直接写中文（如 `kind: 案情`） |
 | `aliases` | 别名，进入索引与检索 |
 | `summary` | 一行摘要（建议 ≤ 40 字）：写清它是什么、什么时候需要读 |
-| `load` | `always` \| `index` \| `none`，默认取 `docs.default_load` |
+| `load` | `always` 每回合携带正文。`index` 提供索引，按需读取。`none` 省略索引条目，仍可通过链接或检索找到正文。省略时取 `docs.default_load`。 |
 | `images` | 关联图片（素材 ID 或 `assets/` 路径）；执笔者读到本文档时会看到这些图片的路径与说明 |
 | `pin_images` | 关联图片是否常驻上下文，默认 `false` |
 | `display.color` | 人物名字颜色（`<say>` 说话人样式） |

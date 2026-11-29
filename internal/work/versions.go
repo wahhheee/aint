@@ -104,6 +104,10 @@ func (s *Service) Delete(ctx context.Context, workID, versionID string) error {
 		if err != nil {
 			return err
 		}
+		if len(versions) == 0 && w.DraftPath != "" {
+			_, err := tx.ExecContext(ctx, `UPDATE works SET latest_version_id = NULL, dev_path = NULL WHERE id = ?`, workID)
+			return err
+		}
 		if len(versions) == 0 {
 			_, err := tx.ExecContext(ctx, `DELETE FROM works WHERE id = ?`, workID)
 			return err
