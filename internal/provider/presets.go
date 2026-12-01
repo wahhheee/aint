@@ -10,7 +10,7 @@ import (
 
 // Preset 是内置的模型预设：添加模型时按名字匹配，预填上下文窗口、输出上限、能力与官方价格（用户可修改）。
 //
-// 能力与推理映射的依据见 docs/notes/api-verification.md；中转站的价格因站点而异，预设只给官方价格，
+// 中转站的价格因站点而异，预设只给官方价格，
 // 中转站请在模型设置中填写站点标价，并在供应商上设置分组倍率（D-48）。
 type Preset struct {
 	Protocol llm.Protocol
@@ -79,40 +79,70 @@ func claudeCaps(off string) llm.Caps {
 // Presets 是内置模型预设（2026-10 核对）。
 var Presets = []Preset{
 	// Anthropic：Sonnet 5.5 不能 disabled，关闭思考用 between_tools；Opus 5.5 / Fable 5.1 思考不能关闭，退到 low。
-	{Protocol: llm.ProtocolAnthropic, Match: "claude-sonnet-5-5", DisplayName: "Claude Sonnet 5.5", ContextWindow: 1_000_000, MaxOutput: 128_000,
-		Caps: claudeCaps("between_tools"), Price: price("USD", 2, 0.2, 2.5, 4, 10)},
-	{Protocol: llm.ProtocolAnthropic, Match: "claude-opus-5-5", DisplayName: "Claude Opus 5.5", ContextWindow: 1_000_000, MaxOutput: 128_000,
-		Caps: claudeCaps("adaptive:low"), Price: price("USD", 4, 0.2, 5, 8, 20)},
-	{Protocol: llm.ProtocolAnthropic, Match: "claude-haiku-5-5", DisplayName: "Claude Haiku 5.5", ContextWindow: 1_000_000, MaxOutput: 128_000,
-		Caps: claudeCaps("disabled"), Price: price("USD", 0.1, 0.01, 0.125, 0.2, 0.5)},
-	{Protocol: llm.ProtocolAnthropic, Match: "claude-fable-5-1", DisplayName: "Claude Fable 5.1", ContextWindow: 1_000_000, MaxOutput: 128_000,
-		Caps: claudeCaps("adaptive:low"), Price: price("USD", 10, 0.25, 12.5, 20, 50)},
+	{
+		Protocol: llm.ProtocolAnthropic, Match: "claude-sonnet-5-5", DisplayName: "Claude Sonnet 5.5", ContextWindow: 1_000_000, MaxOutput: 128_000,
+		Caps: claudeCaps("between_tools"), Price: price("USD", 2, 0.2, 2.5, 4, 10),
+	},
+	{
+		Protocol: llm.ProtocolAnthropic, Match: "claude-opus-5-5", DisplayName: "Claude Opus 5.5", ContextWindow: 1_000_000, MaxOutput: 128_000,
+		Caps: claudeCaps("adaptive:low"), Price: price("USD", 4, 0.2, 5, 8, 20),
+	},
+	{
+		Protocol: llm.ProtocolAnthropic, Match: "claude-haiku-5-5", DisplayName: "Claude Haiku 5.5", ContextWindow: 1_000_000, MaxOutput: 128_000,
+		Caps: claudeCaps("disabled"), Price: price("USD", 0.1, 0.01, 0.125, 0.2, 0.5),
+	},
+	{
+		Protocol: llm.ProtocolAnthropic, Match: "claude-fable-5-1", DisplayName: "Claude Fable 5.1", ContextWindow: 1_000_000, MaxOutput: 128_000,
+		Caps: claudeCaps("adaptive:low"), Price: price("USD", 10, 0.25, 12.5, 20, 50),
+	},
 
 	// OpenAI：GPT-5.6 起支持显式缓存断点与 30m / 12h 缓存保留；推理 effort 支持 none。
-	{Protocol: llm.ProtocolOpenAIResponses, Match: "gpt-6", DisplayName: "", ContextWindow: 400_000, MaxOutput: 128_000,
-		Caps: llm.Caps{Vision: true, Tools: true, ParallelTools: true, ImageInToolResult: true, Reasoning: "effort", Cache: "breakpoints",
-			ImageMaxEdge: 2048, ReasoningMap: map[string]string{"off": "none", "low": "low", "medium": "medium", "high": "high"}}},
-	{Protocol: llm.ProtocolOpenAIResponses, Match: "gpt-5.6", DisplayName: "", ContextWindow: 400_000, MaxOutput: 128_000,
-		Caps: llm.Caps{Vision: true, Tools: true, ParallelTools: true, ImageInToolResult: true, Reasoning: "effort", Cache: "breakpoints",
-			ImageMaxEdge: 2048, ReasoningMap: map[string]string{"off": "none", "low": "low", "medium": "medium", "high": "high"}}},
+	{
+		Protocol: llm.ProtocolOpenAIResponses, Match: "gpt-6", DisplayName: "", ContextWindow: 400_000, MaxOutput: 128_000,
+		Caps: llm.Caps{
+			Vision: true, Tools: true, ParallelTools: true, ImageInToolResult: true, Reasoning: "effort", Cache: "breakpoints",
+			ImageMaxEdge: 2048, ReasoningMap: map[string]string{"off": "none", "low": "low", "medium": "medium", "high": "high"},
+		},
+	},
+	{
+		Protocol: llm.ProtocolOpenAIResponses, Match: "gpt-5.6", DisplayName: "", ContextWindow: 400_000, MaxOutput: 128_000,
+		Caps: llm.Caps{
+			Vision: true, Tools: true, ParallelTools: true, ImageInToolResult: true, Reasoning: "effort", Cache: "breakpoints",
+			ImageMaxEdge: 2048, ReasoningMap: map[string]string{"off": "none", "low": "low", "medium": "medium", "high": "high"},
+		},
+	},
 
 	// Gemini：3.8 / 4 系列思考档位只有 low / medium / high，关闭时退到 low；只有隐式缓存。
-	{Protocol: llm.ProtocolGemini, Match: "gemini-3.8-flash", DisplayName: "Gemini 3.8 Flash", ContextWindow: 1_048_576, MaxOutput: 65_536,
-		Caps: llm.Caps{Vision: true, Tools: true, ParallelTools: true, ImageInToolResult: true, Reasoning: "level", Cache: "implicit",
-			ImageMaxEdge: 1568, ReasoningMap: map[string]string{"off": "low", "low": "low", "medium": "medium", "high": "high"}}},
-	{Protocol: llm.ProtocolGemini, Match: "gemini-4-argon", DisplayName: "Gemini 4 Argon", ContextWindow: 1_048_576, MaxOutput: 65_536,
-		Caps: llm.Caps{Vision: true, Tools: true, ParallelTools: true, ImageInToolResult: true, Reasoning: "level", Cache: "implicit",
-			ImageMaxEdge: 1568, ReasoningMap: map[string]string{"off": "low", "low": "low", "medium": "medium", "high": "high"}}},
+	{
+		Protocol: llm.ProtocolGemini, Match: "gemini-3.8-flash", DisplayName: "Gemini 3.8 Flash", ContextWindow: 1_048_576, MaxOutput: 65_536,
+		Caps: llm.Caps{
+			Vision: true, Tools: true, ParallelTools: true, ImageInToolResult: true, Reasoning: "level", Cache: "implicit",
+			ImageMaxEdge: 1568, ReasoningMap: map[string]string{"off": "low", "low": "low", "medium": "medium", "high": "high"},
+		},
+	},
+	{
+		Protocol: llm.ProtocolGemini, Match: "gemini-4-argon", DisplayName: "Gemini 4 Argon", ContextWindow: 1_048_576, MaxOutput: 65_536,
+		Caps: llm.Caps{
+			Vision: true, Tools: true, ParallelTools: true, ImageInToolResult: true, Reasoning: "level", Cache: "implicit",
+			ImageMaxEdge: 1568, ReasoningMap: map[string]string{"off": "low", "low": "low", "medium": "medium", "high": "high"},
+		},
+	},
 
 	// DeepSeek（官方价格为高峰时段人民币价；项目不区分峰谷，按高峰计）：effort 只有 low / high / max，缓存为自动的硬盘缓存。
 	// Anthropic 兼容接口的 thinking 可以关闭；Responses 兼容接口只认 effort。
-	{Match: "deepseek-flash", DisplayName: "DeepSeek V4.1 Flash", ContextWindow: 1_048_576, MaxOutput: 393_216,
-		Caps: llm.Caps{Vision: true, Tools: true, ParallelTools: true, ImageInToolResult: true, Reasoning: "effort", Cache: "implicit",
-			ImageMaxEdge: 1568},
-		ReasoningBy: deepseekReasoning, Price: price("CNY", 2, 0.04, 0, 0, 8)},
-	{Match: "deepseek-v4-pro", DisplayName: "DeepSeek V4 Pro", ContextWindow: 1_048_576, MaxOutput: 393_216,
+	{
+		Match: "deepseek-flash", DisplayName: "DeepSeek V4.1 Flash", ContextWindow: 1_048_576, MaxOutput: 393_216,
+		Caps: llm.Caps{
+			Vision: true, Tools: true, ParallelTools: true, ImageInToolResult: true, Reasoning: "effort", Cache: "implicit",
+			ImageMaxEdge: 1568,
+		},
+		ReasoningBy: deepseekReasoning, Price: price("CNY", 2, 0.04, 0, 0, 8),
+	},
+	{
+		Match: "deepseek-v4-pro", DisplayName: "DeepSeek V4 Pro", ContextWindow: 1_048_576, MaxOutput: 393_216,
 		Caps:        llm.Caps{Tools: true, ParallelTools: true, Reasoning: "effort", Cache: "implicit"},
-		ReasoningBy: deepseekReasoning, Price: price("CNY", 9, 0.3, 0, 0, 27)},
+		ReasoningBy: deepseekReasoning, Price: price("CNY", 9, 0.3, 0, 0, 27),
+	},
 }
 
 var deepseekReasoning = map[llm.Protocol]map[string]string{

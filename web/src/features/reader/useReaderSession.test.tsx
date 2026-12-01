@@ -29,7 +29,9 @@ it('等待首次快照再开放输入，重同步恢复空闲并刷新已提交�
   const qc = new QueryClient()
   const invalidate = vi.spyOn(qc, 'invalidateQueries')
   renderHook(() => useReaderSession('s'), {
-    wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    ),
   })
   act(() => stream.handlers!.onStatus!('open'))
   expect(useReader.getState().connection).toBe('connecting')
@@ -65,7 +67,11 @@ it('等待首次快照再开放输入，重同步恢复空闲并刷新已提交�
 })
 
 const snapshot: AnyEvent = { id: 1, type: 'session.snapshot', data: { turn: null, compacting: false } }
-const committed: AnyEvent = { id: 2, type: 'turn.committed', data: { turn_id: 'new', node_id: 'new', status: 'committed' } }
+const committed: AnyEvent = {
+  id: 2,
+  type: 'turn.committed',
+  data: { turn_id: 'new', node_id: 'new', status: 'committed' },
+}
 
 function timeline(id: string, hasMore = false): Timeline {
   return {
@@ -96,7 +102,11 @@ function readerTimeline() {
       useReaderSession('s')
       return query
     },
-    { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> },
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
   )
 }
 
@@ -119,7 +129,10 @@ it.each([snapshot, committed])('$type 在首次查询期间到达时读取新时
 
   act(() => stream.handlers!.onEvent(event))
   await waitFor(() => expect(result.current.data?.head_id).toBe('new'))
-  await act(async () => first.resolve({ ...timeline('root'), nodes: [] }))
+  await act(async () => {
+    first.resolve({ ...timeline('root'), nodes: [] })
+    await first.promise
+  })
   expect(result.current.data?.nodes.map((node) => node.id)).toEqual(['new'])
 })
 
@@ -140,6 +153,7 @@ it('连续提交事件分别刷新时间线，先前响应晚到时保留最新�
   await act(async () => {
     second.resolve(timeline('new'))
     first.resolve(timeline('old'))
+    await Promise.all([first.promise, second.promise])
   })
   expect(result.current.data?.head_id).toBe('latest')
 })
@@ -156,7 +170,9 @@ it('切换开场后清空旧分页，只显示新开场的时间线', async () =
   })
   await waitFor(() => expect(result.current.data?.nodes.map((node) => node.id)).toEqual(['earlier', 'recent']))
 
-  act(() => stream.handlers!.onEvent({ id: 3, type: 'timeline.changed', data: { head_id: 'opening', reason: 'opening' } }))
+  act(() =>
+    stream.handlers!.onEvent({ id: 3, type: 'timeline.changed', data: { head_id: 'opening', reason: 'opening' } }),
+  )
   await waitFor(() => expect(result.current.data?.nodes.map((node) => node.id)).toEqual(['opening']))
   expect(result.current.hasNextPage).toBe(false)
 })

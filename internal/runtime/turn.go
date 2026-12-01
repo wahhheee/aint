@@ -232,7 +232,8 @@ func (m *Manager) prepare(ctx context.Context, saveID, turnID, parentID string, 
 	if last := lastTurn(line); in.Kind == save.InputContinue && last != nil && last.Meta.Opening && last.Status == save.StatusInterrupted {
 		opening = true
 	}
-	d := &draft{budget: budget, opening: opening,
+	d := &draft{
+		budget: budget, opening: opening,
 		id: turnID, started: time.Now(), save: sv, parent: head, root: root, initState: initState, turnNo: turnNo + 1, input: env.Input,
 		work: w, features: features, provider: provider, model: model, built: built, vfs: fsys, memory: memory,
 		state: headState, images: m.d.Images, migration: migration, stateChanged: w.IsDev,
@@ -246,7 +247,7 @@ func (m *Manager) prepare(ctx context.Context, saveID, turnID, parentID string, 
 	return d, nil
 }
 
-// loop 是回合主循环（《02-技术方案》9.2–9.3）。
+// loop 是回合主循环。
 func (m *Manager) loop(ctx context.Context, d *draft) {
 	toolTextRepairs := 0
 	unrepaired := map[string]bool{}
@@ -268,7 +269,7 @@ func (m *Manager) loop(ctx context.Context, d *draft) {
 			}
 		}
 		res, err := m.callOnce(ctx, d)
-		// 模型报上下文超限：紧急整理后重试一次（13.2 第 3 点）
+		// 模型报上下文超限：紧急整理后重试一次
 		if err != nil && ctx.Err() == nil && llm.KindOf(err) == llm.ErrContextOverflow && !d.compactionAttempted && !d.isChoices() {
 			if cerr := m.compactInTurn(ctx, d, compact.ReasonOverflow); cerr == nil {
 				continue
@@ -578,7 +579,7 @@ func (m *Manager) callOnce(ctx context.Context, d *draft) (*callResult, error) {
 	show(overlap.flush()) // 续写在缓冲满之前就结束时，剩余部分在这里放行
 
 	if res.msg.Role == "" {
-		// 没有收到 Done（流中途断开 / 被取消）：保留已收到的正文；参数不完整的工具调用丢弃（9.4）。
+		// 没有收到 Done（流中途断开 / 被取消）：保留已收到的正文；参数不完整的工具调用丢弃。
 		res.msg = llm.Message{Role: llm.RoleAssistant}
 		if text.Len() > 0 {
 			res.msg.Parts = append(res.msg.Parts, llm.Text(text.String()))
@@ -722,7 +723,7 @@ func (m *Manager) commit(ctx context.Context, d *draft) {
 // ---------------------------------------------------------------------------
 // 辅助
 
-// expandCommand 解析命令并展开模板（《02-技术方案》11.3）。
+// expandCommand 解析命令并展开模板。
 func (m *Manager) expandCommand(w *work.Model, name string, args map[string]string, input string, st map[string]any, turn int) (text, modeLabel string, err error) {
 	var cmd *work.Command
 	for i := range w.Commands {

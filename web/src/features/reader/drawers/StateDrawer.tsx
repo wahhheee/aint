@@ -1,5 +1,5 @@
 /**
- * 状态抽屉（开发者工具，D-31；《04-交互与界面设计》8.11）：当前进度处的完整状态（JSON），可以直接修改。
+ * 状态抽屉（开发者工具，D-31）：当前进度处的完整状态（JSON），可以直接修改。
  * 保存时把有变化的顶层字段写成 set 操作（删掉的字段写成 delete，恢复默认值），产生编辑节点并以注记告知执笔者。
  * 普通玩家通过作品面板查看状态。
  */
@@ -16,7 +16,15 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 
-export function StateDrawer({ saveId, open, onOpenChange }: { saveId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function StateDrawer({
+  saveId,
+  open,
+  onOpenChange,
+}: {
+  saveId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const view = useSaveState(saveId, open)
@@ -92,7 +100,9 @@ export function StateDrawer({ saveId, open, onOpenChange }: { saveId: string; op
             <details className="max-h-60 overflow-auto text-sm">
               <summary className="cursor-pointer">{t('distribution.migration')}</summary>
               <p className="my-2 text-xs text-ink-muted">{t('distribution.migrationHint')}</p>
-              <pre className="whitespace-pre-wrap break-all text-xs">{JSON.stringify(view.data.migration, null, 2)}</pre>
+              <pre className="whitespace-pre-wrap break-all text-xs">
+                {JSON.stringify(view.data.migration, null, 2)}
+              </pre>
             </details>
           )}
         </div>

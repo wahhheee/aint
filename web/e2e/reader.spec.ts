@@ -41,7 +41,9 @@ test('阅读、选项、调试、设置、目录与分支', async ({ page, reque
   })
   expect(created.ok()).toBeTruthy()
   const save = await created.json()
-  await request.patch('/api/v1/settings', { data: { reading: { typewriter: 'instant' }, theme: 'dark', onboarded: true } })
+  await request.patch('/api/v1/settings', {
+    data: { reading: { typewriter: 'instant' }, theme: 'dark', onboarded: true },
+  })
   const [fake] = await request.get('/api/v1/models').then((r) => r.json())
   await page.route('**/api/v1/models', (route) =>
     route.fulfill({
@@ -122,7 +124,10 @@ test('阅读、选项、调试、设置、目录与分支', async ({ page, reque
   await toolbar.getByRole('button', { name: '模型与推理', exact: true }).click()
   await expect(page.getByRole('slider', { name: '推理强度' })).toHaveAttribute('aria-valuetext', '低')
   await page.getByRole('button', { name: '选择主笔模型' }).click()
-  await expect(page.getByRole('group', { name: '供应商甲', exact: true }).getByRole('button')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('group', { name: '供应商甲', exact: true }).getByRole('button')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await page.getByRole('group', { name: '供应商乙', exact: true }).getByRole('button', { name: '演示执笔模型' }).click()
   await page.getByRole('slider', { name: '推理强度' }).focus()
   await page.keyboard.press('ArrowRight')

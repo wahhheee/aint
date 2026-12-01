@@ -2,11 +2,26 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { errorMessage } from '@/api/errors'
 import type { Draft } from './api'
 
-export function BuiltinCopyDialog({ draft, copy, cancel }: { draft: Draft; copy: (id: string) => Promise<void>; cancel: () => void }) {
+export function BuiltinCopyDialog({
+  draft,
+  copy,
+  cancel,
+}: {
+  draft: Draft
+  copy: (id: string) => Promise<void>
+  cancel: () => void
+}) {
   const { t } = useTranslation()
   const [id, setId] = useState(draft.id.slice(0, 59) + '.copy')
   const [error, setError] = useState('')

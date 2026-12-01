@@ -15,9 +15,11 @@ import (
 	"github.com/wahhheee/aint/internal/pkg/jsonx"
 )
 
-const secretKey = "access"
-const iterations = 600000
-const SessionLifetime = 30 * 24 * time.Hour
+const (
+	secretKey       = "access"
+	iterations      = 600000
+	SessionLifetime = 30 * 24 * time.Hour
+)
 
 type Secrets interface {
 	Resolve(string) (string, error)

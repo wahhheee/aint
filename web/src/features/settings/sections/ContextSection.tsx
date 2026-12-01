@@ -57,7 +57,12 @@ export function ContextSection() {
         <SettingRow wide icon={Gauge} label={t('settings.context.budget')} hint={t('settings.context.budgetHint')}>
           {tokens('budget', BUDGETS)}
         </SettingRow>
-        <SettingRow wide icon={BookMarked} label={t('settings.context.keepRecent')} hint={t('settings.context.keepRecentHint')}>
+        <SettingRow
+          wide
+          icon={BookMarked}
+          label={t('settings.context.keepRecent')}
+          hint={t('settings.context.keepRecentHint')}
+        >
           {tokens('keep_recent', KEEPS)}
         </SettingRow>
         <SettingRow
@@ -97,7 +102,8 @@ export function ContextSection() {
               defaultValue={ctx[k] || ''}
               placeholder={system.data?.turn_defaults[k].toString()}
               onBlur={(e) => {
-                if (e.currentTarget.validity.valid && Number(e.target.value) !== ctx[k]) patch({ [k]: Number(e.target.value) })
+                if (e.currentTarget.validity.valid && Number(e.target.value) !== ctx[k])
+                  patch({ [k]: Number(e.target.value) })
               }}
             />
           </SettingRow>

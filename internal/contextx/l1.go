@@ -11,7 +11,7 @@ import (
 	"github.com/wahhheee/aint/internal/work"
 )
 
-// L1 作品指令（《02-技术方案》20.2）：由作品内容生成，每节一个片段，没有内容的节整节省略。
+// L1 作品指令：由作品内容生成，每节一个片段，没有内容的节整节省略。
 
 type l1Section struct {
 	id, title string
@@ -26,8 +26,10 @@ var l1Sections = []l1Section{
 	{id: "l1.state", title: "状态说明", when: prompts.Requires(prompts.FState), render: renderStateDesc},
 	{id: "l1.lore", title: "设定索引", when: prompts.Requires(prompts.FLoreIndex), render: renderLoreIndex},
 	{id: "l1.assets", title: "素材索引", when: prompts.Requires(prompts.FAssets), render: renderAssets},
-	{id: "l1.memory", title: "记忆约定", when: prompts.Requires(prompts.FMemoryGuide),
-		render: func(m *work.Model, _ prompts.FeatureSet) string { return m.MemoryGuide }},
+	{
+		id: "l1.memory", title: "记忆约定", when: prompts.Requires(prompts.FMemoryGuide),
+		render: func(m *work.Model, _ prompts.FeatureSet) string { return m.MemoryGuide },
+	},
 	// 平台默认的记忆目录约定在 L0"记忆"节（D-24）；这里只放作品自己的补充约定。
 }
 
@@ -114,7 +116,7 @@ func renderMarkup(m *work.Model, fs prompts.FeatureSet) string {
 	return strings.Join(lines, "\n")
 }
 
-// renderAssets 列出素材（20.2）：背景按 ID 列出（供 <scene bg>），其他图片写 ID 与路径（<cg src> 用 ID，read 用路径），音频按 ID。
+// renderAssets 列出素材：背景按 ID 列出（供 <scene bg>），其他图片写 ID 与路径（<cg src> 用 ID，read 用路径），音频按 ID。
 // 常驻图片已在上下文中，注明以免重复查看。
 func renderAssets(m *work.Model, fs prompts.FeatureSet) string {
 	pinned := map[string]bool{}

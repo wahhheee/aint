@@ -19,7 +19,13 @@ export function OpeningSelect({
   const id = useId()
   const { t } = useTranslation()
   return (
-    <RadioGroup aria-label={t('openings.select')} value={value} onValueChange={onChange} disabled={disabled} className="gap-3">
+    <RadioGroup
+      aria-label={t('openings.select')}
+      value={value}
+      onValueChange={onChange}
+      disabled={disabled}
+      className="gap-3"
+    >
       {options.map((op) => (
         <label
           key={op.id}

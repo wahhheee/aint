@@ -1,5 +1,5 @@
 /**
- * 记忆抽屉（《04-交互与界面设计》8.11，PLY-15）：左侧是 /memory 的文件列表，右侧是内容，可以编辑、新建、删除。
+ * 记忆抽屉：左侧是 /memory 的文件列表，右侧是内容，可以编辑、新建、删除。
  * 记忆随分支变化：这里看到的是当前进度（head）处的记忆。玩家的修改产生编辑节点，下一回合以注记告知执笔者。
  */
 import { useQueryClient } from '@tanstack/react-query'
@@ -22,7 +22,15 @@ import { cn } from '@/lib/utils'
 
 type Mode = { kind: 'view' } | { kind: 'edit'; content: string } | { kind: 'new'; path: string; content: string }
 
-export function MemoryDrawer({ saveId, open, onOpenChange }: { saveId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function MemoryDrawer({
+  saveId,
+  open,
+  onOpenChange,
+}: {
+  saveId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const memory = useMemory(saveId, open)
@@ -117,7 +125,9 @@ export function MemoryDrawer({ saveId, open, onOpenChange }: { saveId: string; o
                       f.path === current && mode.kind !== 'new' && 'bg-selected',
                     )}
                   >
-                    <span className="block truncate font-mono text-[12.5px] text-ink">{f.path.replace(/^\/memory\//, '')}</span>
+                    <span className="block truncate font-mono text-[12.5px] text-ink">
+                      {f.path.replace(/^\/memory\//, '')}
+                    </span>
                     {f.summary && <span className="block truncate text-xs text-ink-faint">{f.summary}</span>}
                   </button>
                 </li>
@@ -247,7 +257,10 @@ function Editor({
         <Button variant="ghost" onClick={onCancel}>
           {t('common.cancel')}
         </Button>
-        <Button onClick={onSave} disabled={saving || (path !== undefined && !/^\/memory\/.+\.(md|txt|yaml)$/.test(path.trim()))}>
+        <Button
+          onClick={onSave}
+          disabled={saving || (path !== undefined && !/^\/memory\/.+\.(md|txt|yaml)$/.test(path.trim()))}
+        >
           {t('common.save')}
         </Button>
       </div>

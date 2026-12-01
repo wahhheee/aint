@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// MemoryWarnTotal 是记忆总量的提醒线：超过后写入结果与整理指令都会提醒精简（12.2）。
+// MemoryWarnTotal 是记忆总量的提醒线：超过后写入结果与整理指令都会提醒精简。
 const MemoryWarnTotal = 1 << 20
 
 // 写入相关的错误类别（errors.Is 判断）。
@@ -52,14 +52,18 @@ func (t *Table) Write(ctx context.Context, raw string, data []byte) (*WriteResul
 		return nil, &PathError{Path: p, Err: ErrInvalid, Reason: "内容需要是文本"}
 	}
 	if len(data) > MaxMemoryFile {
-		return nil, &PathError{Path: p, Err: ErrTooLarge,
-			Reason: fmt.Sprintf("单个文件最多 %s（这次约 %s），可以拆成几个文件", FormatSize(MaxMemoryFile), FormatSize(len(data)))}
+		return nil, &PathError{
+			Path: p, Err: ErrTooLarge,
+			Reason: fmt.Sprintf("单个文件最多 %s（这次约 %s），可以拆成几个文件", FormatSize(MaxMemoryFile), FormatSize(len(data))),
+		}
 	}
 	old, existed := tr.files[p]
 	total := w.TotalSize() - old.Size + len(data)
 	if total > MaxMemoryTotal {
-		return nil, &PathError{Path: p, Err: ErrTooLarge,
-			Reason: fmt.Sprintf("记忆总量最多 %s（写入后约 %s），可以先合并精简一些文件", FormatSize(MaxMemoryTotal), FormatSize(total))}
+		return nil, &PathError{
+			Path: p, Err: ErrTooLarge,
+			Reason: fmt.Sprintf("记忆总量最多 %s（写入后约 %s），可以先合并精简一些文件", FormatSize(MaxMemoryTotal), FormatSize(total)),
+		}
 	}
 	if err := w.Write(ctx, p, data); err != nil {
 		return nil, err

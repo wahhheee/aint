@@ -1,6 +1,6 @@
 // Package openai 是 OpenAI Responses 协议适配器（不支持 Chat Completions，D-05；标准库实现，D-44）。
 //
-// 请求（《02-技术方案》7.4）：
+// 请求：
 //   - 无状态：store=false；开启推理时 include=["reasoning.encrypted_content"]，返回的 reasoning 项随 Native 原样回传；
 //   - 同协议同模型的助手消息原样回传 Native 中的输出项（reasoning / message / function_call，含 phase 等字段）；
 //     否则按中立内容重建（output_text、function_call），推理丢弃；

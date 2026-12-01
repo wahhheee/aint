@@ -12,7 +12,7 @@ import (
 	"github.com/wahhheee/aint/internal/vfs"
 )
 
-// read / list 的结果格式（《02-技术方案》10.2）：首行"# read 路径（第 a–b 行，共 n 行）"，随后是内容；
+// read / list 的结果格式：首行"# read 路径（第 a–b 行，共 n 行）"，随后是内容；
 // 没有读完时在末尾说明还剩多少、下一次从哪一行接着读。出错时陈述事实并给出可行写法（D-21）。
 
 type readArgs struct {
@@ -107,7 +107,7 @@ func handleList(ctx context.Context, env Env, raw jsonx.Value) Result {
 	return Text("%s", b.String())
 }
 
-// search 的结果格式（10.2）：首行"# search "词"（共 N 处）"，每条一行"路径:行号: 片段"，命中部分用【】标出；
+// search 的结果格式：首行"# search "词"（共 N 处）"，每条一行"路径:行号: 片段"，命中部分用【】标出；
 // 结果按 记忆 > 作品资料 > 原文（新→旧）排序，被截断时在末尾说明。
 
 type searchArgs struct {

@@ -56,7 +56,8 @@ function show(imp: WorkImport) {
 describe('ImportDialog', () => {
   it('选择：提供五种导入来源', () => {
     show(fakeImport({ step: 'select' }))
-    for (const name of ['文件', '文件夹', 'GitHub', '链接', '开发目录']) expect(screen.getByRole('tab', { name })).toBeTruthy()
+    for (const name of ['文件', '文件夹', 'GitHub', '链接', '开发目录'])
+      expect(screen.getByRole('tab', { name })).toBeTruthy()
     expect(screen.getByRole('button', { name: '选择 zip 包' })).toBeTruthy()
   })
 
@@ -109,7 +110,7 @@ describe('ImportDialog', () => {
     expect(screen.getByText('1 处错误')).toBeTruthy()
     expect(screen.getByText('lore/lin.md:12')).toBeTruthy()
     expect(screen.getByText(/作品有 1 处错误，无法导入/)).toBeTruthy()
-    expect((screen.getByRole('button', { name: '导入' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '导入' }).disabled).toBe(true)
     // 错误排在警告前面
     const items = screen.getAllByRole('listitem').map((li) => li.textContent ?? '')
     expect(items[0]).toContain('E-REF')

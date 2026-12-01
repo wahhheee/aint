@@ -14,7 +14,7 @@ import (
 	"github.com/wahhheee/aint/internal/pkg/jsonx"
 )
 
-// 夹具来自真实调用（M0 探针）：同一个"先说一句话，再同时查询两地天气"的请求，
+// 夹具来自真实调用：同一个"先说一句话，再同时查询两地天气"的请求，
 // 分别经中转站调用 claude-sonnet-5-5 与 DeepSeek 的 Anthropic 兼容接口。
 
 func serve(t *testing.T, fixture string, check func(r *http.Request, body []byte)) *Provider {
@@ -57,8 +57,10 @@ func collect(t *testing.T, s llm.Stream) ([]llm.Event, llm.Done) {
 }
 
 func model(name string) *llm.Model {
-	return &llm.Model{Name: name, Caps: llm.Caps{Tools: true, Reasoning: "effort", Cache: "breakpoints",
-		ReasoningMap: map[string]string{"off": "between_tools", "low": "adaptive:low"}}}
+	return &llm.Model{Name: name, Caps: llm.Caps{
+		Tools: true, Reasoning: "effort", Cache: "breakpoints",
+		ReasoningMap: map[string]string{"off": "between_tools", "low": "adaptive:low"},
+	}}
 }
 
 func TestStreamParallelTools(t *testing.T) {
@@ -154,8 +156,10 @@ func TestBodyReplayAndCache(t *testing.T) {
 		Messages: []llm.Message{
 			{Role: llm.RoleUser, Parts: []llm.Part{{Kind: llm.PartText, Text: "L3", CacheMark: true}}},
 			{Role: llm.RoleUser, Parts: []llm.Part{llm.Text("开场"), llm.Text("")}},
-			{Role: llm.RoleAssistant, Parts: []llm.Part{{Kind: llm.PartToolCall, ToolCall: &llm.ToolCall{ID: "toolu_1", Name: "read"}}},
-				Native: map[string]jsonx.Value{key: native, "gemini/x": jsonx.Value(`[1]`)}},
+			{
+				Role: llm.RoleAssistant, Parts: []llm.Part{{Kind: llm.PartToolCall, ToolCall: &llm.ToolCall{ID: "toolu_1", Name: "read"}}},
+				Native: map[string]jsonx.Value{key: native, "gemini/x": jsonx.Value(`[1]`)},
+			},
 			{Role: llm.RoleUser, Parts: []llm.Part{{Kind: llm.PartToolResult, ToolResult: &llm.ToolResult{CallID: "toolu_1", Parts: []llm.Part{llm.Text("内容")}}}}},
 		},
 		MaxOutput: 1000, Reasoning: llm.ReasoningOff, CacheTTL: llm.CacheLong,

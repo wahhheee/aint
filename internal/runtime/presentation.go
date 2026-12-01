@@ -108,8 +108,10 @@ func (m *Manager) Presentation(ctx context.Context, saveID string) (*Presentatio
 	if err != nil {
 		return nil, err
 	}
-	p := &Presentation{Save: sv, RunningTurnID: m.Running(saveID), NeedsOpening: lastTurn(line) == nil, DevWork: w.IsDev,
-		Compacting: m.Compacting(saveID)}
+	p := &Presentation{
+		Save: sv, RunningTurnID: m.Running(saveID), NeedsOpening: lastTurn(line) == nil, DevWork: w.IsDev,
+		Compacting: m.Compacting(saveID),
+	}
 	p.Opening = OpeningPresentation{Options: w.Manifest.OpeningSummaries(), CanSwitch: !sv.OpeningLocked && len(w.Openings) > 1}
 	if p.Opening.CanSwitch {
 		p.Opening.HasUnfinishedTurn, err = m.d.Saves.HasUnfinishedInteraction(ctx, saveID)
@@ -127,8 +129,10 @@ func (m *Manager) Presentation(ctx context.Context, saveID string) (*Presentatio
 	if _, model, err := m.d.Models.Resolve(ctx, sv.Settings.NarratorModel); err == nil {
 		p.Model = ModelBrief{ID: model.ID, Name: model.Name, DisplayName: model.DisplayName, Vision: model.Caps.Vision, Context: model.ContextWindow}
 		features = contextx.Profile(w, sv.Settings, model.Caps, false)
-		p.Context = event.ContextUsage{Used: contextTokensOf(line),
-			Threshold: m.compactParams(ctx, sv.Settings).Threshold(model.ContextWindow, maxOutput(model))}
+		p.Context = event.ContextUsage{
+			Used:      contextTokensOf(line),
+			Threshold: m.compactParams(ctx, sv.Settings).Threshold(model.ContextWindow, maxOutput(model)),
+		}
 	} else {
 		// 模型不可用时仍允许浏览存档；提交回合时会给出明确错误。
 		slog.WarnContext(ctx, "存档的主笔模型不可用", "save_id", saveID, "err", err)
@@ -219,7 +223,7 @@ func (m *Manager) State(ctx context.Context, saveID string) (*StateView, error) 
 	return &StateView{NodeID: head.ID, TurnNo: head.TurnNo, State: st, Schema: w.State, Migration: records}, nil
 }
 
-// panelDebounce 是回合内状态变化后重新渲染面板的去抖间隔（《02-技术方案》17）：
+// panelDebounce 是回合内状态变化后重新渲染面板的去抖间隔：
 // 一次工具调用批次里的多次修改只渲染一次。
 const panelDebounce = 100 * time.Millisecond
 

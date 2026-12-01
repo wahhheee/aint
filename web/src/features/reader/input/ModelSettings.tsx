@@ -35,9 +35,12 @@ export function ModelSettings({ save, settings }: { save: Save; settings: PlaySe
           title={current ? modelLabel(current, providers.data) : save.settings.narrator_model}
         >
           <span className="min-w-0 text-left leading-tight">
-            <span className="block truncate">{current?.display_name || current?.name || save.settings.narrator_model}</span>
+            <span className="block truncate">
+              {current?.display_name || current?.name || save.settings.narrator_model}
+            </span>
             <span className="block truncate text-[10px] text-ink-faint">
-              {provider?.name || current?.provider_id} · {t('newGame.reasoning')} {t(`reasoning.${save.settings.reasoning}`)}
+              {provider?.name || current?.provider_id} · {t('newGame.reasoning')}{' '}
+              {t(`reasoning.${save.settings.reasoning}`)}
             </span>
           </span>
           <ChevronDown className="size-3 shrink-0" />
@@ -68,7 +71,13 @@ function ModelControls({ settings }: { settings: PlaySettings }) {
 
   const controls = selecting ? (
     <div className="space-y-3">
-      <Button type="button" variant="ghost" size="sm" onClick={() => setSelecting(false)} className="-ml-2 text-ink-muted">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => setSelecting(false)}
+        className="-ml-2 text-ink-muted"
+      >
         <ArrowLeft className="size-4" />
         {t('playSettings.model')}
       </Button>
@@ -148,7 +157,10 @@ function ModelControls({ settings }: { settings: PlaySettings }) {
       >
         <Slider.Track className="relative h-5 grow overflow-hidden rounded-full bg-rule-strong/65">
           <Slider.Range className="absolute h-full rounded-full bg-gold/80" />
-          <span aria-hidden className="pointer-events-none absolute inset-x-3 inset-y-0 flex items-center justify-between">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-3 inset-y-0 flex items-center justify-between"
+          >
             {LEVELS.map((l) => (
               <span key={l} className="size-1 rounded-full bg-ink/25" />
             ))}

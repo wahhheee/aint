@@ -10,7 +10,7 @@ import (
 	"github.com/wahhheee/aint/internal/markup"
 )
 
-// 原文（《02-技术方案》12.4）：每个回合一个虚拟文件 /transcript/NNNN，内容是
+// 原文：每个回合一个虚拟文件 /transcript/NNNN，内容是
 //
 //	# 第 42 回合
 //	> 玩家（说话）：你昨晚去哪了？

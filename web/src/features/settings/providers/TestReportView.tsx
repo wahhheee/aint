@@ -38,7 +38,9 @@ export function TestReportView({ report, running, model }: { report?: TestReport
                   <span className="tabular text-xs text-ink-faint">{(st.latency_ms / 1000).toFixed(1)}s</span>
                 )}
               </div>
-              <p className={cn('mt-0.5 text-xs leading-5', st.ok || st.skipped ? 'text-ink-muted' : 'text-danger')}>{st.message}</p>
+              <p className={cn('mt-0.5 text-xs leading-5', st.ok || st.skipped ? 'text-ink-muted' : 'text-danger')}>
+                {st.message}
+              </p>
               {st.detail && !st.ok && !st.skipped && (
                 <pre className="mt-1.5 max-h-28 overflow-auto rounded-md bg-paper-sunken px-2 py-1.5 font-mono text-[11px] leading-4 break-all whitespace-pre-wrap text-ink-faint">
                   {st.detail}

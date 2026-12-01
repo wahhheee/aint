@@ -1,6 +1,6 @@
 // Package save 负责存档：存档条目、节点树（分支）、进度线、回合提交、时间线、标题。
 //
-// 核心模型（《02-技术方案》第 6 节，决策 D-09）：
+// 核心模型（决策 D-09）：
 //
 //		root ─ t1(开场) ─ t2 ─ t3 ─┬─ t4 ─ compaction ─ t5 … (head)
 //		                           ├─ t4′（重新生成的另一版本）
@@ -134,7 +134,7 @@ type TurnOperation struct {
 	ExpectedHead string `json:"expected_head"`
 }
 
-// TurnInput 是玩家一回合的输入（《02-技术方案》9.1）。
+// TurnInput 是玩家一回合的输入。
 type TurnInput struct {
 	ExpectedHeadID string       `json:"expected_head_id,omitzero"` // 自动开场依据的 head，防止旧页面启动已切换的开场
 	Kind           string       `json:"kind"`                      // free | choice | command | continue | opening | ooc
@@ -163,7 +163,7 @@ const (
 	InputOOC      = "ooc"
 )
 
-// DisplayItem 是正文流中的一个显示项（《02-技术方案》16.4），按 T 使用对应字段。
+// DisplayItem 是正文流中的一个显示项，按 T 使用对应字段。
 // 显示项是"玩家看到什么"的权威记录：时间线接口直接返回，前端据此渲染。
 type DisplayItem struct {
 	T string `json:"t"` // input | text | tools | dice | image | choices | notice
@@ -206,7 +206,7 @@ type ChoiceItem struct {
 	Command string `json:"command,omitzero"`
 }
 
-// MemoryManifest 是记忆清单（《02-技术方案》4.3）。节点未改记忆时复用父节点的哈希。
+// MemoryManifest 是记忆清单。节点未改记忆时复用父节点的哈希。
 type MemoryManifest struct {
 	V     int                   `json:"v"`
 	Files map[string]MemoryFile `json:"files"`

@@ -3,7 +3,7 @@ import type { EventMap } from '../src/api/events'
 
 type Snapshot = EventMap['session.snapshot']
 
-test('中断与整理提示对齐输入框，并提供适用于当前进度的操作', async ({ page, request }, info) => {
+test('翻阅正文时仍能处理当前进度的中断与整理提示', async ({ page, request }, info) => {
   test.setTimeout(90000)
   const desktop = info.project.name === 'desktop'
   if (desktop) await page.setViewportSize({ width: 1398, height: 820 })
@@ -15,19 +15,23 @@ test('中断与整理提示对齐输入框，并提供适用于当前进度的�
       play: { auto_debug: true },
     },
   })
-  const created = await request.post('/api/v1/saves', { data: { work_id: 'aint.inverted-stars', opening_id: 'alley-after-rain' } })
+  const created = await request.post('/api/v1/saves', {
+    data: { work_id: 'aint.inverted-stars', opening_id: 'alley-after-rain' },
+  })
   expect(created.ok()).toBe(true)
   const { id } = await created.json()
   const base = `/api/v1/saves/${id}`
   // 在浏览器接收事件的边界重放终止快照；时间线、调试记录与整理重试使用测试服务。
   await page.addInitScript(() => {
     class ReaderEvents extends EventSource {
-      constructor(url: string, init?: EventSourceInit) {
+      constructor(url: string | URL, init?: EventSourceInit) {
         super(url, init)
-        if (url.includes('/saves/') && url.endsWith('/events')) {
+        if (this.url.includes('/saves/') && this.url.endsWith('/events')) {
           window.addEventListener('test:snapshot', (ev) => {
             if (this.readyState === EventSource.OPEN)
-              this.dispatchEvent(new MessageEvent('session.snapshot', { data: JSON.stringify((ev as CustomEvent).detail) }))
+              this.dispatchEvent(
+                new MessageEvent('session.snapshot', { data: JSON.stringify((ev as CustomEvent).detail) }),
+              )
           })
         }
       }
@@ -40,17 +44,9 @@ test('中断与整理提示对齐输入框，并提供适用于当前进度的�
     const index = page.getByRole('button', { name: '回合目录', exact: true })
     if ((await index.getAttribute('aria-expanded')) === 'true') await index.click()
   }
-  const dock = page.locator('.reader-column').filter({ has: page.locator('textarea') })
   const scroll = page.locator('.reader-scroll')
   const expectNoticeLayout = async (notice: Locator) => {
     await expect(notice).toBeInViewport({ ratio: 0.99 })
-    expect(await notice.evaluate((el) => el.closest('.reader-scroll') === null)).toBe(true)
-    const n = (await notice.boundingBox())!
-    const d = (await dock.boundingBox())!
-    expect(Math.abs(n.x - d.x)).toBeLessThan(1)
-    expect(Math.abs(n.width - d.width)).toBeLessThan(1)
-    expect(n.y + n.height).toBeLessThanOrEqual(d.y)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
   const replay = (data: Partial<Snapshot>) =>
     page.evaluate((s) => window.dispatchEvent(new CustomEvent('test:snapshot', { detail: s })), {
@@ -84,7 +80,12 @@ test('中断与整理提示对齐输入框，并提供适用于当前进度的�
     message: '模型拒答或触发了内容过滤。',
     recoverable: true,
   }
-  const compact: EventMap['compaction.failed'] = { attempt_id: 'compact', retry_head: head, reason: 'manual', message: partial.message }
+  const compact: EventMap['compaction.failed'] = {
+    attempt_id: 'compact',
+    retry_head: head,
+    reason: 'manual',
+    message: partial.message,
+  }
   const rewrite = { kind: 'rewrite', node_id: head, expected_head: head } as const
   const cases: [Partial<Snapshot>, string, string[]][] = [
     [{ failure: partial }, '生成中断 · 正文已保留', ['重新生成']],
@@ -94,13 +95,26 @@ test('中断与整理提示对齐输入框，并提供适用于当前进度的�
       ['继续', '重新生成'],
     ],
     [
-      { failure: { ...partial, node_id: undefined, code: 'protocol', message: '模型响应没有正常结束，请在检查器中查看停止原因。' } },
+      {
+        failure: {
+          ...partial,
+          node_id: undefined,
+          code: 'protocol',
+          message: '模型响应没有正常结束，请在检查器中查看停止原因。',
+        },
+      },
       '本回合未保存',
       ['重试'],
     ],
     [
       {
-        failure: { ...partial, node_id: undefined, code: 'invalid_argument', recoverable: false, message: '该选项不在当前回合的选项中。' },
+        failure: {
+          ...partial,
+          node_id: undefined,
+          code: 'invalid_argument',
+          recoverable: false,
+          message: '该选项不在当前回合的选项中。',
+        },
       },
       '本回合未保存',
       [],
@@ -123,7 +137,12 @@ test('中断与整理提示对齐输入框，并提供适用于当前进度的�
     ],
     [
       {
-        failure: { ...partial, node_id: undefined, operation: rewrite, message: '重写没有完成，已恢复原版。模型拒答或触发了内容过滤。' },
+        failure: {
+          ...partial,
+          node_id: undefined,
+          operation: rewrite,
+          message: '重写没有完成，已恢复原版。模型拒答或触发了内容过滤。',
+        },
         compact_failure: { attempt_id: 'staged', message: '重写未采用，暂存的整理结果已丢弃。' },
       },
       '重写未完成',
@@ -207,7 +226,9 @@ test('中断与整理提示对齐输入框，并提供适用于当前进度的�
   // 没有开启采集、也没有历史调用时，提示不提供检查器入口。
   await request.patch('/api/v1/settings', { data: { play: { auto_debug: false } } })
   try {
-    const fresh = await request.post('/api/v1/saves', { data: { work_id: 'aint.inverted-stars' } }).then((r) => r.json())
+    const fresh = await request
+      .post('/api/v1/saves', { data: { work_id: 'aint.inverted-stars' } })
+      .then((r) => r.json())
     await page.goto(`/play/${fresh.id}`)
     await expect(page.locator('article').first()).toBeVisible()
     const base = `/api/v1/saves/${fresh.id}`

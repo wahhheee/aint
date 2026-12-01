@@ -10,7 +10,7 @@ import (
 	"github.com/wahhheee/aint/internal/state"
 )
 
-// RenderEpoch0 渲染第 0 阶段（开局）的阶段块（《02-技术方案》13.4）：
+// RenderEpoch0 渲染第 0 阶段（开局）的阶段块：
 // 包含初始状态与记忆索引；没有状态、索引文件及目录条目时不生成 L4，也不放断点 ②。
 //
 // 第 0 阶段块只由存档创建时的初始状态与初始记忆决定（二者不可变），因此每次构建时即时渲染即可，
@@ -24,7 +24,7 @@ func RenderEpoch0(fs prompts.FeatureSet, schema *state.Schema, st map[string]any
 	return "<epoch n=\"0\">\n" + strings.Join(parts, "\n") + "\n</epoch>"
 }
 
-// EpochInput 是整理产生的阶段块的内容（13.4）。
+// EpochInput 是整理产生的阶段块的内容。
 type EpochInput struct {
 	N        int // 阶段序号（第几次整理）
 	FromTurn int // 新阶段从哪一回合开始（整理时的最后一个回合 + 1）

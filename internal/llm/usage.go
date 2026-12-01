@@ -2,7 +2,7 @@ package llm
 
 import "math"
 
-// Usage 是归一化后的用量，五项互斥（《02-技术方案》7.3）。
+// Usage 是归一化后的用量，五项互斥。
 type Usage struct {
 	InputUncached int `json:"input_uncached"`
 	CacheRead     int `json:"cache_read"`

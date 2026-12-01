@@ -49,7 +49,7 @@ type TestInput struct {
 // probeTimeout 是单项测试的超时。
 const probeTimeout = 90 * time.Second
 
-// Test 依次执行连接测试（《02-技术方案》7.5）：拉取模型列表 → 文本请求 → 工具调用往返 → 看图（模型能看图时）。
+// Test 依次执行连接测试：拉取模型列表 → 文本请求 → 工具调用往返 → 看图（模型能看图时）。
 // 每项给出通过 / 失败与原始错误；结果记入供应商（设置页显示"测试通过 / 未测试"），用量记入 usage_log（call_kind = probe）。
 func (s *Service) Test(ctx context.Context, providerID string, in TestInput) (*TestReport, error) {
 	cfg, multiplier, err := s.loadProvider(ctx, providerID)
@@ -163,7 +163,7 @@ func (r *probeRun) text(ctx context.Context) TestStep {
 		return st
 	}
 	text := strings.TrimSpace(done.Message.TextOf())
-	st.Detail = clip(text, 200)
+	st.Detail = probeDetail(text)
 	if text == "" {
 		st.Message = fmt.Sprintf("模型没有返回正文（停止原因：%s）", done.Raw)
 		return st
@@ -196,7 +196,7 @@ func (r *probeRun) tool(ctx context.Context) TestStep {
 	}
 	calls := done.Message.ToolCalls()
 	if len(calls) == 0 {
-		st.Message, st.Detail = "模型没有调用工具（可能不支持工具调用）", clip(done.Message.TextOf(), 200)
+		st.Message, st.Detail = "模型没有调用工具（可能不支持工具调用）", probeDetail(done.Message.TextOf())
 		return st
 	}
 	req.Messages = append(req.Messages, done.Message)
@@ -214,7 +214,7 @@ func (r *probeRun) tool(ctx context.Context) TestStep {
 		return st
 	}
 	text := done.Message.TextOf()
-	st.Detail = clip(text, 200)
+	st.Detail = probeDetail(text)
 	if !strings.Contains(text, code) {
 		st.Message = "工具调用成功，但模型没有用上工具结果"
 		return st
@@ -239,7 +239,7 @@ func (r *probeRun) image(ctx context.Context) TestStep {
 		return st
 	}
 	text := done.Message.TextOf()
-	st.Detail = clip(text, 200)
+	st.Detail = probeDetail(text)
 	if !strings.Contains(text, "红") && !strings.Contains(strings.ToLower(text), "red") {
 		st.Message = "模型没有认出图片颜色"
 		return st
@@ -321,11 +321,13 @@ func describeLLMError(err error, what string) error {
 	return errs.Wrap(err, errs.CodeUnavailable, "%s：%s", what, describeError(err)).WithDetails(map[string]string{"error": err.Error()})
 }
 
-func clip(s string, n int) string {
-	if r := []rune(strings.TrimSpace(s)); len(r) > n {
-		return string(r[:n]) + "…"
+func probeDetail(s string) string {
+	const maxRunes = 200
+	s = strings.TrimSpace(s)
+	if r := []rune(s); len(r) > maxRunes {
+		return string(r[:maxRunes]) + "…"
 	}
-	return strings.TrimSpace(s)
+	return s
 }
 
 // probeImageHash 是测试色块图的伪哈希（只在测试适配器的内存 BlobReader 中存在）。

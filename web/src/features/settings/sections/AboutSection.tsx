@@ -13,10 +13,18 @@ export function AboutSection() {
   if (!data) return null
   const b = data.build
   const entries = [
-    { icon: Tag, label: t('settings.about.version'), value: `${b.version}${b.commit ? ` (${b.commit}${b.modified ? '*' : ''})` : ''}` },
+    {
+      icon: Tag,
+      label: t('settings.about.version'),
+      value: `${b.version}${b.commit ? ` (${b.commit}${b.modified ? '*' : ''})` : ''}`,
+    },
     { icon: ScrollText, label: t('settings.about.prompts'), value: data.prompt_version },
     { icon: Monitor, label: t('settings.about.platform'), value: `${b.platform}  ${b.go_version}` },
-    { icon: Activity, label: t('settings.about.trace'), value: t(data.trace_llm ? 'settings.about.traceOn' : 'settings.about.traceOff') },
+    {
+      icon: Activity,
+      label: t('settings.about.trace'),
+      value: t(data.trace_llm ? 'settings.about.traceOn' : 'settings.about.traceOff'),
+    },
   ]
   const copy = async () => {
     try {

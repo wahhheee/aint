@@ -35,8 +35,10 @@ func upgradeVersion(t *testing.T, e *env, version, stateDef string, opening bool
 	return res
 }
 
-const oldUpgradeState = "fields:\n  keep: {type: number, default: 7}\n  gone: {type: string, default: 旧值}\n  change: {type: number, default: 3}\n"
-const newUpgradeState = "fields:\n  keep: {type: number, default: 0}\n  added: {type: boolean, default: true}\n  change: {type: string, default: 新默认值}\n"
+const (
+	oldUpgradeState = "fields:\n  keep: {type: number, default: 7}\n  gone: {type: string, default: 旧值}\n  change: {type: number, default: 3}\n"
+	newUpgradeState = "fields:\n  keep: {type: number, default: 0}\n  added: {type: boolean, default: true}\n  change: {type: string, default: 新默认值}\n"
+)
 
 func TestUpgradeRetainsHistoryAndMigrates(t *testing.T) {
 	var reqs []*llm.Request

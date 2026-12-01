@@ -259,7 +259,6 @@ func (c *compiler) stateError(err error) {
 }
 
 func (c *compiler) lore() {
-
 	seen := map[string]string{}
 	for _, p := range c.fs.Glob("lore", ".md") {
 		data, _ := c.fs.Get(p)
@@ -298,7 +297,6 @@ func (c *compiler) lore() {
 }
 
 func (c *compiler) commands() {
-
 	for _, p := range c.fs.Glob("commands", ".md") {
 		if path.Dir(p) != "commands" {
 			continue // 一个命令一个文件，不递归子目录
@@ -409,7 +407,7 @@ func (c *compiler) layout() {
 	slices.SortStableFunc(c.m.Layout.Panels, func(a, b PanelDef) int { return a.Order - b.Order })
 }
 
-// assetKinds 是支持的素材格式（《03-作品格式规范》13.1）。
+// assetKinds 是支持的素材格式。
 var assetKinds = map[string]string{
 	".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", ".gif": "image",
 	".mp3": "audio", ".ogg": "audio", ".m4a": "audio", ".woff2": "font",
@@ -454,7 +452,6 @@ func matchesMagic(ext string, b []byte) bool {
 }
 
 func (c *compiler) assets() {
-
 	byPath := map[string]meta{}
 	if data, ok := c.fs.Get("assets.yaml"); ok {
 		var list []meta
@@ -550,7 +547,7 @@ func (c *compiler) crossRefs() {
 	}
 }
 
-// 常驻图片的建议上限（《03-作品格式规范》18）：张数与发送给模型的长边。
+// 常驻图片的建议上限：张数与发送给模型的长边。
 const (
 	maxPinnedImages = 3
 	pinnedImageEdge = 1568

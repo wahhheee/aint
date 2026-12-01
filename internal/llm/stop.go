@@ -1,7 +1,7 @@
 package llm
 
-// StopReason 是归一化后的停止原因（《02-技术方案》7.2）。
-// 各协议到归一值的映射在适配器中完成；具体字段名与取值在 M0 核对。
+// StopReason 是归一化后的停止原因。
+// 各协议到归一值的映射在适配器中完成。
 type StopReason string
 
 const (

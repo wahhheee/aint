@@ -27,12 +27,14 @@ export const qk = {
   debug: (id: string) => ['debug', id] as const,
   debugCall: (id: string, call: string) => ['debug', id, 'call', call] as const,
   /** 存档累计用量；带 nodeId 时是该节点（回合）的用量 */
-  usage: (id: string, nodeId?: string) => (nodeId ? (['saves', id, 'usage', nodeId] as const) : (['saves', id, 'usage'] as const)),
+  usage: (id: string, nodeId?: string) =>
+    nodeId ? (['saves', id, 'usage', nodeId] as const) : (['saves', id, 'usage'] as const),
   providers: ['providers'] as const,
   models: ['models'] as const,
 }
 
-export const useAccessStatus = () => useQuery({ queryKey: qk.access, queryFn: api.access.status, retry: false, refetchInterval: 15000 })
+export const useAccessStatus = () =>
+  useQuery({ queryKey: qk.access, queryFn: api.access.status, retry: false, refetchInterval: 15000 })
 export function useAccessActions() {
   const qc = useQueryClient()
   const refresh = () => {
@@ -43,7 +45,8 @@ export function useAccessActions() {
     login: useMutation({ mutationFn: api.access.login, onSuccess: refresh }),
     logout: useMutation({ mutationFn: api.access.logout, onSuccess: refresh }),
     password: useMutation({
-      mutationFn: ({ current, password }: { current: string; password: string }) => api.access.password(current, password),
+      mutationFn: ({ current, password }: { current: string; password: string }) =>
+        api.access.password(current, password),
       onSuccess: refresh,
     }),
     revoke: useMutation({ mutationFn: api.access.revoke, onSuccess: refresh }),
@@ -132,7 +135,8 @@ export function useImportWork() {
   const qc = useQueryClient()
   return {
     remote: useMutation({
-      mutationFn: ({ params, signal }: { params: RemoteImportParams; signal?: AbortSignal }) => api.works.remotePreview(params, signal),
+      mutationFn: ({ params, signal }: { params: RemoteImportParams; signal?: AbortSignal }) =>
+        api.works.remotePreview(params, signal),
     }),
     preview: useMutation({
       mutationFn: ({ form, ...opts }: { form: FormData } & UploadOptions) => api.works.importPreview(form, opts),
@@ -152,7 +156,9 @@ export function useVersionActions(workId: string) {
     remove: useMutation({
       mutationFn: (id?: string) => api.works.remove(workId, id),
     }),
-    upgrade: useMutation({ mutationFn: ({ id, versionId }: { id: string; versionId: string }) => api.saves.upgrade(id, versionId) }),
+    upgrade: useMutation({
+      mutationFn: ({ id, versionId }: { id: string; versionId: string }) => api.saves.upgrade(id, versionId),
+    }),
   }
 }
 
@@ -207,7 +213,8 @@ export function useDeleteSave() {
   })
 }
 
-export const usePresentation = (id: string) => useQuery({ queryKey: qk.save(id), queryFn: () => api.saves.get(id), staleTime: 30_000 })
+export const usePresentation = (id: string) =>
+  useQuery({ queryKey: qk.save(id), queryFn: () => api.saves.get(id), staleTime: 30_000 })
 
 export function useTimeline(id: string) {
   const query = useInfiniteQuery({
@@ -225,11 +232,14 @@ export function useTimeline(id: string) {
   return { ...query, data }
 }
 
-export const usePanels = (id: string) => useQuery({ queryKey: qk.panels(id), queryFn: () => api.saves.panels(id), staleTime: Infinity })
+export const usePanels = (id: string) =>
+  useQuery({ queryKey: qk.panels(id), queryFn: () => api.saves.panels(id), staleTime: Infinity })
 
-export const useBranchTree = (id: string, enabled = true) => useQuery({ queryKey: qk.tree(id), queryFn: () => api.saves.tree(id), enabled })
+export const useBranchTree = (id: string, enabled = true) =>
+  useQuery({ queryKey: qk.tree(id), queryFn: () => api.saves.tree(id), enabled })
 
-export const useMemory = (id: string, enabled = true) => useQuery({ queryKey: qk.memory(id), queryFn: () => api.saves.memory(id), enabled })
+export const useMemory = (id: string, enabled = true) =>
+  useQuery({ queryKey: qk.memory(id), queryFn: () => api.saves.memory(id), enabled })
 
 export const useMemoryFile = (id: string, path: string | null) =>
   useQuery({ queryKey: qk.memoryFile(id, path ?? ''), queryFn: () => api.saves.memoryFile(id, path!), enabled: !!path })
@@ -252,7 +262,8 @@ export const useNodeUsage = (id: string, nodeId: string | undefined, enabled = t
 
 export const useProviders = () => useQuery({ queryKey: qk.providers, queryFn: api.providers.list })
 export const useModels = () => useQuery({ queryKey: qk.models, queryFn: api.models.list })
-export const useModelPreset = (id: string) => useQuery({ queryKey: [...qk.models, id, 'preset'], queryFn: () => api.models.preset(id) })
+export const useModelPreset = (id: string) =>
+  useQuery({ queryKey: [...qk.models, id, 'preset'], queryFn: () => api.models.preset(id) })
 
 /** 供应商与模型的增删改：成功后刷新两个列表（删除供应商会级联删除模型）。 */
 export function useProviderMutations() {

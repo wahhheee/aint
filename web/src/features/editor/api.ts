@@ -64,6 +64,7 @@ export const draftAPI = (id: string) => {
     trial: (changes: DraftChanges) => http.post<Trial>(base + '/trial', changes),
     references: (p: string) => http.get<Issue[]>(base + '/references?path=' + encodeURIComponent(p)),
     records: () => http.get<Save[]>(base + '/trials'),
-    version: (changes: DraftChanges) => http.post<{ result: ImportResult; saved: SavedHashes }>(base + '/version', changes),
+    version: (changes: DraftChanges) =>
+      http.post<{ result: ImportResult; saved: SavedHashes }>(base + '/version', changes),
   }
 }

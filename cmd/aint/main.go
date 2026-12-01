@@ -36,7 +36,7 @@ func main() {
 	case "password":
 		err = runPassword(args)
 	case "version":
-		err = runVersion(args)
+		runVersion()
 	case tmplWorkerCommand: // 隐藏子命令：模板渲染工作进程（D-46），由服务自己启动
 		err = tmpl.ServeWorker(os.Stdin, os.Stdout)
 	case "help", "-h", "--help":

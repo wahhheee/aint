@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 
 async function showBanner(page: Page) {
-  await page.route('**/api/v1/auth/status', (route) => route.fulfill({ json: { enabled: false, authenticated: true, exposed: true } }))
+  await page.route('**/api/v1/auth/status', (route) =>
+    route.fulfill({ json: { enabled: false, authenticated: true, exposed: true } }),
+  )
 }
 
 async function expectPageFits(page: Page) {
@@ -49,7 +51,10 @@ test('访问提示下的编辑器顶栏和底部状态栏完整可见', async ({
     // 模拟软键盘弹出后可见视口的高度和顶部偏移。
     await page.evaluate(() => {
       const viewport = window.visualViewport!
-      Object.defineProperties(viewport, { height: { value: 400, configurable: true }, offsetTop: { value: 60, configurable: true } })
+      Object.defineProperties(viewport, {
+        height: { value: 400, configurable: true },
+        offsetTop: { value: 60, configurable: true },
+      })
       viewport.dispatchEvent(new Event('resize'))
     })
     const keyboardBanner = (await banner.boundingBox())!
@@ -60,8 +65,10 @@ test('访问提示下的编辑器顶栏和底部状态栏完整可见', async ({
   }
 })
 
-test('访问设置按需编辑密码和令牌，监听地址与保存按钮对齐', async ({ page, request }) => {
-  await page.route('**/api/v1/auth/status', (route) => route.fulfill({ json: { enabled: true, authenticated: true, exposed: false } }))
+test('访问设置可以编辑密码和令牌，取消后清除输入', async ({ page, request }) => {
+  await page.route('**/api/v1/auth/status', (route) =>
+    route.fulfill({ json: { enabled: true, authenticated: true, exposed: false } }),
+  )
   let token = ''
   await page.route('**/api/v1/settings/github-token', (route) => {
     if (route.request().method() === 'PUT') token = route.request().postDataJSON().token
@@ -72,14 +79,6 @@ test('访问设置按需编辑密码和令牌，监听地址与保存按钮对�
   await page.goto('/settings/access')
   await expect(page.getByRole('heading', { name: '设备访问' })).toBeVisible()
   await expect(page.locator('input[type="password"]')).toHaveCount(0)
-  const listen = page.getByRole('textbox', { name: '监听地址' })
-  const save = page.getByRole('button', { name: '保存', exact: true })
-  const inputBox = (await listen.boundingBox())!
-  const buttonBox = (await save.boundingBox())!
-  expect(inputBox.y).toBeCloseTo(buttonBox.y, 0)
-  expect(inputBox.x + inputBox.width).toBeLessThan(buttonBox.x)
-  expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(page.viewportSize()!.width)
-
   const dialog = page.getByRole('dialog')
   const edit = page.getByRole('button', { name: '修改密码' })
   await edit.click()

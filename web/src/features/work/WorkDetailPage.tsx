@@ -18,7 +18,7 @@ import { ReportList } from './ReportList'
 import { SaveList } from './SaveList'
 
 /**
- * 作品详情（《04-交互与界面设计》6）：简介、存档、版本、校验。
+ * 作品详情：简介、存档、版本、校验。
  *
  *   书架 › 倒悬的街角                              ← 与其他页面的标题同一行
  *   ┌──────┐  倒悬的街角
@@ -80,7 +80,9 @@ export function WorkDetailPage() {
               ))}
             </ul>
           )}
-          {w.latest && w.requires.vision !== 'none' && <p className="mt-4 text-xs text-warn">{t(`work.vision.${w.requires.vision}`)}</p>}
+          {w.latest && w.requires.vision !== 'none' && (
+            <p className="mt-4 text-xs text-warn">{t(`work.vision.${w.requires.vision}`)}</p>
+          )}
           <div className="mt-8 flex flex-wrap gap-3">
             {w.latest && (
               <Button size="lg" onClick={() => setStarting(true)}>
@@ -99,7 +101,11 @@ export function WorkDetailPage() {
         </div>
       </div>
 
-      <Tabs defaultValue={saves.data?.length ? 'saves' : 'about'} className="mt-14 gap-0" key={saves.data ? 'ready' : 'loading'}>
+      <Tabs
+        defaultValue={saves.data?.length ? 'saves' : 'about'}
+        className="mt-14 gap-0"
+        key={saves.data ? 'ready' : 'loading'}
+      >
         <TabsList variant="line" className="w-full justify-start">
           <TabsTrigger value="about">{t('work.tabs.about')}</TabsTrigger>
           <TabsTrigger value="saves">
@@ -109,7 +115,9 @@ export function WorkDetailPage() {
           <TabsTrigger value="versions">{t('work.tabs.versions')}</TabsTrigger>
           <TabsTrigger value="report">
             {t('work.tabs.report')}
-            {w.report.issues.length > 0 && <span className="text-xs font-normal text-warn tabular">{w.report.issues.length}</span>}
+            {w.report.issues.length > 0 && (
+              <span className="text-xs font-normal text-warn tabular">{w.report.issues.length}</span>
+            )}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="about" className="pt-8">
@@ -160,7 +168,8 @@ function Meta({ work, showDev }: { work: WorkDetail; showDev: boolean }) {
   const { t } = useTranslation()
   const items: [string, string][] = []
   if (work.authors.length) items.push([t('work.by'), work.authors.map((a) => a.name).join('、')])
-  if (work.latest) items.push([t('work.version'), showDev ? `${work.latest.version} · ${t('library.dev')}` : work.latest.version])
+  if (work.latest)
+    items.push([t('work.version'), showDev ? `${work.latest.version} · ${t('library.dev')}` : work.latest.version])
   if (work.license) items.push([t('work.license'), work.license])
   if (work.content_rating) items.push([t('work.ratingLabel'), t(`work.rating.${work.content_rating}`)])
   return (

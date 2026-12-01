@@ -1,6 +1,6 @@
 package runtime_test
 
-// 杀进程测试（M1-12，不变量 2"原子提交"：一个回合要么完整提交，要么不留痕迹）。
+// 杀进程测试（一个回合要么完整提交，要么不留痕迹）。
 //
 // 做法：测试重新执行测试二进制自身作为子进程（TestMain 见到 envCrashPhase 后不跑测试，改跑 crashChild：
 // 在父进程准备好的数据目录上装配服务、提交一个回合），子进程跑到指定阶段时在标准输出打印一行标记，
@@ -91,8 +91,10 @@ var crashPhases = []crashPhase{
 		{Text: strings.Repeat("雾越来越浓。", 300), ChunkRunes: 2, DelayMS: 10},
 	}}},
 	{name: "tool", marker: "tool start read", script: &fake.Script{Responses: []fake.Response{
-		{Text: "他翻开柜台上的登记簿。", ChunkRunes: 50, DelayMS: 1,
-			ToolCalls: []fake.ToolCall{{Name: "read", Args: map[string]any{"path": "/memory/index.md"}}}},
+		{
+			Text: "他翻开柜台上的登记簿。", ChunkRunes: 50, DelayMS: 1,
+			ToolCalls: []fake.ToolCall{{Name: "read", Args: map[string]any{"path": "/memory/index.md"}}},
+		},
 		{Text: "登记簿上的字迹已经模糊。", FirstDelayMS: 60_000},
 	}}},
 	{name: "tx-write", marker: "tx nodes", block: blockTxWrite, script: crashBigScript()},

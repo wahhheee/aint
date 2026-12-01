@@ -1,4 +1,4 @@
-// Package panel 渲染作品面板（《02-技术方案》第 17 节）。
+// Package panel 渲染作品面板。
 //
 // 服务端用 Liquid 渲染全部面板，输出为空的面板不显示；结果带内容哈希，前端按哈希做差量更新。
 // 渲染时机：回合提交、回合内状态变化（去抖 100ms，见 runtime.panelRefresher）、edit 节点、切换 head。
@@ -15,7 +15,7 @@ import (
 	"github.com/wahhheee/aint/internal/work"
 )
 
-// Vars 是面板模板可用的变量（《03-作品格式规范》11.2）。
+// Vars 是面板模板可用的变量。
 type Vars struct {
 	State     map[string]any
 	Turn      int // 当前所在回合的序号（模板中为 turn.no）

@@ -20,7 +20,9 @@ import type { Entry, Inspection } from './api'
 const selectedText = Decoration.mark({ class: 'cm-selectedText' })
 const selectionTextColor = Prec.highest(
   EditorView.decorations.compute(['selection'], (state) =>
-    Decoration.set(state.selection.ranges.filter((range) => !range.empty).map((range) => selectedText.range(range.from, range.to))),
+    Decoration.set(
+      state.selection.ranges.filter((range) => !range.empty).map((range) => selectedText.range(range.from, range.to)),
+    ),
   ),
 )
 
@@ -70,7 +72,12 @@ export function CodePane({
     const pos = session.position(opened.path)
     const remember = (v: EditorView) => {
       const s = v.state.selection.main
-      session.remember(currentPath.current, { anchor: s.anchor, head: s.head, top: v.scrollDOM.scrollTop, left: v.scrollDOM.scrollLeft })
+      session.remember(currentPath.current, {
+        anchor: s.anchor,
+        head: s.head,
+        top: v.scrollDOM.scrollTop,
+        left: v.scrollDOM.scrollLeft,
+      })
       const line = v.state.doc.lineAt(s.head)
       onPosition(line.number, s.head - line.from + 1)
     }
@@ -83,7 +90,9 @@ export function CodePane({
       config.current.of([]),
       lintGutter(),
       EditorView.lineWrapping,
-      EditorView.scrollMargins.of((view) => (window.matchMedia('(max-width: 767px)').matches ? { bottom: view.defaultLineHeight } : null)),
+      EditorView.scrollMargins.of((view) =>
+        window.matchMedia('(max-width: 767px)').matches ? { bottom: view.defaultLineHeight } : null,
+      ),
       syntaxHighlighting(
         HighlightStyle.define([
           { tag: [tags.propertyName, tags.attributeName, tags.keyword], color: 'var(--info)' },
@@ -122,7 +131,9 @@ export function CodePane({
       }),
     ]
     const doc = Text.of(text.split(separator))
-    const selection = pos ? { anchor: Math.min(pos.anchor, doc.length), head: Math.min(pos.head, doc.length) } : undefined
+    const selection = pos
+      ? { anchor: Math.min(pos.anchor, doc.length), head: Math.min(pos.head, doc.length) }
+      : undefined
     const history = opened.history
     if (history) extensions.push(historyField.init(() => history))
     const state = EditorState.create({ doc, selection, extensions })
@@ -152,7 +163,9 @@ export function CodePane({
     const v = view.current
     if (!v) return
     v.dispatch({
-      effects: config.current.reconfigure(autocompletion({ interactionDelay: 0, override: [completions(path, entries, inspection)] })),
+      effects: config.current.reconfigure(
+        autocompletion({ interactionDelay: 0, override: [completions(path, entries, inspection)] }),
+      ),
     })
     v.dispatch(
       setDiagnostics(
@@ -162,7 +175,12 @@ export function CodePane({
           .map((i) => {
             const line = v.state.doc.line(i.line!)
 
-            return { from: line.from, to: line.from, severity: i.level, message: [i.message, i.hint].filter(Boolean).join(' · ') }
+            return {
+              from: line.from,
+              to: line.from,
+              severity: i.level,
+              message: [i.message, i.hint].filter(Boolean).join(' · '),
+            }
           }),
       ),
     )

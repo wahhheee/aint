@@ -1,5 +1,5 @@
 /**
- * 应用内确认：作品命令与面板按钮的 confirm（《03-作品格式规范》9.1、11.2）。
+ * 应用内确认：作品命令与面板按钮的 confirm。
  * 用法：`if (!(await confirmAction('确定要离开吗？'))) return`；确认框由根布局中的 ConfirmHost 渲染。
  */
 import { create } from 'zustand'

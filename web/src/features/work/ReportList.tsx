@@ -21,7 +21,9 @@ export function ReportList({ issues, className }: { issues: Issue[]; className?:
           <div className="min-w-0">
             <p className="text-ink">{i.message}</p>
             <p className="mt-1 flex flex-wrap gap-x-3 text-xs leading-5 text-ink-faint">
-              <span className={cn(i.level === 'error' ? 'text-danger' : i.level === 'warning' ? 'text-warn' : 'text-info')}>
+              <span
+                className={cn(i.level === 'error' ? 'text-danger' : i.level === 'warning' ? 'text-warn' : 'text-info')}
+              >
                 {t(`work.levels.${i.level}`)}
               </span>
               <span className="font-mono">{i.code}</span>

@@ -1,4 +1,4 @@
-// Package compact 是上下文整理（压缩）的参数与规则：阈值、保留原文的起点、交接摘要的校验（《02-技术方案》第 13 节）。
+// Package compact 是上下文整理（压缩）的参数与规则：阈值、保留原文的起点、交接摘要的校验。
 // 整理的执行（请求、落盘循环、提交 compaction 节点）在 runtime 中，与回合共用会话、工具与 VFS。
 //
 // 流程（inline 模式，默认）：
@@ -15,7 +15,7 @@
 // 整理期间 offer_choices / roll_dice 返回 prompts.CompactionToolUnavailable（工具定义不变）。
 package compact
 
-// Params 是整理参数（13.1）。
+// Params 是整理参数。
 type Params struct {
 	ReserveMin    int     // reserve = max_output + max(ReserveMin, 窗口 × ReserveRatio)
 	ReserveRatio  float64 //
@@ -113,5 +113,5 @@ const (
 	ReasonLimit     Reason = "limit"     // 回合进行中达到硬上限
 	ReasonOverflow  Reason = "overflow"  // 模型报上下文超限
 	ReasonManual    Reason = "manual"    // 玩家手动（按钮或 /compact）
-	ReasonUpgrade   Reason = "upgrade"   // 存档升级到作品新版本（M6-6）
+	ReasonUpgrade   Reason = "upgrade"   // 存档升级到作品新版本
 )

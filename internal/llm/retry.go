@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// RetryPolicy 是自动重试策略（《02-技术方案》7.7）。
+// RetryPolicy 是自动重试策略。
 type RetryPolicy struct {
 	MaxRetries int
 	BaseDelay  time.Duration

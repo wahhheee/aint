@@ -109,7 +109,11 @@ export function useTurnActions(
       }
       const operation: TurnOperation = { kind, node_id: node.id, instructions, expected_head: timeline.head_id }
       const { setPending } = useReader.getState()
-      setPending(displayedInput(node.display) ?? { kind: 'opening' }, kind === 'rewrite' ? node.parent_id : undefined, operation)
+      setPending(
+        displayedInput(node.display) ?? { kind: 'opening' },
+        kind === 'rewrite' ? node.parent_id : undefined,
+        operation,
+      )
       try {
         if (kind === 'rewrite') await api.saves.revise(saveId, node.id, instructions, timeline.head_id)
         else await api.saves.requestChoices(saveId, node.id, timeline.head_id)
@@ -212,7 +216,8 @@ export function useTurnActions(
     const { operation, input, nodeId, parentId, regenerateId } = failure
     if (operation) return operate(operation.kind, operation.instructions, operation.node_id)
     if (nodeId && parentId) return regenerate(nodeId, parentId, undefined, input)
-    if (regenerateId && parentId && input) return regenerate(regenerateId, parentId, input.kind === 'opening' ? undefined : input, input)
+    if (regenerateId && parentId && input)
+      return regenerate(regenerateId, parentId, input.kind === 'opening' ? undefined : input, input)
     return input ? submit(input) : Promise.resolve(false)
   }, [regenerate, submit, operate])
 
@@ -236,18 +241,41 @@ export function useTurnActions(
     [refresh, t, connected, reportError],
   )
 
-  const rewrite = useCallback((nodeId: string, text: string) => direct(() => api.saves.rewrite(saveId, nodeId, text)), [direct, saveId])
-  const backHere = useCallback((nodeId: string) => direct(() => api.saves.setHead(saveId, nodeId, 'here')), [direct, saveId])
+  const rewrite = useCallback(
+    (nodeId: string, text: string) => direct(() => api.saves.rewrite(saveId, nodeId, text)),
+    [direct, saveId],
+  )
+  const backHere = useCallback(
+    (nodeId: string) => direct(() => api.saves.setHead(saveId, nodeId, 'here')),
+    [direct, saveId],
+  )
   /** 切换到节点所在分支的最新进度（切换版本、回到最新进度、在分支视图中切换）。 */
-  const switchTo = useCallback((nodeId: string) => direct(() => api.saves.setHead(saveId, nodeId, 'latest-leaf')), [direct, saveId])
+  const switchTo = useCallback(
+    (nodeId: string) => direct(() => api.saves.setHead(saveId, nodeId, 'latest-leaf')),
+    [direct, saveId],
+  )
   const discard = useCallback(
-    async (nodeId: string) => (await confirmAction(t('reader.discardConfirm'))) && direct(() => api.saves.discard(saveId, nodeId)),
+    async (nodeId: string) =>
+      (await confirmAction(t('reader.discardConfirm'))) && direct(() => api.saves.discard(saveId, nodeId)),
     [direct, saveId, t],
   )
 
   // 返回稳定的对象：阅读页的副作用（快捷键、自动开场）依赖它，不应每次渲染都重新订阅
   return useMemo(
-    () => ({ operate, submit, submitText, choose, stop, retry, compact, regenerate, rewrite, backHere, switchTo, discard }),
+    () => ({
+      operate,
+      submit,
+      submitText,
+      choose,
+      stop,
+      retry,
+      compact,
+      regenerate,
+      rewrite,
+      backHere,
+      switchTo,
+      discard,
+    }),
     [operate, submit, submitText, choose, stop, retry, compact, regenerate, rewrite, backHere, switchTo, discard],
   )
 }

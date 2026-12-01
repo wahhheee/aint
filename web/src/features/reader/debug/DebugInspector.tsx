@@ -44,7 +44,9 @@ export function DebugInspector({
   const calls = (status?.calls ?? []).filter(
     (c) =>
       (!turnId || c.turn_id === turnId) &&
-      `${c.model} ${c.turn_no} ${c.purpose} ${t(`debug.purpose.${purpose(c)}`)}`.toLowerCase().includes(search.toLowerCase()),
+      `${c.model} ${c.turn_no} ${c.purpose} ${t(`debug.purpose.${purpose(c)}`)}`
+        .toLowerCase()
+        .includes(search.toLowerCase()),
   )
   const current = (follow ? calls[calls.length - 1] : calls.find((c) => c.id === selected)) ?? calls[calls.length - 1]
   const detail = useDebugCall(saveId, current?.id ?? '', current?.revision ?? 0, open)
@@ -123,7 +125,11 @@ export function DebugInspector({
                 {t('debug.allTurns')}
               </Button>
             )}
-            <div className="scroll-stable min-h-0 flex-1 space-y-1 px-2 pb-3" role="navigation" aria-label={t('debug.calls')}>
+            <div
+              className="scroll-stable min-h-0 flex-1 space-y-1 px-2 pb-3"
+              role="navigation"
+              aria-label={t('debug.calls')}
+            >
               {[...calls].reverse().map((c, i) => (
                 <button
                   type="button"
@@ -142,16 +148,24 @@ export function DebugInspector({
                     <span
                       className={cn(
                         'size-1.5 rounded-full',
-                        c.status === 'error' ? 'bg-danger' : c.status === 'running' ? 'animate-pulse bg-ok' : 'bg-ink-faint/50',
+                        c.status === 'error'
+                          ? 'bg-danger'
+                          : c.status === 'running'
+                            ? 'animate-pulse bg-ok'
+                            : 'bg-ink-faint/50',
                       )}
                     />
                     <span>{t('debug.turn', { n: c.turn_no })}</span>
-                    <span className="ml-auto font-mono text-ink-faint">{String(calls.length - i).padStart(2, '0')}</span>
+                    <span className="ml-auto font-mono text-ink-faint">
+                      {String(calls.length - i).padStart(2, '0')}
+                    </span>
                   </div>
                   <p className="mt-2 truncate text-[13px]">{c.model}</p>
                   <p className="mt-1 flex items-center justify-between gap-2 text-xs text-ink-faint">
                     <span>{t(`debug.purpose.${purpose(c)}`)}</span>
-                    <span className="font-mono">{new Date(c.started).toLocaleTimeString('zh-CN', { hour12: false })}</span>
+                    <span className="font-mono">
+                      {new Date(c.started).toLocaleTimeString('zh-CN', { hour12: false })}
+                    </span>
                   </p>
                 </button>
               ))}
@@ -166,7 +180,9 @@ export function DebugInspector({
           <main className="flex min-h-0 min-w-0 flex-1 flex-col">
             {!current ? (
               <div className="flex flex-1 items-center justify-center">
-                <EmptyDebug text={t(turnId ? 'debug.noTurn' : status?.enabled ? 'debug.emptyEnabled' : 'debug.emptyDisabled')} />
+                <EmptyDebug
+                  text={t(turnId ? 'debug.noTurn' : status?.enabled ? 'debug.emptyEnabled' : 'debug.emptyDisabled')}
+                />
               </div>
             ) : (
               <>

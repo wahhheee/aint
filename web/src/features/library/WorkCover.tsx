@@ -22,7 +22,14 @@ export function WorkCover({ id, title, className, dev, compact, image, preferOri
   const { t } = useTranslation()
   const src = image && `${image}?w=${compact ? 120 : 480}`
   if (src && preferOriginal) {
-    return <img src={src} alt={title} loading="lazy" className={cn('block aspect-[5/7] w-full rounded-[4px] object-cover', className)} />
+    return (
+      <img
+        src={src}
+        alt={title}
+        loading="lazy"
+        className={cn('block aspect-[5/7] w-full rounded-[4px] object-cover', className)}
+      />
+    )
   }
 
   // 题签高度固定，标题越长字越小（容器查询单位 cqw 随封面宽度缩放）
@@ -55,7 +62,12 @@ export function WorkCover({ id, title, className, dev, compact, image, preferOri
       <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_15%_0%,rgb(255_255_255/0.10),transparent_60%)]" />
 
       {/* 右侧装订线 */}
-      <svg className="absolute inset-y-0 right-0 h-full w-[13%]" viewBox="0 0 13 140" preserveAspectRatio="none" aria-hidden>
+      <svg
+        className="absolute inset-y-0 right-0 h-full w-[13%]"
+        viewBox="0 0 13 140"
+        preserveAspectRatio="none"
+        aria-hidden
+      >
         <line x1="3" y1="0" x2="3" y2="140" stroke="rgb(0 0 0 / 0.28)" strokeWidth="0.8" />
         <line x1="3.8" y1="0" x2="3.8" y2="140" stroke="rgb(255 255 255 / 0.10)" strokeWidth="0.4" />
         {[16, 52, 88, 124].map((y) => (

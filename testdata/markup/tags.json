@@ -1,5 +1,5 @@
 {
-  "description": "标签：全部内置标签（技术方案 16.2）与作品样式标签；段首 <scene/>、<cg/> 提升为块级，整段 <aside> 为旁白段落；空元素；嵌套与自动闭合；白名单外与未启用的标签按原文显示（D-21）",
+  "description": "标签：全部内置标签与作品样式标签；段首 <scene/>、<cg/> 提升为块级，整段 <aside> 为旁白段落；空元素；嵌套与自动闭合；白名单外与未启用的标签按原文显示（D-21）",
   "tags": ["scene", "cg", "say", "bgm", "sfx", "pause", "fx", "aside", "act", "gold", "hypo", "red-truth"],
   "cases": [
     {

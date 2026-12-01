@@ -1,26 +1,15 @@
 # 架构
 
 本文描述代码的组织方式：分层、依赖方向、关键数据流、前后端契约，以及"想加一个 X 应该改哪里"。
-作品文件契约见[格式参考](../skills/aint-work/references/format.md)，任务状态见[项目进度](progress.md)。
+作品文件契约见[格式参考](../skills/aint-work/references/format.md)。
 
 ## 1. 总览
 
-```
-浏览器（React SPA）                                 aint 单进程
-┌──────────────────────────┐   REST /api/v1   ┌──────────────────────────────────────────────┐
-│ 书架 / 作品 / 开局 / 设置   │ ───────────────► │ server ──► runtime ──► contextx ──► llm ──► 模型 API
-│ 阅读页（SSE 驱动的草稿回合） │ ◄─────────────── │   │          │  ├────► tools                  │
-└──────────────────────────┘   SSE 事件流     │   │          │  └────► panel                  │
-                                               │   ▼          ▼                                 │
-                                               │ work / save / settings / provider             │
-                                               │   ▼                                            │
-                                               │ store（SQLite WAL + 内容寻址 blob）            │
-                                               └──────────────────────────────────────────────┘
-```
+浏览器通过 HTTP 读写作品、设置和存档，通过 SSE 接收正文增量、工具结果和进度通知。`internal/server` 将请求交给领域服务。`internal/runtime` 持有正在生成的草稿、调用模型并协调提交。SQLite 保存存档树和引用，内容寻址的 blob 保存作品文件、消息与展示内容。
 
 ## 2. 后端分层与依赖方向
 
-**只允许向下依赖**（由 `go list` 核对过，无环）。想在下层使用上层的能力时，在下层定义接口、由上层实现
+**只允许向下依赖**。想在下层使用上层的能力时，在下层定义接口、由上层实现
 （例如 `runtime.ModelResolver` 由 `provider.Service` 实现，`tools.Env` 由回合草稿实现）。
 
 | 层     | 包                                                                                                                 | 职责                                                                                                                                         |
@@ -35,24 +24,19 @@
 
 几条贯穿性的约定：
 
-- **SQL 写在各业务包的 `repo.go`**，表结构只在 `store/migrations/*.sql`；repo 函数接受 `store.Querier`，调用方决定是否在事务中。
+- **各领域包维护自己的查询**，表结构只在 `store/migrations/*.sql`；repo 函数接受 `store.Querier`，调用方决定是否在事务中。
 - **业务错误用 `pkg/errs`**：`Message` 是面向玩家的中文，`Details` 放排查信息；`server/respond.go` 统一映射 HTTP 状态码。
 - **JSON 一律经 `pkg/jsonx`**（`encoding/json/v2`，确定性序列化）——前缀缓存稳定、内容寻址去重都依赖于此。
-- **ID 一律 UUID v7**（`pkg/ids`，标准库 `uuid`），时间有序。
+- **存档与回合使用时间有序的 UUID v7**（`pkg/ids`）。作品 ID 由作者指定。
 - **作者内容不可信**：作者模板走 `tmpl`（Liquid，服务端在可终止的隔离工作进程中渲染，D-46）；平台提示词走 `text/template`（`prompts` + `contextx`）。两者刻意分开。
 
 ## 3. 一个回合的生命周期
 
-```
-POST /saves/{id}/turns
-  └─ runtime.Manager.Submit            会话加锁：同一存档同时只有一个回合（409）；回合 ID = 提交后的节点 ID
-       └─ goroutine: runOperation           与 HTTP 请求脱钩；ctx 带 save_id / turn_id 日志字段
-            ├─ prepare                 读进度线 → 作品模型 → 解析模型 → 能力画像 → 封装玩家消息 → contextx.Build → 挂载 VFS
-            ├─ loop                    llm.Stream → 正文增量（turn.text）→ 工具（tools.Execute：read / list 经 VFS）
-            │                          → 终止型 offer_choices / 截断续写 / 预算 / 取消 / 错误
-            └─ commit                  save.CommitTurn：单事务写节点、消息与显示项 blob、原文索引、用量、head
-                                       → 让出写者槽位 → turn.committed → 面板重新渲染（panels）
-```
+![一次回合中的准备、生成与提交](images/turn.svg)
+
+1. **接收输入。** `Manager.Submit` 取得存档的写者槽位。回合独立于本次 HTTP 连接运行，玩家刷新后可重新连接。
+2. **准备并生成。** `prepare` 读取进度线、装配模型请求和虚拟文件系统。`loop` 将文本增量送到阅读页，执行工具并将结果交还模型，直到产生选项、结束或中断。
+3. **提交。** `save.CommitTurn` 在同一事务中写入节点、内容引用、原文索引和用量，移动存档的 head。释放写者槽位后，客户端收到终态事件并刷新时间线。
 
 - 生成过程只在内存草稿（`runtime/draft.go`）中，进程崩溃不会留下半提交（不变量 2）。
 - 记忆写入（write / edit / remove）进回合的覆盖层（`vfs.Overlay`），提交时有改动才生成新清单；`/transcript` 与检索只看进度线（不变量 3）。
@@ -63,17 +47,16 @@ POST /saves/{id}/turns
 - 静态开场的助手历史包含正文与 `offer_choices` 调用，选项参数取自开场文件；首轮玩家输入沿用工具结果回填。开场正文不包含平台拼接的文字选项列表。
 - 作品以 `openings` 声明开场列表与各自初始状态覆盖；存档保存所选 ID、有效开局表单和永久锁定标记。开场后的首个成功玩家回合（含场外）在提交事务中锁定开场；开场及其中断续写不锁定。切换经现有写者槽位重建根节点与开场，清除试读分支、保留用量，推送 `timeline.changed`。格式、状态优先级与接口见 [多开场](../skills/aint-work/references/format.md#开场-openings)。
 - 作品可开启 `features.force_choices`：正文自然结束而没有选项时，追加一次提示并继续当前工具循环；该开关不影响常驻提示词与工具定义。补调用沿用回合预算、取消与用量记录，普通文字只用于本次工具循环与调试，不进入正文、原文索引或后续故事历史；实际工具往返保留。纯场外回应不触发，再次自然结束仍缺少选项时以中断状态保留正文。配置与边界见 [正文结束后交还选项](../skills/aint-work/references/format.md#正文结束后交还选项)。
-- 正文中的可用工具名 XML 标签由 `runtime/tool_text.go` 在流式显示前隔离；运行时拒绝同条回复的全部工具操作，回填错误结果并最多纠正两次，由模型重新发起原生调用。`tool_history.go` 在后续请求的历史副本中去掉伪标签、退回的调用与纠正提示，保留成功调用及其结果；清理位置起的 Native 与推理一并移除。原始消息仍保留在存储与检查器中；普通叙事标签、代码引用与作品同名样式不受影响。失败保留正文并中断，边界与验证见 [正文伪工具调用](notes/tool-text-recovery.md)。
+- 正文中的可用工具名 XML 标签由 `runtime/tool_text.go` 在流式显示前隔离；运行时拒绝同条回复的全部工具操作，回填错误结果并最多纠正两次，由模型重新发起原生调用。`tool_history.go` 在后续请求的历史副本中去掉伪标签、退回的调用与纠正提示，保留成功调用及其结果；清理位置起的 Native 与推理一并移除。原始消息仍保留在存储与检查器中；普通叙事标签、代码引用与作品同名样式不受影响。失败保留正文并中断。
 
 **上下文整理**（`runtime/compact.go`、`compact_job.go`，参数与规则在 `compact`）：
 
-```
-回合提交 ── context_tokens ≥ 阈值 ──► 写者槽位交给后台整理（期间的输入排队，至多一个）
-回合进行中 ── 估算 ≥ 硬上限 / 模型报超限 ──► 回合内整理（整理节点成为本回合的父节点，每回合至多一次）
-POST /saves/{id}/compact、/compact ──► 后台整理
-  compactLine：当前上下文 + 整理指令 → 维护记忆与状态 → 同步索引 → 交接摘要 → save.CommitCompaction
-               （阶段块 + keep_from + 状态快照与记忆清单，成为 head）→ compaction.* 事件
-```
+| 触发条件 | 整理如何执行 |
+| --- | --- |
+| 回合提交后达到阈值，或玩家执行 `/compact` | 后台任务取得写者槽位，期间可排队一次输入 |
+| 生成时达到硬上限，或模型报告上下文过长 | 回合内整理，整理节点成为当前回合的父节点，每回合至多一次 |
+
+`compactLine` 维护记忆与状态，读取记忆索引并生成交接摘要。`save.CommitCompaction` 将摘要、保留原文的起点和快照一并提交，再发布整理事件。
 
 之后的请求由 `runtime/history.go` 组装：最近一次整理的阶段块 + 保留的回合（去掉推理与协议原生内容）+ 之后的回合。
 阶段块明确快照的截止回合；保留历史中的工具调用与结果代表当时的情况，只有新阶段开始后的写入继续更新快照。
@@ -144,15 +127,7 @@ user   : [L3 常驻设定] [L4 阶段块（contextx/epoch.go）]  …历史回�
 
 ## 5. 模型适配层（`llm`）
 
-```
-runtime ──► llm.Provider（中立类型）
-              WithTrace(WithRetry(适配器))          provider.Service.decorate
-                 ├─ llm/anthropic   Messages        ┐
-                 ├─ llm/openai      Responses       ├─ 只做"中立类型 ⇄ 协议 JSON"的转换（D-44：标准库手写，不用 SDK）
-                 ├─ llm/gemini      generateContent ┘
-                 │     └─ llm/wire  HTTP 端点、SSE 读取、错误归一、原始报文追踪
-                 └─ llm/fake        脚本化假模型
-```
+`runtime` 使用 `llm.Provider` 发起请求。`provider.Service` 包装追踪与重试，`llm/anthropic`、`llm/openai`、`llm/gemini` 负责各自的协议转换，共用 `llm/wire` 的 HTTP 与流读取实现。开发服务器使用 `llm/fake` 回放脚本。
 
 - 上层只认识中立类型（`Request`、`Message`、`Part`、`Event`、`StopReason`、`Usage`）；协议 JSON 只出现在 `llm/<协议>` 包内。
 - **Native**：助手消息的协议原生内容（Anthropic 内容块含 thinking 签名、Responses 输出项含加密推理、Gemini 部件含 thoughtSignature）
@@ -175,9 +150,8 @@ runtime ──► llm.Provider（中立类型）
   `GET/PATCH/DELETE /saves/{id}/debug` 管理开关与记录列表；`GET .../debug/calls/{cid}` 获取详情，`/file` 读取快照，`/images/{hash}` 只提供该调用实际引用的图片。
   调试响应不缓存，记录最多 100 次 / 64 MiB，单次 8 MiB；HTTP 头与 URL 的鉴权字段进入观察器前脱敏，正文内容不改写。
   前端只轮询轻量列表，打开面板后按修订号读取当前详情；调试内容不进入游玩 SSE 事件总线，也不写入存档。
-  全局设置 `play.auto_debug` 在开发预览阶段默认开启；前端每次进入存档时先通过调试接口开启记录，再挂载可发起开场与玩家操作的阅读视图。此偏好仅在进入时应用，游玩中可手动暂停；自动开启失败时提示错误并继续加载阅读页。
-- 测试：真实录制的 SSE 夹具回放（`llm/*/testdata/`）；真实调用冒烟测试 `provider/live_test.go`（默认跳过，D-45）；实测结论见
-  [api-verification.md](notes/api-verification.md)。
+  全局设置 `play.auto_debug` 默认开启；前端每次进入存档时先通过调试接口开启记录，再挂载可发起开场与玩家操作的阅读视图。此偏好仅在进入时应用，游玩中可手动暂停；自动开启失败时提示错误并继续加载阅读页。
+- `internal/llm` 的适配器测试使用本地 SSE 回放夹具。
 - 供应商与模型：`provider` 管理增删改、密钥（`secrets.json`）、价格倍率（运行时解析模型时乘好，D-48）、连接测试（模型列表 → 文本 →
   工具往返 → 看图）。
 
@@ -224,7 +198,7 @@ i18n/       zh-CN.ts（全部文案；键名有类型检查）
 
 字段名保持 snake_case 不转换：排查问题时浏览器网络面板、日志、Go 代码看到的是同一个名字。
 
-首次发布前契约不做向后兼容（D-43）：改名、删字段、改结构直接改，两边在同一次改动中同步，不保留旧字段、旧路由或别名。
+前后端随同一个可执行文件分发，接口定义和调用方在同一次修改中更新。玩家数据目录通过数据库迁移原地升级（D-43）。
 
 ## 8. 扩展指南
 
@@ -236,7 +210,7 @@ i18n/       zh-CN.ts（全部文案；键名有类型检查）
 | 新增一段平台提示词       | `prompts/l0.go` 加片段（声明 `When` 条件）；新条件在 `prompts/features.go` 加特征、在 `contextx/profile.go` 计算；**递增 `prompts.Version`**                           |
 | 新增作品文件类型或字段   | `work/manifest.go` 或 `work/model.go` → `work/compile.go`（解析 + 校验代码）→ 示例作品 → `work/schemas.go` → `go run ./cmd/schema-gen`                                                     |
 | 新增数据库表或列         | 首次发布前直接改 `store/migrations/0001_init.sql`（D-43）；发布后追加 `NNNN_说明.sql`（编号递增，已发布的脚本不改）→ 对应包的 `repo.go`                                |
-| 新增模型协议             | `llm/<协议>/` 实现 `llm.Provider`（HTTP 与 SSE 用 `llm/wire`，导出 `Body()`）→ `provider/service.go` 的 `NewAdapter` 中登记 → 录制夹具与 `live_test.go` 子测试         |
+| 新增模型协议             | `llm/<协议>/` 实现 `llm.Provider`（HTTP 与 SSE 用 `llm/wire`，导出 `Body()`）→ `provider/service.go` 的 `NewAdapter` 中登记 → 在适配器和 `provider/replay_test.go` 中验证本地响应夹具         |
 | 新增内置模型预设         | `provider/presets.go`（窗口、输出上限、能力与推理映射、官方价格；同一模型经不同协议接入时用 `ReasoningBy`）                                                            |
 | 新增 VFS 挂载点          | 实现 `vfs.Source`（`Files` / `Open`）→ `runtime/vfs.go` 的 `buildVFS` 中挂载；可写的实现 `vfs.Writer`，能自行检索的实现 `vfs.Searcher`；暂不可用的挂载点 `Source` 留空 |
 | 新增一个直接改存档的操作 | `save` 中实现（单事务）→ `server` 处理函数中经 `Runtime.Exclusive` 调用（保证单一写者，完成后推送 `timeline.changed`）→ 前端 `useTurnActions` 或抽屉                   |
@@ -244,8 +218,6 @@ i18n/       zh-CN.ts（全部文案；键名有类型检查）
 | 新增页面文案             | `web/src/i18n/zh-CN.ts`（不在组件里写死中文）                                                                                                                          |
 
 ## 9. 关键不变量与守护位置
-
-测试的完成情况见 [progress.md](progress.md) 第 6 节。
 
 | 不变量 | 代码位置                                                                                                                                                                                                                                                                               | 测试                                                                                                                          |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -255,7 +227,7 @@ i18n/       zh-CN.ts（全部文案；键名有类型检查）
 | 状态类型正确               | `state.Check` / `state.Set`                                                                                                                                                                                                                                                            | `state/schema_test.go`                                                                                                        |
 | 单一写者                   | `runtime.Manager`（会话锁：回合与整理共用一个写者槽位，整理期间的输入排队；`Exclusive` 包住直接改存档的操作）+ `app` 单实例检测 + 写连接池单连接                                                                                                                                       | `runtime/runtime_test.go`、`runtime/compact_test.go`                                                                          |
 | 作品不执行                 | `tmpl`（隔离工作进程、超时即杀、render 只读作品 ui/ 模板、输入输出上限）、导入安全限制（`work/archive.go`、`fileset.go`）、前端 DOMPurify 白名单与 style 过滤（`features/reader/panels/PanelHTML.tsx`、`sanitize.ts`）、素材只按媒体类型提供并带 CSP sandbox（`server/api_assets.go`） | `tmpl/tmpl_test.go`、`work/archive_test.go`、`server/api_assets_test.go`、`features/reader/panels/PanelHTML.test.tsx`         |
-| 密钥不出后端               | `provider/secrets.go`（0600）、`ProviderView.KeyMasked`、额外请求头不允许放密钥、`logx.Secret`；原始报文追踪中鉴权头脱敏（`llm/wire/trace.go`）；数据目录新建目录 0750、日志与追踪文件 0600（`fsx.DirPerm` / `PrivateFilePerm`）；真实调用测试的密钥只放 `.local/secrets/`             | `provider/service_test.go`（掩码、secrets.json）                                                                              |
+| 密钥不出后端               | `provider/secrets.go`（0600）、`ProviderView.KeyMasked`、额外请求头不允许放密钥、`logx.Secret`；原始报文追踪中鉴权头脱敏（`llm/wire/trace.go`）；数据目录新建目录 0750、日志与追踪文件 0600（`fsx.DirPerm` / `PrivateFilePerm`）             | `provider/service_test.go`（掩码、secrets.json）                                                                              |
 | 存档不膨胀                 | 游玩只追加节点；存档条目只在 `save.Create` 与"复制为新存档"产生                                                                                                                                                                                                                        | `runtime/invariants_test.go`                                                                                                  |
 
 ## 10. 运行参数与后台任务

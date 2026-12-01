@@ -16,7 +16,10 @@ const follow: Command = {
 describe('parseInput', () => {
   it('普通文字是自由输入；选择了模式时带上模式', () => {
     expect(parseInput('推开门', [])).toEqual({ ok: true, input: { kind: 'free', text: '推开门' } })
-    expect(parseInput('信是老陈拿走的', [], '推论')).toEqual({ ok: true, input: { kind: 'free', text: '信是老陈拿走的', mode: '推论' } })
+    expect(parseInput('信是老陈拿走的', [], '推论')).toEqual({
+      ok: true,
+      input: { kind: 'free', text: '信是老陈拿走的', mode: '推论' },
+    })
   })
 
   it('内置命令', () => {

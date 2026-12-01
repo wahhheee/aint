@@ -7,7 +7,15 @@ import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
 
 export function BrandMark({ className }: { className?: string }) {
-  return <img src="/favicon.svg" alt="" aria-hidden draggable={false} className={cn('size-7 shrink-0 select-none', className)} />
+  return (
+    <img
+      src="/favicon.svg"
+      alt=""
+      aria-hidden
+      draggable={false}
+      className={cn('size-7 shrink-0 select-none', className)}
+    />
+  )
 }
 
 /** 侧栏与窄屏顶栏的品牌：标识 + 字标，点击回到书架。 */

@@ -188,8 +188,10 @@ func (rs *remoteSource) githubJSON(ctx context.Context, endpoint string, out any
 	return nil
 }
 
-var repoPart = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
-var commitSHA = regexp.MustCompile(`^[0-9a-f]{40}$`)
+var (
+	repoPart  = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
+	commitSHA = regexp.MustCompile(`^[0-9a-f]{40}$`)
+)
 
 func (rs *remoteSource) commit(ctx context.Context, repo, ref string) (string, error) {
 	var v struct {

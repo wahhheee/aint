@@ -1,5 +1,5 @@
 /**
- * 输入栏（《04-交互与界面设计》13）
+ * 输入栏
  *
  *   命令栏、行动输入框与底部工具栏（模型 / 推理、预算、篇幅、附件、发送）。
  *
@@ -9,7 +9,16 @@
  *   - 自由输入被作品关闭时，只接受命令。
  */
 import { ArrowUp, ChevronDown, LoaderCircle, Paperclip, Square, X } from 'lucide-react'
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -55,7 +64,10 @@ interface Props {
 
 const PACES = ['short', 'medium', 'long'] as const
 
-export const InputDock = forwardRef<InputDockHandle, Props>(function InputDock({ busy, save, onSubmit, onStop, onHelp }, ref) {
+export const InputDock = forwardRef<InputDockHandle, Props>(function InputDock(
+  { busy, save, onSubmit, onStop, onHelp },
+  ref,
+) {
   const { t } = useTranslation()
   const { saveId, ui, vision } = useReaderContext()
   const connected = useReader((s) => s.connection === 'open')
@@ -205,10 +217,20 @@ export const InputDock = forwardRef<InputDockHandle, Props>(function InputDock({
       {attachments.items.length > 0 && (
         <div className="mb-2 flex flex-wrap items-end gap-2 font-sans">
           {attachments.items.map((a) => (
-            <span key={a.id} className="group relative size-14 overflow-hidden rounded-lg border border-rule-strong bg-paper-raised">
-              <img src={a.preview} alt="" className={cn('size-full object-cover', a.status !== 'done' && 'opacity-50')} />
+            <span
+              key={a.id}
+              className="group relative size-14 overflow-hidden rounded-lg border border-rule-strong bg-paper-raised"
+            >
+              <img
+                src={a.preview}
+                alt=""
+                className={cn('size-full object-cover', a.status !== 'done' && 'opacity-50')}
+              />
               {a.status === 'uploading' && (
-                <LoaderCircle className="absolute inset-0 m-auto size-4 animate-spin text-ink" aria-label={t('common.loading')} />
+                <LoaderCircle
+                  className="absolute inset-0 m-auto size-4 animate-spin text-ink"
+                  aria-label={t('common.loading')}
+                />
               )}
               <button
                 type="button"
@@ -234,7 +256,11 @@ export const InputDock = forwardRef<InputDockHandle, Props>(function InputDock({
           {modes.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className={cn('shrink-0 gap-1 text-ink', mode?.mode_style && `mk-${mode.mode_style}`)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn('shrink-0 gap-1 text-ink', mode?.mode_style && `mk-${mode.mode_style}`)}
+                >
                   {mode ? mode.mode_label || mode.title : t('reader.modeAction')}
                   <ChevronDown className="size-3.5 opacity-60" />
                 </Button>
@@ -286,7 +312,11 @@ export const InputDock = forwardRef<InputDockHandle, Props>(function InputDock({
             </Tooltip>
             <DropdownMenuContent align="end" side="top">
               {PACES.map((p) => (
-                <DropdownMenuItem key={p} onSelect={() => updateSettings.mutate({ pace: p })} className="justify-between gap-6">
+                <DropdownMenuItem
+                  key={p}
+                  onSelect={() => updateSettings.mutate({ pace: p })}
+                  className="justify-between gap-6"
+                >
                   <span>{t(`pace.${p}`)}</span>
                   <span className="text-xs text-ink-faint">{t(`paceHint.${p}`)}</span>
                 </DropdownMenuItem>
@@ -296,7 +326,12 @@ export const InputDock = forwardRef<InputDockHandle, Props>(function InputDock({
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={t('reader.attach')} onClick={() => fileRef.current?.click()}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('reader.attach')}
+                onClick={() => fileRef.current?.click()}
+              >
                 <Paperclip />
               </Button>
             </TooltipTrigger>

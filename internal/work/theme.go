@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Theme 是作品主题（ui/theme.yaml，《03-作品格式规范》12）编译后的结果。
+// Theme 是作品主题（ui/theme.yaml）编译后的结果。
 //
 // 主题只作用于阅读页（.work-root）：配色、字体、背景与 custom.css 编译成一段 CSS（CSS），
 // 排版数值（Reading）单独给前端，由前端与玩家的阅读设置合并（玩家改过的项优先）。

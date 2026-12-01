@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Op 是 update_state 的一个操作（《02-技术方案》11.1）。
+// Op 是 update_state 的一个操作。
 type Op struct {
 	Op    string `json:"op"`   // set | inc | append | remove | delete
 	Path  string `json:"path"` // a.b.c；映射键可为中文，不含 "."

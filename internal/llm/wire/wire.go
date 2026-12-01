@@ -5,7 +5,7 @@
 //     （状态码 → 错误种类、Retry-After、从各家错误 JSON 中取出 message）；
 //   - SSE：逐个读取 Server-Sent Events（event / data），容忍中转站在 JSON 后补空格、注释行等；
 //   - 原始报文追踪（--trace-llm）：请求体与原样响应字节写到追踪目录，鉴权头脱敏。
-//     这些文件也是录制回放测试（M4-8）的夹具来源。
+//     这些文件也是录制回放测试的夹具来源。
 //
 // 适配器只负责"中立类型 ⇄ 协议 JSON"的转换，不碰 net/http 细节。
 package wire

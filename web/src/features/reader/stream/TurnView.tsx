@@ -1,9 +1,8 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Command, DisplayItem } from '@/api/types'
 import { ImageViewer } from '@/components/common/ImageViewer'
-import { useContext } from 'react'
 import { MarkupContext, findAsset } from '@/markup/context'
 import { Markup } from '@/markup/render'
 
@@ -48,7 +47,11 @@ export function TurnView({ commands, items, drafting, interactive, selected, not
           case 'tools':
             return reader?.reading?.tool_hints === false ? null : <QuietLine key={i}>{it.summary}</QuietLine>
           case 'choices':
-            return interactive ? <ChoiceList key={i} item={it} selected={selected} /> : <PastChoices key={i} item={it} />
+            return interactive ? (
+              <ChoiceList key={i} item={it} selected={selected} />
+            ) : (
+              <PastChoices key={i} item={it} />
+            )
           case 'notice':
             return (
               <Notice key={i} level={it.level} actions={noticeActions}>

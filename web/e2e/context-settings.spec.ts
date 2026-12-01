@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 
 test.beforeEach(async ({ request }) => {
-  await request.patch('/api/v1/settings', { data: { onboarded: true, theme: 'dark', reading: { typewriter: 'instant' } } })
+  await request.patch('/api/v1/settings', {
+    data: { onboarded: true, theme: 'dark', reading: { typewriter: 'instant' } },
+  })
 })
 
 test('上下文档位、费用确认与持久化', async ({ page, request }) => {
@@ -79,7 +81,10 @@ test('高预算确认取消时开局保留表单，游玩丢弃配置并关闭�
   await form.getByText('上下文与成本', { exact: true }).click()
   const budget = page.getByRole('spinbutton', { name: '整理阈值（token）', exact: true })
   await expect(budget).toHaveAttribute('placeholder', '256000')
-  await expect(page.getByRole('spinbutton', { name: '保留原文（token）', exact: true })).toHaveAttribute('placeholder', '24000')
+  await expect(page.getByRole('spinbutton', { name: '保留原文（token）', exact: true })).toHaveAttribute(
+    'placeholder',
+    '24000',
+  )
   await budget.fill('512000')
   await form.getByRole('button', { name: '开始', exact: true }).click()
   const confirm = page.getByRole('alertdialog')
@@ -92,7 +97,8 @@ test('高预算确认取消时开局保留表单，游玩丢弃配置并关闭�
   await confirm.getByRole('button', { name: '确定', exact: true }).click()
   await expect(page).toHaveURL(/\/play\//)
   const id = page.url().split('/').at(-1)!
-  const savedBudget = async () => (await request.get(`/api/v1/saves/${id}`).then((r) => r.json())).save.settings.context_budget
+  const savedBudget = async () =>
+    (await request.get(`/api/v1/saves/${id}`).then((r) => r.json())).save.settings.context_budget
   expect(await savedBudget()).toBe(512000)
   // 延迟设置写入，确认框关闭后仍须等待保存完成。
   await page.route(`**/api/v1/saves/${id}`, async (route) => {

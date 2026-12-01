@@ -15,7 +15,7 @@ import (
 	"github.com/wahhheee/aint/internal/vfs"
 )
 
-// 玩家修改状态或记忆（《02-技术方案》6.2"改状态/记忆"）：在 head 下创建 edit 节点，写入新的状态快照或记忆清单，
+// 玩家修改状态或记忆：在 head 下创建 edit 节点，写入新的状态快照或记忆清单，
 // 并留下注记；注记附在下一回合玩家消息的 <notes> 中告知主笔（不悄悄改历史）。
 
 // EditMemory 修改记忆文件：content 为 nil 表示删除。内容没有变化时不产生节点，返回 nil。

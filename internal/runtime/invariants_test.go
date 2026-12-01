@@ -34,7 +34,7 @@ func longScript() *fake.Script {
 	}
 }
 
-// 200 回合不变量（M3-10）：反复整理、重新生成、回到更早的回合开出新分支，全程检查——
+// 200 回合不变量：反复整理、重新生成、回到更早的回合开出新分支，全程检查——
 // 同一阶段内相邻回合的请求逐条是前缀（前缀稳定）；上下文规模受阈值约束；进度线上的回合号连续；
 // 整理节点的 keep_from 是进度线上的祖先；记忆与原文检索只反映当前分支（分支隔离）；存档条目不增加。
 func TestLongPlayInvariants(t *testing.T) {
@@ -45,8 +45,10 @@ func TestLongPlayInvariants(t *testing.T) {
 	e := setupWith(t, recordingProvider{Provider: fake.New(longScript()), reqs: &reqs})
 	ctx := context.Background()
 	const budget = 6000
-	sv, err := e.saves.Create(ctx, save.CreateParams{WorkID: "aint.first-story",
-		Settings: save.Settings{Pace: "short", ContextBudget: budget, KeepRecent: 600}})
+	sv, err := e.saves.Create(ctx, save.CreateParams{
+		WorkID:   "aint.first-story",
+		Settings: save.Settings{Pace: "short", ContextBudget: budget, KeepRecent: 600},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,8 +250,10 @@ func TestCompactionInterrupted(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	sv, err := e.saves.Create(ctx, save.CreateParams{WorkID: "aint.first-story",
-		Settings: save.Settings{Pace: "short", ContextBudget: 4000, KeepRecent: 300}})
+	sv, err := e.saves.Create(ctx, save.CreateParams{
+		WorkID:   "aint.first-story",
+		Settings: save.Settings{Pace: "short", ContextBudget: 4000, KeepRecent: 300},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

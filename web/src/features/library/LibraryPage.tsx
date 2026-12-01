@@ -82,7 +82,11 @@ export function LibraryPage() {
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {recent.data.map((s, i) => (
               <li key={s.id} className={slipVisibility(i)}>
-                <SaveSlip save={s} image={works.data?.find((w) => w.id === s.work_id)?.cover_url} preferOriginal={preferOriginal} />
+                <SaveSlip
+                  save={s}
+                  image={works.data?.find((w) => w.id === s.work_id)?.cover_url}
+                  preferOriginal={preferOriginal}
+                />
               </li>
             ))}
           </ul>
@@ -158,8 +162,12 @@ function ShelfBook({ work, preferOriginal }: { work: WorkSummary; preferOriginal
               : 'transition-[translate,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-lift'
           }
         />
-        <p className="mt-4 truncate font-serif text-[15px] leading-6 font-semibold tracking-[0.04em] text-ink">{work.title}</p>
-        <p className="truncate text-xs leading-5 text-ink-muted">{work.latest ? work.subtitle || ' ' : t('editor.draft')}</p>
+        <p className="mt-4 truncate font-serif text-[15px] leading-6 font-semibold tracking-[0.04em] text-ink">
+          {work.title}
+        </p>
+        <p className="truncate text-xs leading-5 text-ink-muted">
+          {work.latest ? work.subtitle || ' ' : t('editor.draft')}
+        </p>
         <p className="mt-1 text-xs leading-5 text-ink-faint">
           {work.latest && t('library.saveCount', { count: work.save_count })}
           {originalCover && work.latest?.is_dev && <span className="ml-2">{t('library.dev')}</span>}
@@ -193,7 +201,9 @@ function SaveSlip({ save, image, preferOriginal }: { save: Save; image?: string;
       <span className="flex min-w-0 flex-1 flex-col justify-between">
         <span className="min-w-0">
           <span className="block truncate text-xs leading-5 text-ink-faint">{save.work_title}</span>
-          <span className="block truncate font-serif text-[15px] leading-6 font-semibold text-ink">{saveTitle(save)}</span>
+          <span className="block truncate font-serif text-[15px] leading-6 font-semibold text-ink">
+            {saveTitle(save)}
+          </span>
         </span>
         <span className="flex items-center justify-between gap-3 text-xs leading-5 text-ink-muted">
           <span className="tabular">{t('library.turnNo', { n: save.turn_count })}</span>
@@ -222,7 +232,10 @@ function EmptyShelf({ onImport }: { onImport: () => void }) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col items-center rounded-2xl border border-dashed border-rule-strong px-6 py-20 text-center">
-      <div aria-hidden className="mb-6 h-24 w-[68px] rounded-[2px_4px_4px_2px] border border-dashed border-ink-faint/60" />
+      <div
+        aria-hidden
+        className="mb-6 h-24 w-[68px] rounded-[2px_4px_4px_2px] border border-dashed border-ink-faint/60"
+      />
       <p className="title-book text-lg">{t('library.emptyTitle')}</p>
       <p className="mt-2 max-w-sm text-ink-muted">{t('library.emptyBody')}</p>
       <Button className="mt-6" onClick={onImport}>

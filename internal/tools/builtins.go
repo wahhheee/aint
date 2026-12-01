@@ -10,7 +10,7 @@ import (
 	"github.com/wahhheee/aint/internal/work"
 )
 
-// builtins 返回内置工具（《02-技术方案》10.2），顺序固定。
+// builtins 返回内置工具，顺序固定。
 func builtins() []*Def {
 	return []*Def{
 		{Name: "read", Kind: KindRead, Display: DisplaySubtle, Spec: specRead, Handle: handleRead},
@@ -19,16 +19,24 @@ func builtins() []*Def {
 		{Name: "write", Kind: KindWrite, Display: DisplayHidden, Spec: specWrite, Handle: handleWrite},
 		{Name: "edit", Kind: KindWrite, Display: DisplayHidden, Spec: specEdit, Handle: handleEdit},
 		{Name: "remove", Kind: KindWrite, Display: DisplayHidden, Spec: specRemove, Handle: handleRemove},
-		{Name: "get_state", Kind: KindRead, Display: DisplayHidden, When: prompts.Requires(prompts.FState),
-			Spec: specGetState, Handle: handleGetState},
-		{Name: "update_state", Kind: KindWrite, Display: DisplayHidden, When: prompts.Requires(prompts.FState),
-			Spec: specUpdateState, Handle: handleUpdateState},
+		{
+			Name: "get_state", Kind: KindRead, Display: DisplayHidden, When: prompts.Requires(prompts.FState),
+			Spec: specGetState, Handle: handleGetState,
+		},
+		{
+			Name: "update_state", Kind: KindWrite, Display: DisplayHidden, When: prompts.Requires(prompts.FState),
+			Spec: specUpdateState, Handle: handleUpdateState,
+		},
 		{Name: "offer_choices", Kind: KindTerminal, Display: DisplayCustom, Spec: specOfferChoices, Handle: handleOfferChoices},
 		// roll_dice 归入写类（串行）：它在正文流中追加骰子卡片，按调用顺序执行，卡片顺序与调用顺序一致
-		{Name: "roll_dice", Kind: KindWrite, Display: DisplayCard, When: prompts.Requires(prompts.FDice),
-			Spec: specRollDice, Handle: handleRollDice},
-		{Name: "delegate", Kind: KindDelegate, Display: DisplaySubtle, When: prompts.Requires(prompts.FHelpers),
-			Spec: specDelegate, Handle: delegate},
+		{
+			Name: "roll_dice", Kind: KindWrite, Display: DisplayCard, When: prompts.Requires(prompts.FDice),
+			Spec: specRollDice, Handle: handleRollDice,
+		},
+		{
+			Name: "delegate", Kind: KindDelegate, Display: DisplaySubtle, When: prompts.Requires(prompts.FHelpers),
+			Spec: specDelegate, Handle: delegate,
+		},
 	}
 }
 
@@ -46,9 +54,11 @@ func object(required []string, props map[string]any) map[string]any {
 }
 
 func str(desc string) map[string]any { return map[string]any{"type": "string", "description": desc} }
+
 func integer(desc string) map[string]any {
 	return map[string]any{"type": "integer", "description": desc}
 }
+
 func boolean(desc string) map[string]any {
 	return map[string]any{"type": "boolean", "description": desc}
 }
@@ -117,8 +127,10 @@ func specGetState(prompts.FeatureSet, *work.Model) (string, map[string]any) {
 // （内部引号未转义的）JSON 字符串，而单个操作的参数总是正确；多项变化在同一次回复中多次调用即可。
 func specUpdateState(prompts.FeatureSet, *work.Model) (string, map[string]any) {
 	return "故事中相应事实变化时，用 op、path、value 更新一项作品状态，并以返回结果确认是否生效；多项变化可在同一次回复中多次调用。", object([]string{"op", "path"}, map[string]any{
-		"op": map[string]any{"type": "string", "enum": []string{"set", "inc", "append", "remove", "delete"},
-			"description": "set 设值；inc 数字加减；append / remove 列表追加 / 按值移除；delete 删除映射的键，其他字段恢复默认值"},
+		"op": map[string]any{
+			"type": "string", "enum": []string{"set", "inc", "append", "remove", "delete"},
+			"description": "set 设值；inc 数字加减；append / remove 列表追加 / 按值移除；delete 删除映射的键，其他字段恢复默认值",
+		},
 		"path":   str("字段路径，如 day、trust.林舟"),
 		"value":  map[string]any{"description": "新值（set）、增量（inc）或列表元素（append / remove）"},
 		"reason": str("简短说明（只用于调试记录）"),

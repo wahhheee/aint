@@ -7,12 +7,11 @@ import (
 	"github.com/wahhheee/aint/internal/prompts"
 )
 
-func runVersion([]string) error {
+func runVersion() {
 	bi := buildinfo.Get()
 	fmt.Printf("aint %s\n", bi.Version)
 	fmt.Printf("  commit:   %s%s\n", bi.Commit, map[bool]string{true: "（含未提交改动）"}[bi.Modified])
 	fmt.Printf("  built:    %s\n", bi.Date)
 	fmt.Printf("  go:       %s %s\n", bi.GoVersion, bi.Platform)
 	fmt.Printf("  prompts:  %s\n", prompts.Version)
-	return nil
 }

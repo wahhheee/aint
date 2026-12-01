@@ -7,7 +7,7 @@ import (
 	"github.com/wahhheee/aint/internal/save"
 )
 
-// Budget 是每回合的预算（《02-技术方案》9.5），存档可覆盖调用次数与单次输出上限。
+// Budget 是每回合的预算，存档可覆盖调用次数与单次输出上限。
 // 超预算时优雅停止并提交，界面提示"本回合已达上限"并提供"继续"。
 type Budget struct {
 	MaxCalls         int           // 最大模型调用数

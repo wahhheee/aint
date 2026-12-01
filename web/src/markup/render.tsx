@@ -1,5 +1,5 @@
 /**
- * 叙事标记 AST → React（《02-技术方案》16.2，《04-交互与界面设计》8.4）。
+ * 叙事标记 AST → React。
  */
 import { Fragment, memo, useContext, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -128,7 +128,9 @@ function renderTag(n: Extract<Inline, { type: 'tag' }>, ctx: MarkupContextValue)
       return null
     case 'cg': // 段落中间的插图按说明文字显示（段首的插图已提升为块级卡片）
     case 'scene':
-      return n.attrs.caption || n.attrs.title ? <span className="mk-aside">［{n.attrs.caption ?? n.attrs.title}］</span> : null
+      return n.attrs.caption || n.attrs.title ? (
+        <span className="mk-aside">［{n.attrs.caption ?? n.attrs.title}］</span>
+      ) : null
     default: {
       const def = ctx.workTags.get(n.name)
       if (!def) return children

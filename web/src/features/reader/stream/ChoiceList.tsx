@@ -13,7 +13,7 @@ type ChoicesItem = Extract<DisplayItem, { t: 'choices' }>
 const LETTERS = 'ABCDEF'
 
 /**
- * 选项（《04-交互与界面设计》8.7）：作为正文的延续出现，逐项淡入上移；数字键 1–6 选择。
+ * 选项：作为正文的延续出现，逐项淡入上移；数字键 1–6 选择。
  * 选中后所选项保持高亮，其余淡出，随后开始新回合。
  */
 export function ChoiceList({ item, selected }: { item: ChoicesItem; selected?: string }) {
@@ -76,7 +76,7 @@ export function ChoiceList({ item, selected }: { item: ChoicesItem; selected?: s
       const n = Number(e.key)
       if (n >= 1 && n <= item.items.length) {
         e.preventDefault()
-        choose(item.items[n - 1])
+        void choose(item.items[n - 1])
       }
     }
     window.addEventListener('keydown', onKey)
@@ -140,7 +140,10 @@ export function ChoiceList({ item, selected }: { item: ChoicesItem; selected?: s
                   {c.detail && <span className="mt-0.5 block font-sans text-[12.5px] text-ink-muted">{c.detail}</span>}
                 </span>
                 {c.command && (
-                  <ChevronRight className="size-4 shrink-0 self-center text-ink-faint" aria-label={t('reader.executeCommand')} />
+                  <ChevronRight
+                    className="size-4 shrink-0 self-center text-ink-faint"
+                    aria-label={t('reader.executeCommand')}
+                  />
                 )}
                 <kbd className="flex size-5 shrink-0 items-center justify-center self-center rounded border border-rule font-sans text-[11px] text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   {i + 1}

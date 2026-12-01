@@ -16,7 +16,7 @@ import (
 	"github.com/wahhheee/aint/internal/work"
 )
 
-// token 估算（《02-技术方案》8.5）：CJK 字符 × 1.0 + 其他字符 × 0.3；图片按 Anthropic 的公式（宽 × 高 ÷ 750，
+// token 估算：CJK 字符 × 1.0 + 其他字符 × 0.3；图片按 Anthropic 的公式（宽 × 高 ÷ 750，
 // 先缩放到长边 1568 以内）。估算只用于校验报告与界面提示，计费以 API 返回为准。
 const (
 	cjkTokenRatio   = 1.0
@@ -99,7 +99,7 @@ func EstimateRequest(req *llm.Request) int {
 	return n + EstimateMessages(req.Messages)
 }
 
-// 常驻部分的建议上限（token，《02-技术方案》5.3）。
+// 常驻部分的建议上限（token）。
 const (
 	maxIndexTokens  = 6000
 	maxIndexEntries = 150

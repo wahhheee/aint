@@ -1,4 +1,14 @@
-import { ArrowLeft, BookMarked, Braces, Ellipsis, GitBranch, PanelBottom, PanelLeft, PanelRight, ScanSearch } from 'lucide-react'
+import {
+  ArrowLeft,
+  BookMarked,
+  Braces,
+  Ellipsis,
+  GitBranch,
+  PanelBottom,
+  PanelLeft,
+  PanelRight,
+  ScanSearch,
+} from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'

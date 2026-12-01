@@ -12,7 +12,7 @@ import (
 
 var errTurnTimeout = errors.New("本回合已达时长上限，可以继续或重试。")
 
-// describeError 把错误归类为面向玩家的提示（《04-交互与界面设计》8.9、16）：
+// describeError 把错误归类为面向玩家的提示：
 // 说明发生了什么、玩家能做什么，不暴露技术细节（细节在日志与节点 meta 中）。
 func describeError(err error) (code, message string, recoverable bool) {
 	if errors.Is(err, errTurnTimeout) {

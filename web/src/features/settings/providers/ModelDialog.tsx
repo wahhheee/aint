@@ -1,5 +1,5 @@
 /**
- * 模型设置（《04-交互与界面设计》9.2）：窗口、输出上限、能力、推理与缓存方式、价格。
+ * 模型设置：窗口、输出上限、能力、推理与缓存方式、价格。
  * 已知模型添加时已按内置预设填好；这里给需要修正的人用（如中转站的价格、能力差异）。
  */
 import { useState, type FormEvent } from 'react'
@@ -9,7 +9,14 @@ import { errorMessage } from '@/api/errors'
 import { useModelPreset, useProviderMutations } from '@/api/queries'
 import type { Caps, Model, Price, Reasoning } from '@/api/types'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -39,7 +46,11 @@ export function ModelDialog({ model, onOpenChange }: { model: Model; onOpenChang
   const [caps, setCaps] = useState<Caps>({ ...model.caps, reasoning_map: { ...model.caps.reasoning_map } })
   const [currency, setCurrency] = useState(model.price?.currency || 'USD')
   const [prices, setPrices] = useState<Record<PriceField, string>>(
-    () => Object.fromEntries(PRICE_FIELDS.map((f) => [f, model.price?.[f]?.toString() ?? ''])) as Record<PriceField, string>,
+    () =>
+      Object.fromEntries(PRICE_FIELDS.map((f) => [f, model.price?.[f]?.toString() ?? ''])) as Record<
+        PriceField,
+        string
+      >,
   )
 
   const setCap = <K extends keyof Caps>(k: K, v: Caps[K]) => setCaps((c) => ({ ...c, [k]: v }))
@@ -78,7 +89,9 @@ export function ModelDialog({ model, onOpenChange }: { model: Model; onOpenChang
         <form onSubmit={submit} className="space-y-7">
           {preset.data && (
             <div className="space-y-2 rounded-xl border border-rule p-3">
-              <p className="text-[13px] text-ink-muted">{t('settings.providers.model.presetHint', { revision: preset.data.revision })}</p>
+              <p className="text-[13px] text-ink-muted">
+                {t('settings.providers.model.presetHint', { revision: preset.data.revision })}
+              </p>
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
@@ -101,7 +114,12 @@ export function ModelDialog({ model, onOpenChange }: { model: Model; onOpenChang
                     onClick={() => {
                       const price = preset.data!.price!
                       setCurrency(price.currency || 'USD')
-                      setPrices(Object.fromEntries(PRICE_FIELDS.map((f) => [f, price[f]?.toString() ?? ''])) as Record<PriceField, string>)
+                      setPrices(
+                        Object.fromEntries(PRICE_FIELDS.map((f) => [f, price[f]?.toString() ?? ''])) as Record<
+                          PriceField,
+                          string
+                        >,
+                      )
                     }}
                   >
                     {t('settings.providers.model.applyPresetPrice')}
@@ -117,7 +135,12 @@ export function ModelDialog({ model, onOpenChange }: { model: Model; onOpenChang
           )}
           <div className="space-y-2">
             <Label htmlFor="model-name">{t('settings.providers.model.displayName')}</Label>
-            <Input id="model-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={model.name} />
+            <Input
+              id="model-name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder={model.name}
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -244,7 +267,10 @@ export function ModelDialog({ model, onOpenChange }: { model: Model; onOpenChang
           </fieldset>
 
           {updateModel.isError && (
-            <p role="alert" className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink">
+            <p
+              role="alert"
+              className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink"
+            >
               {errorMessage(updateModel.error)}
             </p>
           )}

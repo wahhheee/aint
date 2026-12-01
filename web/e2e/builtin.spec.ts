@@ -19,6 +19,9 @@ test('倒悬的街角的三个开场与面板', async ({ page, request }) => {
     await expect(page.getByRole('button', { name: '切换开场', exact: true })).toBeEnabled()
     await expect(page.getByText(location, { exact: false }).first()).toBeVisible()
     await expect(page.getByText('面板渲染失败', { exact: false })).toHaveCount(0)
-    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', await page.locator('body').evaluate((e) => e.clientWidth))
+    await expect(page.locator('body')).toHaveJSProperty(
+      'scrollWidth',
+      await page.locator('body').evaluate((e) => e.clientWidth),
+    )
   }
 })

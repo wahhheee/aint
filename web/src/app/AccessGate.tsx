@@ -28,7 +28,10 @@ export function AccessGate({ children }: { children: ReactNode }) {
     return (
       <AppViewport>
         {status.data.exposed && (
-          <div role="alert" className="shrink-0 border-b border-warn/30 bg-paper-sunken px-4 py-2 text-center text-sm text-warn">
+          <div
+            role="alert"
+            className="shrink-0 border-b border-warn/30 bg-paper-sunken px-4 py-2 text-center text-sm text-warn"
+          >
             {t('access.exposed')}{' '}
             <a className="underline" href="/settings/access">
               {t('access.configure')}

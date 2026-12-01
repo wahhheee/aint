@@ -1,4 +1,4 @@
-// Package helper 是后台助手：主笔通过 delegate 工具把检索、整理等幕后工作交给它（《02-技术方案》第 14 节）。
+// Package helper 是后台助手：主笔通过 delegate 工具把检索、整理等幕后工作交给它。
 //
 //   - 默认关闭；玩家在全局或存档设置中开启；使用玩家配置的轻量模型（未配置时不可开启）；
 //   - research：工具 read/list/search；curate：另加 /memory 的 write/edit/remove；

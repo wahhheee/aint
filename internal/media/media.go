@@ -1,4 +1,4 @@
-// Package media 处理图片：解码校验、缩放派生、元数据清除（《02-技术方案》第 15 节）。
+// Package media 处理图片：解码校验、缩放派生、元数据清除。
 //
 //   - 作品素材：导入时解码校验尺寸与格式（Probe）；发送给模型前按 Caps.ImageMaxEdge（默认长边 1568px）缩放（Derive）；
 //   - 派生图的编码是确定的（同一原图、同一边长总是得到同样的字节），以 blob 存储，消息中引用派生图的哈希：
@@ -68,19 +68,15 @@ func Probe(data []byte) (Info, error) {
 }
 
 // decode 解码图片（GIF 取首帧），先检查像素数。
-func decode(data []byte) (image.Image, Info, error) {
-	info, err := Probe(data)
-	if err != nil {
-		return nil, info, err
-	}
+func decode(data []byte, info Info) (image.Image, error) {
 	if info.Width*info.Height > maxPixels {
-		return nil, info, fmt.Errorf("图片太大（%d×%d）", info.Width, info.Height)
+		return nil, fmt.Errorf("图片太大（%d×%d）", info.Width, info.Height)
 	}
 	img, _, err := image.Decode(bytes.NewReader(data)) // GIF 的 image.Decode 只返回首帧
 	if err != nil {
-		return nil, info, fmt.Errorf("图片无法解码：%w", err)
+		return nil, fmt.Errorf("图片无法解码：%w", err)
 	}
-	return img, info, nil
+	return img, nil
 }
 
 // Derived 是派生图：发送给模型或界面显示的图片。
@@ -106,7 +102,7 @@ func Derive(data []byte, maxEdge int) (Derived, error) {
 	if info.Format != "gif" && info.LongEdge() <= maxEdge {
 		return Derived{Data: data, MIME: info.MIME, Width: info.Width, Height: info.Height, Original: true}, nil
 	}
-	img, _, err := decode(data)
+	img, err := decode(data, info)
 	if err != nil {
 		return Derived{}, err
 	}
@@ -125,7 +121,7 @@ func Sanitize(data []byte) (Derived, error) {
 	if info.LongEdge() > MaxUploadEdge {
 		return Derived{}, fmt.Errorf("图片尺寸过大（%d×%d），长边不能超过 %d", info.Width, info.Height, MaxUploadEdge)
 	}
-	img, _, err := decode(data)
+	img, err := decode(data, info)
 	if err != nil {
 		return Derived{}, err
 	}

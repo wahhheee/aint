@@ -28,7 +28,8 @@ export function useDraftSession(id: string) {
     return () => {
       window.removeEventListener('aint:draft-change', external)
       window.removeEventListener('beforeunload', leave)
-      if (location.pathname.startsWith('/play/') && !session.edits().length) retainTrialWorkspace(session, location.pathname)
+      if (location.pathname.startsWith('/play/') && !session.edits().length)
+        retainTrialWorkspace(session, location.pathname)
       session.dispose()
       void qc.invalidateQueries({ queryKey: qk.works })
     }

@@ -47,7 +47,7 @@ func drain(t *testing.T, s llm.Stream) ([]llm.Event, llm.Done) {
 
 var userHi = &llm.Request{Messages: []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.Text("hi")}}}}
 
-// 夹具来自真实调用（M0 探针）：经中转站调用 gemini-3.8-flash，"先说一句话，再同时查询两地天气"。
+// 夹具来自真实调用：经中转站调用 gemini-3.8-flash，"先说一句话，再同时查询两地天气"。
 func TestStreamParallelTools(t *testing.T) {
 	data, err := os.ReadFile("testdata/flash38-parallel-tools.sse")
 	if err != nil {
@@ -127,8 +127,10 @@ func TestBody(t *testing.T) {
 		Messages: []llm.Message{
 			{Role: llm.RoleUser, Parts: []llm.Part{{Kind: llm.PartText, Text: "L3", CacheMark: true}}},
 			{Role: llm.RoleUser, Parts: []llm.Part{llm.Text("开场")}},
-			{Role: llm.RoleAssistant, Parts: []llm.Part{{Kind: llm.PartToolCall, ToolCall: &llm.ToolCall{ID: "c1", Name: "read", Args: jsonx.Value(`{"path":"/a"}`)}}},
-				Native: map[string]jsonx.Value{key: native}},
+			{
+				Role: llm.RoleAssistant, Parts: []llm.Part{{Kind: llm.PartToolCall, ToolCall: &llm.ToolCall{ID: "c1", Name: "read", Args: jsonx.Value(`{"path":"/a"}`)}}},
+				Native: map[string]jsonx.Value{key: native},
+			},
 			{Role: llm.RoleUser, Parts: []llm.Part{{Kind: llm.PartToolResult, ToolResult: &llm.ToolResult{CallID: "c1", Parts: []llm.Part{llm.Text("内容")}}}, llm.Text("<input>继续</input>")}},
 		},
 		MaxOutput: 1000, Reasoning: llm.ReasoningOff,
@@ -189,8 +191,12 @@ func TestThinkingMapping(t *testing.T) {
 		mapping string
 		want    string
 	}{
-		{llm.ReasoningOff, "", "low"}, {llm.ReasoningLow, "", "low"}, {llm.ReasoningMedium, "", "medium"}, {llm.ReasoningHigh, "", "high"},
-		{llm.ReasoningOff, "budget:0", `"thinkingBudget":0`}, {llm.ReasoningHigh, "budget:8192", `"thinkingBudget":8192`},
+		{llm.ReasoningOff, "", "low"},
+		{llm.ReasoningLow, "", "low"},
+		{llm.ReasoningMedium, "", "medium"},
+		{llm.ReasoningHigh, "", "high"},
+		{llm.ReasoningOff, "budget:0", `"thinkingBudget":0`},
+		{llm.ReasoningHigh, "budget:8192", `"thinkingBudget":8192`},
 	} {
 		caps := llm.Caps{Reasoning: "level"}
 		if tc.mapping != "" {

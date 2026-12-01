@@ -6,7 +6,7 @@ import type { Save } from '@/api/types'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** "10月16日 21:30"；跨年时带年份（《02-技术方案》6.5）。 */
+/** "10月16日 21:30"；跨年时带年份。 */
 export function formatDateTime(ms: number): string {
   const d = new Date(ms)
   const now = new Date()
@@ -23,7 +23,8 @@ export function formatRelative(ms: number): string {
   if (diff < 3_600_000) return t('time.minutesAgo', { n: Math.floor(diff / 60_000) })
   const d = new Date(ms)
   const today = new Date()
-  if (diff < 86_400_000 && d.getDate() === today.getDate()) return t('time.hoursAgo', { n: Math.floor(diff / 3_600_000) })
+  if (diff < 86_400_000 && d.getDate() === today.getDate())
+    return t('time.hoursAgo', { n: Math.floor(diff / 3_600_000) })
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
   if (d >= yesterday && d.getDate() === yesterday.getDate()) {
     return t('time.yesterday', { time: `${pad(d.getHours())}:${pad(d.getMinutes())}` })

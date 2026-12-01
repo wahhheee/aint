@@ -1,19 +1,36 @@
 /**
- * 回合操作（《04-交互与界面设计》8.8）：悬停回合时出现在右上角（触屏上常显、较淡）。
+ * 回合操作：悬停回合时出现在右上角（触屏上常显、较淡）。
  *
  *   ‹ 2/3 ›     有多个版本的回合：切换到该版本所在分支的最新进度
  *   ⋯ 菜单      重新生成（最后一个回合）、修改正文、修改我的输入、回到此处（较早的回合）、复制正文
  *
  * 修改在对话框中进行，说明会产生什么：新版本成为当前进度，原来的版本与后续保留为另一条分支。
  */
-import { ChevronLeft, ChevronRight, Copy, CornerUpLeft, Ellipsis, PencilLine, RotateCcw, SquarePen, ScanSearch } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  CornerUpLeft,
+  Ellipsis,
+  PencilLine,
+  RotateCcw,
+  SquarePen,
+  ScanSearch,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import type { DisplayItem, TimelineNode } from '@/api/types'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -71,7 +88,10 @@ export function TurnToolbar({
         ? await actions.operate('rewrite', value, node.id)
         : editing.kind === 'text'
           ? await actions.rewrite(node.id, value)
-          : await actions.regenerate(node.id, node.parent_id, { kind: input?.kind === 'ooc' ? 'ooc' : 'free', text: value })
+          : await actions.regenerate(node.id, node.parent_id, {
+              kind: input?.kind === 'ooc' ? 'ooc' : 'free',
+              text: value,
+            })
     setSaving(false)
     if (ok) setEditing(null)
   }
@@ -131,7 +151,9 @@ export function TurnToolbar({
             {latest && !staticOpening && (
               <DropdownMenuItem
                 disabled={disabled}
-                onSelect={() => void actions.regenerate(node.id, node.parent_id, undefined, displayedInput(node.display))}
+                onSelect={() =>
+                  void actions.regenerate(node.id, node.parent_id, undefined, displayedInput(node.display))
+                }
               >
                 <RotateCcw />
                 {t('reader.regenerate')}
@@ -148,7 +170,10 @@ export function TurnToolbar({
               {t('reader.editText')}
             </DropdownMenuItem>
             {editableInput && (
-              <DropdownMenuItem disabled={disabled} onSelect={() => setEditing({ kind: 'input', value: input.text ?? '' })}>
+              <DropdownMenuItem
+                disabled={disabled}
+                onSelect={() => setEditing({ kind: 'input', value: input.text ?? '' })}
+              >
                 <PencilLine />
                 {t('reader.editInput')}
               </DropdownMenuItem>
@@ -187,7 +212,11 @@ export function TurnToolbar({
             </DialogHeader>
             <Textarea
               aria-label={t(
-                editing?.kind === 'revise' ? 'reader.revise' : editing?.kind === 'input' ? 'reader.editInputTitle' : 'reader.editTextTitle',
+                editing?.kind === 'revise'
+                  ? 'reader.revise'
+                  : editing?.kind === 'input'
+                    ? 'reader.editInputTitle'
+                    : 'reader.editTextTitle',
               )}
               value={editing?.value ?? ''}
               onChange={(e) => setEditing((cur) => cur && { ...cur, value: e.target.value })}
@@ -199,7 +228,11 @@ export function TurnToolbar({
                 {t('common.cancel')}
               </Button>
               <Button onClick={() => void save()} disabled={saving || !editing?.value.trim()}>
-                {editing?.kind === 'revise' ? t('reader.revise') : editing?.kind === 'input' ? t('reader.regenerate') : t('common.save')}
+                {editing?.kind === 'revise'
+                  ? t('reader.revise')
+                  : editing?.kind === 'input'
+                    ? t('reader.regenerate')
+                    : t('common.save')}
               </Button>
             </DialogFooter>
           </DialogContent>

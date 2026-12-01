@@ -33,7 +33,11 @@ export function PlayerLine({ item, commands }: { item: InputItem; commands?: Com
           <span className="mt-1.5 flex flex-wrap gap-1.5">
             {item.attachments.map((h) => (
               <a key={h} href={uploadURL(h)} target="_blank" rel="noreferrer" title={t('reader.attachment')}>
-                <img src={uploadURL(h, 160)} alt={t('reader.attachment')} className="h-14 rounded-md border border-rule object-cover" />
+                <img
+                  src={uploadURL(h, 160)}
+                  alt={t('reader.attachment')}
+                  className="h-14 rounded-md border border-rule object-cover"
+                />
               </a>
             ))}
           </span>

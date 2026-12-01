@@ -17,7 +17,7 @@ import (
 	"github.com/wahhheee/aint/internal/work"
 )
 
-// buildVFS 组装本回合的挂载表（《02-技术方案》12.1）：
+// buildVFS 组装本回合的挂载表：
 //
 //	/work        作品资料：lore/ 下的设定文档（读取时补全 [[id]] 链接，D-35）与 assets/ 下的素材
 //	/memory      本存档的记忆：以进度线 head 的记忆清单为底的写时复制覆盖层，写入随回合提交
@@ -165,7 +165,7 @@ func (s uploadsSource) Open(ctx context.Context, f vfs.File) ([]byte, error) {
 	return s.blob(ctx, f.Blob)
 }
 
-// docImages 是设定文档末尾附加的关联图片说明（《03-作品格式规范》7.1 images）：AI 读到文档时知道有哪些图片可以查看。
+// docImages 是设定文档末尾附加的关联图片说明：AI 读到文档时知道有哪些图片可以查看。
 func docImages(w *work.Model, d work.Doc) string {
 	lines := []string{"（关联图片，可以用 read 查看：）"}
 	for _, ref := range d.Images {
@@ -182,7 +182,7 @@ func docImages(w *work.Model, d work.Doc) string {
 	return strings.Join(lines, "\n")
 }
 
-// transcriptSource 是 /transcript 挂载点：进度线上已提交的回合，每回合一个虚拟文件（《02-技术方案》12.4）。
+// transcriptSource 是 /transcript 挂载点：进度线上已提交的回合，每回合一个虚拟文件。
 // 只含当前进度线（分支隔离，不变量 3）；正在进行的回合不在其中。
 type transcriptSource struct {
 	saves  *save.Service

@@ -14,7 +14,8 @@ export function BackgroundSection() {
   const { data } = useSettings()
   const update = useUpdateSettings()
   if (!data) return null
-  const patch = (play: Partial<typeof data.play>) => update.mutate({ play }, { onError: (err) => toast.error(errorMessage(err)) })
+  const patch = (play: Partial<typeof data.play>) =>
+    update.mutate({ play }, { onError: (err) => toast.error(errorMessage(err)) })
   return (
     <section>
       <SectionTitle description={t('background.intro')}>{t('settings.sections.background')}</SectionTitle>

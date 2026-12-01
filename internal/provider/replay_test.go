@@ -135,3 +135,5 @@ func TestCrossProtocolHistory(t *testing.T) {
 		}
 	}
 }
+
+func user(parts ...llm.Part) llm.Message { return llm.Message{Role: llm.RoleUser, Parts: parts} }

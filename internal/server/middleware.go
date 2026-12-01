@@ -87,7 +87,7 @@ func newRequestID() string {
 	return hex.EncodeToString(b[:])
 }
 
-// hostGuard 防 DNS 重绑定：Host 必须是 IP 字面量或 localhost（《02-技术方案》18.1，对玩家无感）。
+// hostGuard 防 DNS 重绑定：Host 必须是 IP 字面量或 localhost。
 func hostGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host

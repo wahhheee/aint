@@ -8,7 +8,7 @@ import (
 	"github.com/wahhheee/aint/internal/state"
 )
 
-// get_state / update_state 的结果格式（《02-技术方案》10.2）：
+// get_state / update_state 的结果格式：
 //
 //	# get_state
 //	day: 3

@@ -3,7 +3,6 @@
 | 目录 | 内容 |
 | --- | --- |
 | `works/` | 《雾港来信》测试作品；Go 测试与浏览器测试显式导入 |
-| `eval/` | 真实模型评测的行动序列与检查问题 |
 | `fake/` | 假模型脚本（格式见 `internal/llm/fake/script.go`）：复现问题、端到端测试 |
 | `markup/` | 叙事标记解析的共享测试向量（输入 → 期望 AST 与纯文本），Go（`internal/markup/vectors_test.go`）与 TypeScript（`web/src/markup/parse.test.ts`）两端都运行 |
 

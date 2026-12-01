@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 )
 
-// IgnoreFile 是作品根的忽略规则文件（gitignore 语法，《03-作品格式规范》第 3 节）。
+// IgnoreFile 是作品根的忽略规则文件（gitignore 语法）。
 const IgnoreFile = ".aintignore"
 
 // maxIgnoreFileSize 是 .aintignore 的大小上限：规则文件不需要更大，超过多半是放错了文件。

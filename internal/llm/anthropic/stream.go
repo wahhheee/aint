@@ -269,7 +269,7 @@ func (u *usageState) merge(x *usage) {
 	}
 }
 
-func (u usageState) normalize() llm.Usage {
+func (u *usageState) normalize() llm.Usage {
 	return llm.Usage{
 		InputUncached: u.input,
 		CacheRead:     u.cacheRead,

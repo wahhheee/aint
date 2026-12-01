@@ -1,5 +1,5 @@
 /**
- * 导入作品（《04-交互与界面设计》5）：文件（zip）/ 文件夹 / GitHub / 链接 / 开发目录。
+ * 导入作品：文件（zip）/ 文件夹 / GitHub / 链接 / 开发目录。
  *
  *   选择（或把 zip 包、文件夹拖到书架上）→ 上传（进度）→ 检查结果：作品摘要、与书架上已有作品的关系、校验报告
  *   → 导入（有 error 时不能导入）→ 完成：查看作品
@@ -7,7 +7,17 @@
  * 流程状态在 useWorkImport（书架页持有，拖入书架页的内容也从那里开始）；这里只负责呈现。
  * 链接与开发目录同样先预览校验结果，再确认导入。
  */
-import { Check, Copy, FolderOpen, GitBranch, Link2, LoaderCircle, PackageOpen, SquareTerminal, type LucideIcon } from 'lucide-react'
+import {
+  Check,
+  Copy,
+  FolderOpen,
+  GitBranch,
+  Link2,
+  LoaderCircle,
+  PackageOpen,
+  SquareTerminal,
+  type LucideIcon,
+} from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -16,7 +26,14 @@ import { toast } from 'sonner'
 import { errorMessage, isApiError } from '@/api/errors'
 import type { ImportPreview, ImportResult } from '@/api/types'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
@@ -102,7 +119,11 @@ function SourceTabs({ tab, onTab, imp }: { tab: Tab; onTab: (t: Tab) => void; im
 
       <TabsContent value="file">
         <PickZone icon={PackageOpen} drop={t('import.fileDrop')} hint={limit}>
-          <FilePicker label={t('import.pickZip')} accept=".zip,application/zip" onFiles={(f) => imp.start(pickedFromZip(f))} />
+          <FilePicker
+            label={t('import.pickZip')}
+            accept=".zip,application/zip"
+            onFiles={(f) => imp.start(pickedFromZip(f))}
+          />
         </PickZone>
       </TabsContent>
       <TabsContent value="folder">
@@ -120,7 +141,17 @@ function SourceTabs({ tab, onTab, imp }: { tab: Tab; onTab: (t: Tab) => void; im
 }
 
 /** 选择区：虚线框里一个图标、"拖到这里"与选择按钮。拖放由书架页整页处理，这里只是提示。 */
-function PickZone({ icon: Icon, drop, hint, children }: { icon: LucideIcon; drop: string; hint: string; children: ReactNode }) {
+function PickZone({
+  icon: Icon,
+  drop,
+  hint,
+  children,
+}: {
+  icon: LucideIcon
+  drop: string
+  hint: string
+  children: ReactNode
+}) {
   const { t } = useTranslation()
   return (
     <div className="mt-4 flex h-48 flex-col items-center justify-center rounded-xl border border-dashed border-rule-strong bg-paper-sunken/60 px-6 text-center">
@@ -180,7 +211,8 @@ function RemoteSource({ source, imp }: { source: 'github' | 'url' | 'dev'; imp: 
   const [subdir, setSubdir] = useState('')
   const [timeout, setTimeoutValue] = useState('120')
   const [limit, setLimit] = useState('528')
-  const label = source === 'github' ? t('import.githubLabel') : source === 'url' ? t('import.urlLabel') : t('import.devLabel')
+  const label =
+    source === 'github' ? t('import.githubLabel') : source === 'url' ? t('import.urlLabel') : t('import.devLabel')
   const placeholder =
     source === 'github'
       ? 'https://github.com/someone/inverted-stars/tree/v0.3.0'
@@ -195,13 +227,26 @@ function RemoteSource({ source, imp }: { source: 'github' | 'url' | 'dev'; imp: 
         imp.startRemote(
           source === 'dev'
             ? { source, path: value.trim() }
-            : { source, url: value.trim(), ref, subdir, timeout_seconds: Number(timeout), max_download_mib: Number(limit) },
+            : {
+                source,
+                url: value.trim(),
+                ref,
+                subdir,
+                timeout_seconds: Number(timeout),
+                max_download_mib: Number(limit),
+              },
         )
       }}
     >
       <Label htmlFor={`import-${source}`}>{label}</Label>
       <div className="flex gap-2">
-        <Input id={`import-${source}`} placeholder={placeholder} value={value} onChange={(e) => setValue(e.target.value)} required />
+        <Input
+          id={`import-${source}`}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          required
+        />
         <Button type="submit" disabled={!value.trim() || imp.busy}>
           {t('import.parse')}
         </Button>
@@ -229,7 +274,13 @@ function RemoteSource({ source, imp }: { source: 'github' | 'url' | 'dev'; imp: 
             )}
             <Label className="grid gap-2">
               {t('distribution.timeout')}
-              <Input type="number" min="5" max="300" value={timeout} onChange={(e) => setTimeoutValue(e.target.value)} />
+              <Input
+                type="number"
+                min="5"
+                max="300"
+                value={timeout}
+                onChange={(e) => setTimeoutValue(e.target.value)}
+              />
             </Label>
             <Label className="grid gap-2">
               {t('distribution.downloadLimit')}
@@ -260,8 +311,13 @@ function StageView({ stage, imp, onClose, onViewWork }: StageProps) {
       const sent = stage.total > 0 && stage.loaded >= stage.total
       return (
         <div className="space-y-3 py-2" aria-live="polite">
-          <Working text={sent ? t('import.checking', { name: stage.name }) : t('import.uploading', { name: stage.name })} />
-          <Progress value={progressPercent(stage.loaded, stage.total)} aria-label={t('import.uploading', { name: stage.name })} />
+          <Working
+            text={sent ? t('import.checking', { name: stage.name }) : t('import.uploading', { name: stage.name })}
+          />
+          <Progress
+            value={progressPercent(stage.loaded, stage.total)}
+            aria-label={t('import.uploading', { name: stage.name })}
+          />
           <p className="text-right text-xs text-ink-faint tabular">
             {t('import.progress', { loaded: formatBytes(stage.loaded), total: formatBytes(stage.total) })}
           </p>
@@ -326,7 +382,11 @@ function PreviewView({ preview: p, imp, onClose }: { preview: ImportPreview; imp
         <div className="min-w-0">
           <p className="title-book text-xl leading-8">
             {w.title || p.source.name}
-            {w.version && <span className="ml-2 font-sans text-sm font-normal tracking-normal text-ink-muted tabular">v{w.version}</span>}
+            {w.version && (
+              <span className="ml-2 font-sans text-sm font-normal tracking-normal text-ink-muted tabular">
+                v{w.version}
+              </span>
+            )}
           </p>
           {w.subtitle && <p className="font-serif text-[13px] leading-6 text-ink-muted">{w.subtitle}</p>}
           <p className="mt-1 text-xs leading-5 text-ink-faint">{meta.join(' · ')}</p>
@@ -369,7 +429,9 @@ function PreviewView({ preview: p, imp, onClose }: { preview: ImportPreview; imp
             </Button>
           )}
         </div>
-        {p.report.issues.length > 0 && <ReportList issues={sortIssues(p.report.issues)} className="max-h-72 overflow-y-auto" />}
+        {p.report.issues.length > 0 && (
+          <ReportList issues={sortIssues(p.report.issues)} className="max-h-72 overflow-y-auto" />
+        )}
       </section>
 
       {!p.task && <Alert tone="danger">{t('import.blocked', { n: n.error })}</Alert>}
@@ -422,7 +484,9 @@ function DoneView({
           <Check className="size-4" />
         </span>
         <div>
-          <p className="text-[15px] text-ink">{result.created ? t('import.doneCreated', vars) : t('import.doneReused', vars)}</p>
+          <p className="text-[15px] text-ink">
+            {result.created ? t('import.doneCreated', vars) : t('import.doneReused', vars)}
+          </p>
           {p.existing && <p className="mt-1 text-[13px] text-ink-muted">{t('import.doneHint')}</p>}
         </div>
       </div>
@@ -450,14 +514,21 @@ function Working({ text }: { text: string }) {
 }
 
 function Notice({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-rule bg-paper-sunken/60 px-4 py-3 text-[13px] leading-6 text-ink-muted">{children}</p>
+  return (
+    <p className="rounded-xl border border-rule bg-paper-sunken/60 px-4 py-3 text-[13px] leading-6 text-ink-muted">
+      {children}
+    </p>
+  )
 }
 
 function Alert({ tone, children }: { tone: 'danger'; children: ReactNode }) {
   return (
     <div
       role="alert"
-      className={cn('rounded-xl border px-4 py-3 text-[13px] leading-6 text-ink', tone === 'danger' && 'border-danger/30 bg-danger/8')}
+      className={cn(
+        'rounded-xl border px-4 py-3 text-[13px] leading-6 text-ink',
+        tone === 'danger' && 'border-danger/30 bg-danger/8',
+      )}
     >
       {children}
     </div>

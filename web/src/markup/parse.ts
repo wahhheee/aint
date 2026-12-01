@@ -1,5 +1,5 @@
 /**
- * 叙事标记解析（《02-技术方案》16.1、16.3）。
+ * 叙事标记解析。
  *
  * 语法与容错规则写在 Go 端 internal/markup/markup.go 的包注释里，这里是同一套规则的实现：两端运行同一份
  * 测试向量 testdata/markup/*.json（parse.test.ts / vectors_test.go），产出相同的 AST 与纯文本。
@@ -75,7 +75,8 @@ export class MarkupParser {
       const lineEnd = nl < 0 ? src.length : nl
       const bodyStart = this.has('ooc') ? oocOpener(src, pos, lineEnd) : -1
       if (bodyStart >= 0) {
-        if (this.openOOC?.start !== bodyStart) this.openOOC = { start: bodyStart, parser: new MarkupParser(this.tags, true) }
+        if (this.openOOC?.start !== bodyStart)
+          this.openOOC = { start: bodyStart, parser: new MarkupParser(this.tags, true) }
         const inner = this.openOOC.parser
         const close = findOOCClose(src, bodyStart)
         if (close) {
@@ -217,7 +218,8 @@ function lineBlocks(raw: string, p: MarkupParser, tail: boolean): Block[] {
   const rest = k > 0 ? children.slice(k) : children
   if (rest.length === 0) return out
   const only = rest[0]
-  if (rest.length === 1 && only.type === 'tag' && only.name === 'aside') out.push({ type: 'aside', children: only.children })
+  if (rest.length === 1 && only.type === 'tag' && only.name === 'aside')
+    out.push({ type: 'aside', children: only.children })
   else out.push({ type: 'p', children: rest })
   return out
 }

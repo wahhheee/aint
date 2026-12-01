@@ -4,7 +4,10 @@ import { formatHeaders, parseHeaders, parsePrice, priceSummary } from './protoco
 
 describe('请求头文本', () => {
   it('逐行解析「名称: 值」，忽略空行，值中可以有冒号', () => {
-    expect(parseHeaders('anthropic-beta: a\n\n  X-Trace : http://x:1 ')).toEqual({ 'anthropic-beta': 'a', 'X-Trace': 'http://x:1' })
+    expect(parseHeaders('anthropic-beta: a\n\n  X-Trace : http://x:1 ')).toEqual({
+      'anthropic-beta': 'a',
+      'X-Trace': 'http://x:1',
+    })
   })
   it('没有冒号的行视为格式错误', () => {
     expect(parseHeaders('just-a-name')).toBeNull()

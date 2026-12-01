@@ -28,7 +28,9 @@ export function Overview({ call }: { call: DebugCall }) {
       {call.steps.some(
         (s) =>
           s.kind === 'text' &&
-          /(?:let me|I (?:need|will)|接下来|我需要).{0,60}(?:call|tool|工具)|<(?:offer_choices|update_state)\b/i.test(s.text ?? ''),
+          /(?:let me|I (?:need|will)|接下来|我需要).{0,60}(?:call|tool|工具)|<(?:offer_choices|update_state)\b/i.test(
+            s.text ?? '',
+          ),
       ) && (
         <p role="status" className="rounded-lg border border-warn/30 p-3 text-xs leading-6 text-warn">
           {t('debug.immersionWarning')}
@@ -131,7 +133,9 @@ export function ContextView({ call, imageURL }: { call: DebugCall; imageURL: (bl
                 <span className={f.enabled ? 'text-ink' : 'text-ink-faint'}>
                   {f.layer} · {f.id} · {f.chars} {t('debug.charsUnit')}
                 </span>
-                <p className="text-ink-faint">{f.reason || t(f.enabled ? 'debug.fragmentEnabled' : 'debug.fragmentDisabled')}</p>
+                <p className="text-ink-faint">
+                  {f.reason || t(f.enabled ? 'debug.fragmentEnabled' : 'debug.fragmentDisabled')}
+                </p>
               </li>
             ))}
           </ul>
@@ -141,7 +145,9 @@ export function ContextView({ call, imageURL }: { call: DebugCall; imageURL: (bl
         <CodeBlock key={i} label={t('debug.system', { n: i + 1 })} value={s.text} />
       ))}
       <details className="rounded-lg border border-rule p-3">
-        <summary className="cursor-pointer text-[13px]">{t('debug.toolDefinitions', { count: req.tools?.length ?? 0 })}</summary>
+        <summary className="cursor-pointer text-[13px]">
+          {t('debug.toolDefinitions', { count: req.tools?.length ?? 0 })}
+        </summary>
         <div className="mt-3">
           <CodeBlock label={t('debug.definitions')} value={req.tools} />
         </div>
@@ -160,7 +166,12 @@ export function ContextView({ call, imageURL }: { call: DebugCall; imageURL: (bl
       ))}
       <CodeBlock
         label={t('debug.parameters')}
-        value={{ max_output: req.max_output, reasoning: req.reasoning, cache_key: req.cache_key, cache_ttl: req.cache_ttl }}
+        value={{
+          max_output: req.max_output,
+          reasoning: req.reasoning,
+          cache_key: req.cache_key,
+          cache_ttl: req.cache_ttl,
+        }}
       />
     </div>
   )
@@ -208,7 +219,9 @@ export function StateView({ call }: { call: DebugCall }) {
   if (!call.before || !call.after) return <EmptyDebug text={t('debug.noState')} />
   const before = call.before?.state ?? {}
   const after = call.after?.state ?? {}
-  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => pretty(before[key]) !== pretty(after[key]))
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+    (key) => pretty(before[key]) !== pretty(after[key]),
+  )
   return (
     <div className="space-y-4">
       <p className="flex items-center gap-2 text-[13px] text-ink-muted">
@@ -273,7 +286,7 @@ function ToolPreview({ name, args }: { name: string; args: unknown }) {
             const value = c as { label?: unknown; detail?: unknown }
             return (
               <li key={i}>
-                {String(value?.label ?? '')}
+                {typeof value?.label === 'string' ? value.label : ''}
                 {typeof value?.detail === 'string' && <p className="text-xs text-ink-faint">{value.detail}</p>}
               </li>
             )
@@ -284,7 +297,7 @@ function ToolPreview({ name, args }: { name: string; args: unknown }) {
   if (name === 'delegate')
     return (
       <p className="rounded-lg border border-rule p-3 text-sm">
-        {String(data.kind ?? '')} · {String(data.task ?? '')}
+        {typeof data.kind === 'string' ? data.kind : ''} · {typeof data.task === 'string' ? data.task : ''}
       </p>
     )
   return null

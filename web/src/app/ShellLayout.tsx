@@ -83,7 +83,11 @@ function Sidebar() {
                     current === w.id && 'bg-selected text-ink',
                   )}
                 >
-                  <span aria-hidden className="h-3.5 w-1 shrink-0 rounded-[1px]" style={{ backgroundColor: coverColor(w.id) }} />
+                  <span
+                    aria-hidden
+                    className="h-3.5 w-1 shrink-0 rounded-[1px]"
+                    style={{ backgroundColor: coverColor(w.id) }}
+                  />
                   <span className="truncate">{w.title}</span>
                 </NavLink>
               </li>
@@ -100,7 +104,17 @@ function Sidebar() {
   )
 }
 
-function SideLink({ to, end, icon: Icon, children }: { to: string; end?: boolean; icon: LucideIcon; children: ReactNode }) {
+function SideLink({
+  to,
+  end,
+  icon: Icon,
+  children,
+}: {
+  to: string
+  end?: boolean
+  icon: LucideIcon
+  children: ReactNode
+}) {
   return (
     <NavLink
       to={to}
@@ -167,7 +181,10 @@ function FakeModelBadge({ compact }: { compact?: boolean }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="inline-flex min-w-0 items-center gap-2 rounded-md text-xs text-ink-muted outline-offset-2">
+        <span
+          tabIndex={0}
+          className="inline-flex min-w-0 items-center gap-2 rounded-md text-xs text-ink-muted outline-offset-2"
+        >
           <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-gold" />
           <span className={cn('truncate', compact && 'hidden sm:inline')}>{t('app.fakeBadge')}</span>
         </span>

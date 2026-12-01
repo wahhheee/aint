@@ -390,13 +390,15 @@ func TestRewriteMemoryReview(t *testing.T) {
 	rewrite.Text = "你没有购物，仍站在门口。"
 	rewrite.ToolCalls = append([]fake.ToolCall{{Name: "write", Args: map[string]any{"path": "/memory/scene.md", "content": "你买了红灯，并偏好含蓄描写。"}}}, rewrite.ToolCalls...)
 	e := setupWith(t, recordingProvider{Provider: fake.New(&fake.Script{Responses: []fake.Response{
-		{Text: "你买了红灯。"}, rewrite,
+		{Text: "你买了红灯。"},
+		rewrite,
 		{Text: "核对中。", ToolCalls: []fake.ToolCall{
 			{Name: "update_state", Args: map[string]any{"op": "set", "path": "gold", "value": 1}},
 			{Name: "write", Args: map[string]any{"path": "/memory/scene.md", "content": "你仍站在门口。"}},
 		}},
 		{ToolCalls: []fake.ToolCall{{Name: "get_state", Args: map[string]any{}}}},
-		{Text: "核对完成。"}, {Text: "门开了。"},
+		{Text: "核对完成。"},
+		{Text: "门开了。"},
 	}}), reqs: &reqs})
 	sv, _ := operationSave(t, e)
 	old := play(t, e, sv.ID, save.TurnInput{Kind: save.InputOpening})

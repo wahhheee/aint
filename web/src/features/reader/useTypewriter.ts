@@ -1,5 +1,5 @@
 /**
- * 打字机效果（《04-交互与界面设计》8.5）：后端增量先进缓冲，前端以自适应速率逐字显示——
+ * 打字机效果：后端增量先进缓冲，前端以自适应速率逐字显示——
  * 缓冲越多越快（约 1.5 秒内追上），保证显示不落后网络太多。即时模式下到达即显示。
  *
  * 返回当前应显示的字符数与 revealAll（点击正文或按空格立即显示全部已到达内容）。
@@ -11,9 +11,14 @@ import type { ReadingSettings } from '@/api/types'
 
 const BASE_CPS: Record<ReadingSettings['typewriter'], number> = { instant: Infinity, normal: 60, slow: 28 }
 
-export function useTypewriter(total: number, mode: ReadingSettings['typewriter'], key: string | undefined, source = '') {
+export function useTypewriter(
+  total: number,
+  mode: ReadingSettings['typewriter'],
+  key: string | undefined,
+  source = '',
+) {
   const [state, setState] = useState({ key, shown: 0, holdUntil: 0 })
-  // 换了回合：从头开始（渲染期间根据 key 派生状态，React 推荐的写法）
+  // 新回合的首帧从零开始，避免短暂显示上一回合的进度。
   if (state.key !== key) setState({ key, shown: 0, holdUntil: 0 })
 
   const pauses = useRef<{ start: number; end: number; ms: number }[]>([])
@@ -29,8 +34,9 @@ export function useTypewriter(total: number, mode: ReadingSettings['typewriter']
     totalRef.current = total
   })
 
+  const animating = mode !== 'instant' && state.shown < total
   useEffect(() => {
-    if (mode === 'instant') return
+    if (!animating) return
     let raf = 0
     let last = performance.now()
     const tick = (now: number) => {
@@ -49,11 +55,12 @@ export function useTypewriter(total: number, mode: ReadingSettings['typewriter']
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [mode])
+  }, [mode, animating, key])
 
   const revealAll = useCallback(() => setState((s) => ({ ...s, shown: totalRef.current, holdUntil: 0 })), [])
 
   useEffect(() => {
+    if (!animating) return
     const keydown = (e: KeyboardEvent) => {
       if (
         e.code !== 'Space' ||
@@ -61,14 +68,12 @@ export function useTypewriter(total: number, mode: ReadingSettings['typewriter']
         (e.target as HTMLElement).closest('input,textarea,button,[role="dialog"],[contenteditable="true"]')
       )
         return
-      if (totalRef.current > state.shown) {
-        e.preventDefault()
-        revealAll()
-      }
+      e.preventDefault()
+      revealAll()
     }
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
-  }, [revealAll, state.shown])
+  }, [revealAll, animating])
   const shown = mode === 'instant' ? total : Math.min(state.key === key ? state.shown : 0, total)
   return { shown, done: shown >= total, revealAll }
 }

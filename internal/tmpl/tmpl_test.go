@@ -167,7 +167,7 @@ func TestIsolatedConcurrent(t *testing.T) {
 	}
 }
 
-// 实测开销（写入 docs/notes/api-verification.md 的 M0-4 结论）：典型面板模板的单次渲染耗时。
+// 典型面板模板的单次渲染耗时。
 func TestIsolatedLatency(t *testing.T) {
 	src := `## {{ state.name }}
 - 第 {{ turn.no }} 天

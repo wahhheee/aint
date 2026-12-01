@@ -12,7 +12,8 @@ func TestCacheLongResponse(t *testing.T) {
 	for _, n := range []int{18, 19, 25} {
 		req := &llm.Request{System: []llm.SystemBlock{{Text: "系统", CacheMark: true}}, Messages: []llm.Message{
 			{Role: llm.RoleUser, Parts: []llm.Part{{Kind: llm.PartText, Text: "常驻", CacheMark: true}, {Kind: llm.PartText, Text: "阶段", CacheMark: true}, llm.Text("上次输入")}},
-			{Role: llm.RoleAssistant}, {Role: llm.RoleUser, Parts: []llm.Part{llm.Text("最新输入")}},
+			{Role: llm.RoleAssistant},
+			{Role: llm.RoleUser, Parts: []llm.Part{llm.Text("最新输入")}},
 		}}
 		for range n {
 			req.Messages[1].Parts = append(req.Messages[1].Parts, llm.Text("正文"))

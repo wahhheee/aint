@@ -7,7 +7,14 @@ import { errorMessage } from '@/api/errors'
 import { useVersionActions, useWork } from '@/api/queries'
 import type { Save } from '@/api/types'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 
 export function UpgradeDialog({ save, onClose }: { save: Save; onClose: () => void }) {

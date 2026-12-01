@@ -16,7 +16,7 @@ import (
 	"github.com/wahhheee/aint/internal/store"
 )
 
-// 分支操作（《02-技术方案》6.2）。这里的操作只改节点树与 head，不调用模型；需要调用模型的重新生成、
+// 分支操作。这里的操作只改节点树与 head，不调用模型；需要调用模型的重新生成、
 // 修改玩家输入由 runtime 以指定的父节点提交新回合。调用方（runtime.Manager）保证同一存档同一时刻只有一个写者。
 
 // head 的移动方式（POST /saves/{id}/head）。

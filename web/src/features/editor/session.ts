@@ -34,6 +34,14 @@ interface Snapshot {
   saving: boolean
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isOffset(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
 export function isDirty(file: OpenFile) {
   return file.text !== file.savedText
 }
@@ -79,7 +87,13 @@ export class DraftSession {
 
   position(path: string): Position | undefined {
     try {
-      return JSON.parse(localStorage.getItem(this.memoryKey + '.' + path) ?? 'null') ?? undefined
+      const value: unknown = JSON.parse(localStorage.getItem(this.memoryKey + '.' + path) ?? 'null')
+      if (!isRecord(value)) return undefined
+      const { anchor, head, top, left } = value
+      if (!isOffset(anchor) || !isOffset(head)) return undefined
+      if (typeof top !== 'number' || !Number.isFinite(top) || typeof left !== 'number' || !Number.isFinite(left))
+        return undefined
+      return { anchor, head, top, left }
     } catch {
       return undefined
     }
@@ -132,17 +146,21 @@ export class DraftSession {
       let restored = false
       try {
         selected = localStorage.getItem(this.memoryKey) ?? ''
-        const tabs = JSON.parse(sessionStorage.getItem(this.memoryKey) ?? 'null')
-        if (Array.isArray(tabs?.paths)) {
+        const tabs: unknown = JSON.parse(sessionStorage.getItem(this.memoryKey) ?? 'null')
+        if (isRecord(tabs) && Array.isArray(tabs.paths)) {
           restored = tabs.paths.length === 0
-          paths = tabs.paths.filter((p: string) => files.has(p))
-          selected = tabs.selected ?? ''
+          paths = tabs.paths.filter((p: unknown): p is string => typeof p === 'string' && files.has(p))
+          selected = typeof tabs.selected === 'string' ? tabs.selected : ''
         }
       } catch {
         /* 重新打开当前可用文件。 */
       }
       if (!restored && !paths.length) {
-        const p = files.has(selected) ? selected : files.has('prompts/narrator.md') ? 'prompts/narrator.md' : [...files][0]
+        const p = files.has(selected)
+          ? selected
+          : files.has('prompts/narrator.md')
+            ? 'prompts/narrator.md'
+            : [...files][0]
         if (p) paths = [p]
       }
       const tabs = await Promise.all(paths.map(async (p) => this.makeFile(p, await this.api.read(p))))

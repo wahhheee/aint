@@ -9,7 +9,7 @@ import (
 	"github.com/wahhheee/aint/internal/save"
 )
 
-// Envelope 是一个回合的玩家消息（《02-技术方案》8.3）：
+// Envelope 是一个回合的玩家消息：
 //
 //	[offer_choices 的工具结果]   ← 上一回合以 offer_choices 结束时
 //	<notes>…</notes>             ← 两回合之间的系统注记（无内容时省略）

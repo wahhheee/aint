@@ -38,7 +38,9 @@ test('切换所有设置分区，长名称、路径与自定义预算均在内�
   )
   await page.route('**/api/v1/providers', (r) => r.fulfill({ json: [provider] }))
   await page.route('**/api/v1/models', (r) =>
-    r.fulfill({ json: [{ ...model, display_name: 'interactive-narrative-preview-'.repeat(4), provider_id: provider.id }] }),
+    r.fulfill({
+      json: [{ ...model, display_name: 'interactive-narrative-preview-'.repeat(4), provider_id: provider.id }],
+    }),
   )
   await page.goto('/settings')
   for (const [route, title] of Object.entries(sections)) {
@@ -46,21 +48,27 @@ test('切换所有设置分区，长名称、路径与自定义预算均在内�
       await page.getByRole('button', { name: /切换设置分区/ }).click()
       await page.getByRole('menuitem', { name: title, exact: true }).click()
     } else {
-      await page.getByRole('navigation', { name: '设置', exact: true }).getByRole('link', { name: title, exact: true }).click()
+      await page
+        .getByRole('navigation', { name: '设置', exact: true })
+        .getByRole('link', { name: title, exact: true })
+        .click()
     }
     await expect(page).toHaveURL(`/settings/${route}`)
     const section = page.getByRole('heading', { name: title, exact: true, level: 2 }).locator('../..')
     await expect(section.getByRole('heading', { level: 3 }).first()).toBeVisible()
     if (route === 'context') await expect(section.getByRole('radio', { name: '180k' })).toBeChecked()
-    if (route === 'providers') await expect(section.getByText('interactive-narrative-preview-'.repeat(4), { exact: true })).toBeVisible()
+    if (route === 'providers')
+      await expect(section.getByText('interactive-narrative-preview-'.repeat(4), { exact: true })).toBeVisible()
     expect(
       await section.evaluate((el) => {
         const { left, right } = el.getBoundingClientRect()
         return (
-          [...el.querySelectorAll('button, input, select, [role="slider"], [data-slot="toggle-group"], h3')].every((control) => {
-            const rect = control.getBoundingClientRect()
-            return rect.left >= left - 1 && rect.right <= right + 1
-          }) && el.scrollWidth <= el.clientWidth + 1
+          [...el.querySelectorAll('button, input, select, [role="slider"], [data-slot="toggle-group"], h3')].every(
+            (control) => {
+              const rect = control.getBoundingClientRect()
+              return rect.left >= left - 1 && rect.right <= right + 1
+            },
+          ) && el.scrollWidth <= el.clientWidth + 1
         )
       }),
       title,
@@ -88,7 +96,9 @@ test('调整总音量时同步显示百分比，刷新后保留音量', async ({
     await page.goto('/settings/audio')
     const slider = page.getByRole('slider', { name: '总音量' })
     await expect(slider).toHaveAttribute('aria-valuetext', '50%')
-    const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/settings') && r.request().method() === 'PATCH' && r.ok())
+    const saved = page.waitForResponse(
+      (r) => r.url().endsWith('/api/v1/settings') && r.request().method() === 'PATCH' && r.ok(),
+    )
     await slider.press('ArrowRight')
     await saved
     await expect(page.getByText('55%', { exact: true })).toBeVisible()

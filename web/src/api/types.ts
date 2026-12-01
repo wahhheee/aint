@@ -814,7 +814,8 @@ export interface Usage {
 }
 
 /** usage_log.call_kind：模型调用的用途 */
-export type CallKind = 'narrate' | 'continue' | 'compact' | 'helper' | 'title' | 'probe' | 'rewrite' | 'rewrite_memory' | 'choices'
+export type CallKind =
+  'narrate' | 'continue' | 'compact' | 'helper' | 'title' | 'probe' | 'rewrite' | 'rewrite_memory' | 'choices'
 
 /** usage.Stats：一组调用的累计用量 */
 export interface UsageStats {

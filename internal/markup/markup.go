@@ -1,4 +1,4 @@
-// Package markup 是叙事标记的服务端实现（《02-技术方案》第 16 节）。
+// Package markup 是叙事标记的服务端实现。
 //
 // 前端有同一语法的增量解析器（web/src/markup/parse.ts），两端运行同一份测试向量
 // testdata/markup/*.json（格式见 testdata/README.md），保证产出相同的 AST 与纯文本。

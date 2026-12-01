@@ -1,5 +1,5 @@
 /**
- * 面板内置组件（《03-作品格式规范》11.2）：ui-bar、ui-stat、ui-badge、ui-image、ui-button、ui-collapse、ui-tooltip。
+ * 面板内置组件：ui-bar、ui-stat、ui-badge、ui-image、ui-button、ui-collapse、ui-tooltip。
  * 属性都来自作品模板（不可信），只当作文本或数字使用。
  */
 import { ChevronRight } from 'lucide-react'
@@ -41,7 +41,10 @@ const UiBar: UIComponent = ({ attrs }) => {
     >
       <span className="w-14 shrink-0 truncate text-ink-muted">{attrs.label}</span>
       <span className="h-1 flex-1 overflow-hidden rounded-full bg-rule-strong">
-        <span className="block h-full rounded-full bg-ink-muted transition-[width] duration-300 ease-out" style={{ width: `${pct}%` }} />
+        <span
+          className="block h-full rounded-full bg-ink-muted transition-[width] duration-300 ease-out"
+          style={{ width: `${pct}%` }}
+        />
       </span>
     </div>
   )
@@ -78,7 +81,11 @@ const UiCollapse: UIComponent = ({ attrs, children }) => {
   const [open, setOpen] = useState(attrs.open !== undefined && attrs.open !== 'false')
   return (
     <div className="py-1">
-      <button type="button" onClick={() => setOpen(!open)} className="flex items-center gap-1 text-[13px] text-ink-muted hover:text-ink">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-1 text-[13px] text-ink-muted hover:text-ink"
+      >
         <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
         {attrs.title}
       </button>
@@ -107,7 +114,10 @@ const UiImage: UIComponent = ({ attrs }) => {
       src={url}
       alt={attrs.alt ?? ''}
       loading="lazy"
-      className={cn('my-1.5 block h-auto w-full rounded-md border border-rule', IMAGE_SIZES[attrs.size ?? 'lg'] ?? IMAGE_SIZES.lg)}
+      className={cn(
+        'my-1.5 block h-auto w-full rounded-md border border-rule',
+        IMAGE_SIZES[attrs.size ?? 'lg'] ?? IMAGE_SIZES.lg,
+      )}
     />
   )
 }

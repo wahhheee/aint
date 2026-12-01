@@ -43,7 +43,7 @@ type Service struct {
 	builtinIDs sync.Map   // 程序内嵌的作品 ID，包括已从书架删除的示例。
 	draftMu    sync.Mutex // 串行化编辑器对创作目录的读改写。
 	mu         sync.Mutex
-	cache      map[string]*Model // 版本 ID → 编译结果（TODO(M1)：缓存需要 LRU 淘汰与容量上限）
+	cache      map[string]*Model // 版本 ID → 编译结果（TODO：缓存需要 LRU 淘汰与容量上限）
 }
 
 // SetAnalyzer 设置编译后补充报告的分析器（app.wire 中设置为 contextx.Analyze）。在开始导入之前调用。

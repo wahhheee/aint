@@ -1,5 +1,5 @@
 /**
- * 导入流程的状态（《04-交互与界面设计》5：解析阶段只读取与校验，不写入；确认后才导入）：
+ * 导入流程的状态（解析阶段只读取与校验，不写入；确认后才导入）：
  *
  *   select ──选择 / 拖入──► reading（读取拖入的文件夹）──► uploading（上传，随后服务端解析校验）
  *      ▲                                                      │
@@ -18,7 +18,16 @@ import { useImportWork } from '@/api/queries'
 import type { ImportPreview, ImportResult } from '@/api/types'
 import { formatBytes } from '@/lib/format'
 
-import { buildImportForm, checkInput, IMPORT_LIMITS, inputName, inputSize, problem, type InputProblem, type Picked } from './importSource'
+import {
+  buildImportForm,
+  checkInput,
+  IMPORT_LIMITS,
+  inputName,
+  inputSize,
+  problem,
+  type InputProblem,
+  type Picked,
+} from './importSource'
 
 export type ImportStage =
   | { step: 'select' }
@@ -103,7 +112,11 @@ export function useWorkImport(): WorkImport {
       setStage({ step: 'preview', preview: p })
     } catch (err) {
       if (run.current !== id || (err instanceof DOMException && err.name === 'AbortError')) return
-      setStage({ step: 'failed', message: errorMessage(err), requestId: err instanceof ApiError ? err.requestId : undefined })
+      setStage({
+        step: 'failed',
+        message: errorMessage(err),
+        requestId: err instanceof ApiError ? err.requestId : undefined,
+      })
     } finally {
       if (abort.current === ctl) abort.current = null
     }
@@ -167,7 +180,11 @@ export function useWorkImport(): WorkImport {
         },
         onError: (err) => {
           if (run.current !== id || ctl.signal.aborted) return
-          setStage({ step: 'failed', message: errorMessage(err), requestId: err instanceof ApiError ? err.requestId : undefined })
+          setStage({
+            step: 'failed',
+            message: errorMessage(err),
+            requestId: err instanceof ApiError ? err.requestId : undefined,
+          })
         },
         onSettled: () => {
           if (abort.current === ctl) abort.current = null

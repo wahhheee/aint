@@ -36,7 +36,12 @@ export function OpeningSwitcher({ presentation }: { presentation: Presentation }
   })
   if (!opening.can_switch) return null
   const disabled =
-    busy || compacting || presentation.compacting || !!presentation.running_turn_id || connection !== 'open' || change.isPending
+    busy ||
+    compacting ||
+    presentation.compacting ||
+    !!presentation.running_turn_id ||
+    connection !== 'open' ||
+    change.isPending
   const selected = opening.options.find((op) => op.id === save.opening_id)
   const choose = async (id: string) => {
     if (disabled || id === save.opening_id) return
@@ -46,7 +51,9 @@ export function OpeningSwitcher({ presentation }: { presentation: Presentation }
   return (
     <div className="mb-8 rounded-lg border border-rule bg-paper/70 px-4 py-3 text-sm">
       <div className="flex items-center justify-between gap-3">
-        <span className="font-serif text-ink-muted">{t('openings.current', { title: selected?.title ?? t('openings.select') })}</span>
+        <span className="font-serif text-ink-muted">
+          {t('openings.current', { title: selected?.title ?? t('openings.select') })}
+        </span>
         <Button variant="ghost" size="sm" disabled={disabled} onClick={() => setOpen(true)}>
           {t('openings.switch')}
         </Button>
@@ -58,7 +65,12 @@ export function OpeningSwitcher({ presentation }: { presentation: Presentation }
             <DialogTitle>{t('openings.switch')}</DialogTitle>
             <DialogDescription>{t('openings.switchHint')}</DialogDescription>
           </DialogHeader>
-          <OpeningSelect options={opening.options} value={save.opening_id} onChange={(id) => void choose(id)} disabled={disabled} />
+          <OpeningSelect
+            options={opening.options}
+            value={save.opening_id}
+            onChange={(id) => void choose(id)}
+            disabled={disabled}
+          />
         </DialogContent>
       </Dialog>
     </div>

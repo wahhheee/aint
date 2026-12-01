@@ -3,7 +3,7 @@
 // 分工约定：
 //   - 本包只负责"怎么存"，不认识作品、存档等业务概念；
 //   - 表结构（DDL）集中在 migrations/*.sql，是全库结构的唯一事实来源；
-//   - 各业务包在自己的 repo.go 中编写 SQL（如 work/repo.go、save/repo.go），
+//   - 各领域包维护自己的读写查询（如 work/repo.go、save/timeline.go），
 //     通过 Querier 接口同时支持"直接查询"与"在事务中执行"。
 //
 // 并发模型（依赖"同一数据目录单实例运行"的保证，见 app/instance.go）：

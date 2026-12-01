@@ -43,8 +43,10 @@ func TestCompaction(t *testing.T) {
 	var reqs []*llm.Request
 	e := setupWith(t, recordingProvider{Provider: fake.New(compactScript()), reqs: &reqs})
 	ctx := context.Background()
-	sv, err := e.saves.Create(ctx, save.CreateParams{WorkID: "aint.first-story",
-		Settings: save.Settings{Pace: "short", ContextBudget: 4000, KeepRecent: 300}})
+	sv, err := e.saves.Create(ctx, save.CreateParams{
+		WorkID:   "aint.first-story",
+		Settings: save.Settings{Pace: "short", ContextBudget: 4000, KeepRecent: 300},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,8 +187,10 @@ func TestCompactionSeparateAndPrefix(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = e.close() })
 	ctx := context.Background()
-	sv, err := e.saves.Create(ctx, save.CreateParams{WorkID: "aint.first-story",
-		Settings: save.Settings{Pace: "short", ContextBudget: 4000, KeepRecent: 300}})
+	sv, err := e.saves.Create(ctx, save.CreateParams{
+		WorkID:   "aint.first-story",
+		Settings: save.Settings{Pace: "short", ContextBudget: 4000, KeepRecent: 300},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,8 +326,10 @@ func TestOverflowCompaction(t *testing.T) {
 func TestCompactionNotEveryTurn(t *testing.T) {
 	e := setup(t, compactScript())
 	ctx := context.Background()
-	sv, err := e.saves.Create(ctx, save.CreateParams{WorkID: "aint.first-story",
-		Settings: save.Settings{Pace: "short", ContextBudget: 1000, KeepRecent: 100}})
+	sv, err := e.saves.Create(ctx, save.CreateParams{
+		WorkID:   "aint.first-story",
+		Settings: save.Settings{Pace: "short", ContextBudget: 1000, KeepRecent: 100},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

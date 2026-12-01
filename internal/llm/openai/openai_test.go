@@ -14,7 +14,7 @@ import (
 	"github.com/wahhheee/aint/internal/pkg/jsonx"
 )
 
-// 夹具来自真实调用（M0 探针）："先说一句话，再同时查询两地天气"，
+// 夹具来自真实调用："先说一句话，再同时查询两地天气"，
 // 分别经中转站调用 gpt-6.1-sol 与 DeepSeek 的 Responses 兼容接口。
 
 func serve(t *testing.T, fixture string, check func(r *http.Request, body []byte)) *Provider {
@@ -130,8 +130,10 @@ func TestBody(t *testing.T) {
 		Tools:  []llm.ToolSpec{{Name: "read", Description: "读取", Schema: jsonx.Value(`{"type":"object"}`)}},
 		Messages: []llm.Message{
 			{Role: llm.RoleUser, Parts: []llm.Part{{Kind: llm.PartText, Text: "L3", CacheMark: true}, llm.Text("开场")}},
-			{Role: llm.RoleAssistant, Parts: []llm.Part{llm.Text("旧正文"), {Kind: llm.PartToolCall, ToolCall: &llm.ToolCall{ID: "call_1", Name: "read", Args: jsonx.Value(`{"path":"/a"}`)}}},
-				Native: map[string]jsonx.Value{key: native}},
+			{
+				Role: llm.RoleAssistant, Parts: []llm.Part{llm.Text("旧正文"), {Kind: llm.PartToolCall, ToolCall: &llm.ToolCall{ID: "call_1", Name: "read", Args: jsonx.Value(`{"path":"/a"}`)}}},
+				Native: map[string]jsonx.Value{key: native},
+			},
 			{Role: llm.RoleUser, Parts: []llm.Part{{Kind: llm.PartToolResult, ToolResult: &llm.ToolResult{CallID: "call_1", Parts: []llm.Part{llm.Text("内容")}}}, llm.Text("<input>继续</input>")}},
 		},
 		MaxOutput: 1000, Reasoning: llm.ReasoningLow, CacheKey: "aint:s1", CacheTTL: llm.CacheLong,

@@ -1,5 +1,5 @@
 /**
- * 输入栏的图片附件（《02-技术方案》15.1）：选择或粘贴图片后立即上传（POST /uploads），提交回合时以哈希引用。
+ * 输入栏的图片附件：选择或粘贴图片后立即上传（POST /uploads），提交回合时以哈希引用。
  * 服务端会重新编码图片（去除 EXIF 等元数据）；这里只做能在本地做的检查（类型、大小、张数）。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'

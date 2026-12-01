@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * 提示条（《04-交互与界面设计》8.9）：正文列宽、浅底、左侧状态色竖线，不使用模态弹窗。
+ * 提示条：正文列宽、浅底、左侧状态色竖线，不使用模态弹窗。
  * 用于：已停止、本回合已达上限、错误、回到更早回合后的分支提示等。
  */
 export function Notice({
@@ -46,7 +46,11 @@ export function Waiting({ label }: { label: string }) {
     <p className="my-4 flex items-center gap-2 font-sans text-xs text-ink-faint" role="status" aria-live="polite">
       <span className="flex gap-1" aria-hidden>
         {[0, 1, 2].map((i) => (
-          <span key={i} className="size-1 animate-pulse rounded-full bg-gold" style={{ animationDelay: `${i * 180}ms` }} />
+          <span
+            key={i}
+            className="size-1 animate-pulse rounded-full bg-gold"
+            style={{ animationDelay: `${i * 180}ms` }}
+          />
         ))}
       </span>
       {label}

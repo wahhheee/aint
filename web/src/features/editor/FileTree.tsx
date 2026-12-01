@@ -127,14 +127,20 @@ export function FileTree({ entries, current, folders, onOpen, onAction, onCreate
                             {t(kind === 'create' ? 'editor.file' : 'editor.folder')}
                           </DropdownMenuItem>
                         ))}
-                        <DropdownMenuItem onSelect={() => onAction('upload', entry.path)}>{t('editor.upload')}</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => onAction('upload', entry.path)}>
+                          {t('editor.upload')}
+                        </DropdownMenuItem>
                       </>
                     )}
-                    <DropdownMenuItem onSelect={() => onAction('rename', entry.path)}>{t('editor.rename')}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => onAction('rename', entry.path)}>
+                      {t('editor.rename')}
+                    </DropdownMenuItem>
                     <DropdownMenuItem disabled={disabled} onSelect={() => onAction('move', entry.path)}>
                       {t('editor.move')}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => onAction('delete', entry.path)}>{t('editor.remove')}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => onAction('delete', entry.path)}>
+                      {t('editor.remove')}
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -169,7 +175,10 @@ export function FileTree({ entries, current, folders, onOpen, onAction, onCreate
           </Button>
         ))}
       </header>
-      <div className={'min-h-0 flex-1 overflow-auto' + (drag.target === '' ? ' tree-drop-target' : '')} {...drag.container}>
+      <div
+        className={'min-h-0 flex-1 overflow-auto' + (drag.target === '' ? ' tree-drop-target' : '')}
+        {...drag.container}
+      >
         {children('', 0)}
       </div>
     </>

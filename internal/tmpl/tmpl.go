@@ -26,7 +26,7 @@ import (
 	"github.com/yuin/goldmark/renderer/html"
 )
 
-// 渲染限制（《02-技术方案》11.2）。
+// 渲染限制。
 const (
 	MaxSource = 64 << 10  // 模板源码
 	MaxVars   = 256 << 10 // 序列化后的变量（状态较大的作品留出余量）
@@ -117,7 +117,7 @@ func (e *Engine) Close() {
 }
 
 // panelMarkdown 允许原始 HTML 透传：面板模板里混用 Markdown 与 <ui-*> 组件，
-// 安全边界在前端的 DOMPurify 白名单（《02-技术方案》17）。
+// 安全边界在前端的 DOMPurify 白名单。
 var panelMarkdown = goldmark.New(goldmark.WithRendererOptions(html.WithUnsafe()))
 
 // Markdown 把面板 Markdown 渲染为 HTML（不做净化，见上）。

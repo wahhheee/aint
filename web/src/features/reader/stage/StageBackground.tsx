@@ -1,5 +1,5 @@
 /**
- * 轻舞台的背景层（《04-交互与界面设计》8.6）：铺满阅读页、位于一切内容之后。
+ * 轻舞台的背景层：铺满阅读页、位于一切内容之后。
  *
  *   图片：高斯模糊、略降饱和，透明度取阅读设置的舞台强度；场景切换时交叉淡化（600ms）
  *   暗角：版心一带以底色（夜读时是纯黑）覆盖得最实，四周逐渐透出画面——保证正文对比度
@@ -34,7 +34,11 @@ export function StageBackground({
           <motion.div
             key={asset.url}
             className="absolute inset-0"
-            initial={reduce || transition === 'cut' ? false : { opacity: 0, filter: transition === 'blur' ? 'blur(20px)' : 'blur(0px)' }}
+            initial={
+              reduce || transition === 'cut'
+                ? false
+                : { opacity: 0, filter: transition === 'blur' ? 'blur(20px)' : 'blur(0px)' }
+            }
             animate={{ opacity: 1, filter: 'blur(0px)' }}
             exit={{ opacity: 0 }}
             transition={{ duration: reduce || transition === 'cut' ? 0 : 0.6, ease: 'easeInOut' }}

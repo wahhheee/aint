@@ -19,7 +19,17 @@ interface Props {
 }
 
 /** 桌面目录参与阅读布局；窄屏目录使用带焦点管理的侧滑抽屉。 */
-export function TurnIndex({ nodes, open, desktop, onOpenChange, triggerRef, onJump, hasMore, loadingEarlier, loadEarlier }: Props) {
+export function TurnIndex({
+  nodes,
+  open,
+  desktop,
+  onOpenChange,
+  triggerRef,
+  onJump,
+  hasMore,
+  loadingEarlier,
+  loadEarlier,
+}: Props) {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const entries = nodes
@@ -65,7 +75,9 @@ export function TurnIndex({ nodes, open, desktop, onOpenChange, triggerRef, onJu
           </li>
         ))}
       </ol>
-      {entries.length === 0 && <p className="px-2 py-6 text-center text-xs text-ink-faint">{t('reader.noMatchingTurns')}</p>}
+      {entries.length === 0 && (
+        <p className="px-2 py-6 text-center text-xs text-ink-faint">{t('reader.noMatchingTurns')}</p>
+      )}
     </nav>
   )
 

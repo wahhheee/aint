@@ -1,6 +1,6 @@
 package server
 
-// routes 注册全部路由（《02-技术方案》18.2，前缀 /api/v1）。
+// routes 注册全部路由（前缀 /api/v1）。
 func (s *Server) routes() {
 	m := s.mux
 	m.HandleFunc("POST /api/v1/drafts", s.h(s.createDraft))
@@ -18,7 +18,7 @@ func (s *Server) routes() {
 	// 系统
 	m.HandleFunc("GET /api/v1/system/info", s.h(s.systemInfo))
 	m.HandleFunc("GET /api/v1/system/health", s.h(s.health))
-	m.HandleFunc("GET /api/v1/events", s.h(s.globalEvents)) // 全局事件：作品重载、存档标题（技术方案未单列，补充）
+	m.HandleFunc("GET /api/v1/events", s.h(s.globalEvents)) // 全局事件：作品重载、存档标题
 
 	// 设置
 	m.HandleFunc("GET /api/v1/settings", s.h(s.getSettings))
@@ -31,7 +31,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/works/{id}/saves", s.h(s.listWorkSaves))
 	m.HandleFunc("POST /api/v1/works/import", s.h(s.importWork)) // zip / 文件夹 / GitHub / URL / 本机目录
 	m.HandleFunc("POST /api/v1/works/import/{task}/confirm", s.h(s.confirmImport))
-	m.HandleFunc("DELETE /api/v1/works/import/{task}", s.h(s.cancelImport)) // 放弃导入（技术方案未单列，补充）
+	m.HandleFunc("DELETE /api/v1/works/import/{task}", s.h(s.cancelImport)) // 放弃导入
 	m.HandleFunc("GET /api/v1/works/{id}/versions", s.h(s.listVersions))
 	m.HandleFunc("POST /api/v1/works/{id}/check-update", s.h(s.checkWorkUpdate))
 	m.HandleFunc("GET /api/v1/works/{id}/versions/{vid}/export", s.h(s.exportVersion))

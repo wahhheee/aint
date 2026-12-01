@@ -33,7 +33,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	}
 }
 
-// errorBody 是错误响应：{error: {code, message, details, request_id}}（《02-技术方案》18.2）。
+// errorBody 是错误响应：{error: {code, message, details, request_id}}。
 // request_id 方便玩家反馈问题时在日志中定位。
 type errorBody struct {
 	Error errorInfo `json:"error"`

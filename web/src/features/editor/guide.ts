@@ -73,7 +73,9 @@ function schemaAt(root: Schema, parts: string[]) {
     let next: Schema | undefined = node.items ?? node
     if (next.$ref) next = root.$defs?.[next.$ref.split('/').pop()!]
     next = next?.anyOf?.find((s) => s.properties) ?? next
-    node = next?.properties?.[key] ?? (typeof next?.additionalProperties === 'object' ? next.additionalProperties : undefined)
+    node =
+      next?.properties?.[key] ??
+      (typeof next?.additionalProperties === 'object' ? next.additionalProperties : undefined)
   }
 
   return node?.items ?? node
@@ -86,7 +88,13 @@ function yamlPath(text: string, pos: number) {
   while (node) {
     if (isSeq(node)) {
       node = node.items.find(
-        (n) => n && typeof n === 'object' && 'range' in n && Array.isArray(n.range) && n.range[0] <= pos && n.range[2] >= pos,
+        (n) =>
+          n &&
+          typeof n === 'object' &&
+          'range' in n &&
+          Array.isArray(n.range) &&
+          n.range[0] <= pos &&
+          n.range[2] >= pos,
       ) as typeof node
       continue
     }
@@ -102,7 +110,7 @@ function yamlPath(text: string, pos: number) {
     )
     if (!pair) break
     parts.push(String(pair.key))
-    node = pair.value as typeof node
+    node = pair.value
   }
 
   return parts
@@ -115,7 +123,10 @@ export function completions(path: string, entries: Entry[], info: Inspection | u
     const prefix = line.text.slice(0, ctx.pos - line.from)
     const link = ctx.matchBefore(/\[\[[^\]]*$/)
     if (link && path.startsWith('lore/'))
-      return { from: link.from + 2, options: (info?.docs ?? []).map((d) => ({ label: d.id, detail: d.title, apply: d.id + ']]' })) }
+      return {
+        from: link.from + 2,
+        options: (info?.docs ?? []).map((d) => ({ label: d.id, detail: d.title, apply: d.id + ']]' })),
+      }
     const [type] = guideFor(path, info)
     const schema = schemas['../../../../schemas/' + type + '.schema.json']
     if (!schema) return null
@@ -146,7 +157,9 @@ export function completions(path: string, entries: Entry[], info: Inspection | u
       options: opts.map((label) => ({
         label,
         type: key ? 'value' : 'property',
-        detail: key ? field?.markdownEnumDescriptions?.[field.enum?.indexOf(label) ?? -1] : node?.properties?.[label]?.description,
+        detail: key
+          ? field?.markdownEnumDescriptions?.[field.enum?.indexOf(label) ?? -1]
+          : node?.properties?.[label]?.description,
         apply: key ? label : label + ': ',
       })),
     }

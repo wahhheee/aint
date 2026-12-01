@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 152" role="img" aria-labelledby="title desc">
+  <title id="title">一个故事回合</title>
+  <desc id="desc">玩家提交行动。生成期间正文逐段显示，状态和记忆暂存在草稿中。回合提交后，正文、状态和记忆一起成为可回看的存档节点。</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #24292f }
+    .label { font-size: 21px; font-weight: 650 }
+    .detail { font-size: 15px; fill: #505962 }
+    .symbol { fill: none; stroke: #987137; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+    .rule { stroke: #888; stroke-opacity: .45 }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #e6edf3 } .detail { fill: #b5bec8 } .symbol { stroke: #d8b678 }
+    }
+  </style>
+  <path class="rule" d="M247 20v110m263-110v110"/>
+  <g transform="translate(12 8)">
+    <g class="symbol"><path d="M4 8h40v25H20l-9 8v-8H4zM12 17h23m-23 8h14"/></g>
+    <text class="label" y="72">玩家提交行动</text>
+    <text class="detail" y="101">读取当前分支的故事与设定</text>
+    <text class="detail" y="125">组装这一次的模型请求</text>
+  </g>
+  <g transform="translate(272 8)">
+    <g class="symbol"><path d="M4 10h35M4 21h28M4 32h16m8 0h6"/><circle cx="42" cy="32" r="1"/></g>
+    <text class="label" y="72">正文逐段显示</text>
+    <text class="detail" y="101">模型查阅资料、调用工具</text>
+    <text class="detail" y="125">状态与记忆先写入草稿</text>
+  </g>
+  <g transform="translate(535 8)">
+    <g class="symbol"><path d="M4 7h35v32H4zM12 7v12h9V7m-6 23 5 4 10-10"/></g>
+    <text class="label" y="72">回合写入存档</text>
+    <text class="detail" y="101">正文、状态和记忆一起提交</text>
+    <text class="detail" y="125">可以继续行动或回看这个节点</text>
+  </g>
+</svg>

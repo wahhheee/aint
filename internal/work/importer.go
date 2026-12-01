@@ -60,7 +60,7 @@ type ImportExisting struct {
 	SameVersion   string `json:"same_version,omitzero"`
 }
 
-// Importer 是两段式导入（《04-交互与界面设计》5：解析阶段只读取与校验，不写入；确认后才导入）。
+// Importer 是两段式导入（解析阶段只读取与校验，不写入；确认后才导入）。
 //
 //	Preview*：来源 → FileSet → 编译校验 → 暂存文件（无 error 时）→ 预览与任务 ID
 //	Confirm：读回暂存文件 → 核对文件树哈希 → Service.ImportFileSet（同作品同哈希复用旧版本）

@@ -1,0 +1,43 @@
+<!-- 由 work-tree.svg 与 render-dark.mjs 生成。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="598" height="714" viewBox="0 0 598 714" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">作品文件夹</title><desc id="desc">作品根目录与 prompts、ui 两个子目录展开后的常用文件。memory.md 是作者写给模型的记忆约定，作品的 memory 目录可选。</desc>
+  <style>
+    svg { --ink:#e6edf1; --sub:#bac7cd; --branch:#7e909e; --rule:#43515d; --gold:#e5b97a; --green:#83d1c1; --violet:#bcade1; color:var(--ink) }
+    text { fill:var(--ink); font-family:system-ui,"Microsoft YaHei",sans-serif }
+    .root { font-size:24px; font-weight:650 }
+    .path { font:600 20px ui-monospace,Consolas,monospace }
+    .leaf { font:18px ui-monospace,Consolas,monospace }
+    .note { font-size:17px; fill:var(--sub) }
+    .tree { fill:none; stroke:var(--branch); stroke-width:1.45; stroke-linecap:round; stroke-linejoin:round }
+    .icon { fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round }
+    .gold { color:var(--gold) } .green { color:var(--green) } .violet { color:var(--violet) }
+  </style>
+  <defs><g id="folder"><path d="M2 7V4.8Q2 3 4 3h5l2.5 3H20q2 0 2 2v10q0 2-2 2H4q-2 0-2-2Z" fill="currentColor" fill-opacity=".09"/><path d="M2.5 9h19"/></g>
+    <g id="file"><path d="M5 2h9l5 5v14H5zM14 2v6h5M8.5 12H15m-6.5 4H14"/></g>
+    <g id="notebook"><path d="M5 2h14q2 0 2 2v15q0 2-2 2H5zM9 2v19m3-13h6m-6 4h5M3 6h3m-3 5h3m-3 5h3"/></g></defs>
+  <use href="#folder" transform="translate(14 12) scale(1.24)" class="icon gold"/><text x="56" y="36" class="root">作品文件夹</text>
+  <path class="tree" d="M28 43V682q0 7 7 7h9 M28 63q0 6 7 6h9 M28 94q0 6 7 6h9 M28 125q0 6 7 6h9 M28 156q0 6 7 6h9 M28 311q0 6 7 6h9 M28 342q0 6 7 6h9 M28 373q0 6 7 6h9 M28 404q0 6 7 6h9 M28 590q0 6 7 6h9 M28 621q0 6 7 6h9 M28 652q0 6 7 6h9"/>
+  <path class="tree" d="M56 174V279q0 7 7 7h9 M56 187q0 6 7 6h9 M56 218q0 6 7 6h9 M56 249q0 6 7 6h9"/>
+  <path class="tree" d="M56 422V558q0 7 7 7h9 M56 435q0 6 7 6h9 M56 466q0 6 7 6h9 M56 497q0 6 7 6h9 M56 528q0 6 7 6h9"/>
+  <g><use href="#file" transform="translate(50 58) scale(.88)" class="icon gold"/><text x="80" y="75" class="leaf">work.yaml</text><text x="284" y="75" class="note">必需 · 作品清单</text></g>
+  <g><use href="#file" transform="translate(50 89) scale(.88)" class="icon gold"/><text x="80" y="106" class="leaf">README.md</text><text x="284" y="106" class="note">推荐 · 给玩家看的介绍与玩法</text></g>
+  <g><use href="#file" transform="translate(50 120) scale(.88)" class="icon gold"/><text x="80" y="137" class="leaf">LICENSE</text><text x="284" y="137" class="note">作品许可证</text></g>
+  <g><use href="#folder" transform="translate(50 151) scale(.88)" class="icon gold"/><text x="80" y="168" class="path">prompts/</text><text x="284" y="168" class="note">写作与记忆指令</text></g>
+  <g><use href="#file" transform="translate(78 182) scale(.88)" class="icon gold"/><text x="108" y="199" class="leaf">narrator.md</text><text x="284" y="199" class="note">写作要求，路径可在清单里设置</text></g>
+  <g><use href="#file" transform="translate(78 213) scale(.88)" class="icon gold"/><text x="108" y="230" class="leaf">openings/*.md</text><text x="284" y="230" class="note">清单中指定的开场文件</text></g>
+  <g><use href="#notebook" transform="translate(78 244) scale(.88)" class="icon green"/><text x="108" y="261" class="path">memory.md</text><text x="284" y="261" class="note">记什么、笔记怎样组织</text></g>
+  <g><use href="#file" transform="translate(78 275) scale(.88)" class="icon green"/><text x="108" y="292" class="leaf">compaction.md</text><text x="284" y="292" class="note">整理上下文时要保留的内容</text></g>
+  <g><use href="#file" transform="translate(50 306) scale(.88)" class="icon gold"/><text x="80" y="323" class="leaf">lore/**/*.md</text><text x="284" y="323" class="note">设定文档，可用 _index.md 写目录摘要</text></g>
+  <g><use href="#file" transform="translate(50 337) scale(.88)" class="icon gold"/><text x="80" y="354" class="leaf">state.yaml</text><text x="284" y="354" class="note">物品、关系等状态的定义</text></g>
+  <g><use href="#file" transform="translate(50 368) scale(.88)" class="icon gold"/><text x="80" y="385" class="leaf">commands/*.md</text><text x="284" y="385" class="note">每个文件一个命令，只读本级文件</text></g>
+  <g><use href="#folder" transform="translate(50 399) scale(.88)" class="icon gold"/><text x="80" y="416" class="path">ui/</text><text x="284" y="416" class="note">阅读界面</text></g>
+  <g><use href="#file" transform="translate(78 430) scale(.88)" class="icon gold"/><text x="108" y="447" class="leaf">markup.yaml</text><text x="284" y="447" class="note">正文中的样式标签</text></g>
+  <g><use href="#file" transform="translate(78 461) scale(.88)" class="icon gold"/><text x="108" y="478" class="leaf">layout.yaml</text><text x="284" y="478" class="note">面板布局与命令栏</text></g>
+  <g><use href="#file" transform="translate(78 492) scale(.88)" class="icon gold"/><text x="108" y="509" class="leaf">panels/*.liquid</text><text x="284" y="509" class="note">面板模板</text></g>
+  <g><use href="#file" transform="translate(78 523) scale(.88)" class="icon gold"/><text x="108" y="540" class="leaf">theme.yaml</text><text x="284" y="540" class="note">作品主题</text></g>
+  <g><use href="#file" transform="translate(78 554) scale(.88)" class="icon gold"/><text x="108" y="571" class="leaf">custom.css</text><text x="284" y="571" class="note">由主题引用的样式表</text></g>
+  <g><use href="#folder" transform="translate(50 585) scale(.88)" class="icon green"/><text x="80" y="602" class="path">memory/</text><text x="284" y="602" class="note">可选 · 开局时复制到存档的笔记</text></g>
+  <g><use href="#folder" transform="translate(50 616) scale(.88)" class="icon gold"/><text x="80" y="633" class="path">assets/</text><text x="284" y="633" class="note">图片、音频和字体</text></g>
+  <g><use href="#file" transform="translate(50 647) scale(.88)" class="icon gold"/><text x="80" y="664" class="leaf">assets.yaml</text><text x="284" y="664" class="note">素材清单</text></g>
+  <g><use href="#file" transform="translate(50 678) scale(.88)" class="icon gold"/><text x="80" y="695" class="leaf">.aintignore</text><text x="284" y="695" class="note">导入或打包时要忽略的文件</text></g>
+</svg>

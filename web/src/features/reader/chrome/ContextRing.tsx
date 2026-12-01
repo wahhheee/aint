@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { useReader } from '@/stores/reader'
 
 /**
- * 上下文用量环（《04-交互与界面设计》8.10）：当前上下文 ÷ 整理阈值；超过 90% 变为提醒色。
+ * 上下文用量环：当前上下文 ÷ 整理阈值；超过 90% 变为提醒色。
  * 点开是一个小浮层：上下文用量；本回合各类 token 与费用；本存档的累计费用、其中整理的花费与整理次数；"立即整理"。
  * 整理进行中时环旁显示"正在整理记忆"。
  */
@@ -73,7 +73,13 @@ export function ContextRing({
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(24rem,calc(100vw-1rem))] text-[13px]">
         {/* 浮层内容只在打开时挂载：累计用量在打开时才请求 */}
-        <UsageDetails saveId={saveId} lastTurnId={lastTurnId} used={used} threshold={threshold} compactions={compactions} />
+        <UsageDetails
+          saveId={saveId}
+          lastTurnId={lastTurnId}
+          used={used}
+          threshold={threshold}
+          compactions={compactions}
+        />
         <p className="text-xs leading-5 text-ink-muted">{t('reader.contextHint')}</p>
         <div className="flex justify-end">
           <Button size="xs" variant="outline" disabled={compacting || busy} onClick={onCompact}>
@@ -156,7 +162,9 @@ function UsageDetails({
         )
       )}
       <UsageRow label={t('reader.usage.save')}>
-        <p>{total ? (total.calls ? t('reader.usage.total', { cost: cost(total) }) : t('reader.usage.noCalls')) : '—'}</p>
+        <p>
+          {total ? (total.calls ? t('reader.usage.total', { cost: cost(total) }) : t('reader.usage.noCalls')) : '—'}
+        </p>
         <p className="text-xs text-ink-muted">
           {compact && `${t('reader.usage.compactCost', { cost: cost(compact) })} · `}
           {t('reader.compactions', { count: compactions })}

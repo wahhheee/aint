@@ -1,5 +1,5 @@
 /**
- * 开局设置（《04-交互与界面设计》7）：存档名称、作品的开局表单、执笔参数。
+ * 开局设置：存档名称、作品的开局表单、执笔参数。
  */
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +15,14 @@ import { OpeningSelect } from './OpeningSelect'
 import { confirmAction } from '@/components/common/confirm'
 import { ReasoningControl } from '@/components/common/ReasoningControl'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -46,7 +53,9 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
   const [helpers, setHelpers] = useState<boolean | undefined>()
   const [title, setTitle] = useState('')
   const [openingId, setOpeningId] = useState(work.openings[0]?.id ?? '')
-  const [form, setForm] = useState<Record<string, unknown>>(() => Object.fromEntries(fields.map((f) => [f.key, f.default ?? emptyOf(f)])))
+  const [form, setForm] = useState<Record<string, unknown>>(() =>
+    Object.fromEntries(fields.map((f) => [f.key, f.default ?? emptyOf(f)])),
+  )
   const [pace, setPace] = useState<Pace>(work.narrator.length || 'medium')
   const [selectedReasoning, setReasoning] = useState<Reasoning>()
   const reasoning = selectedReasoning ?? work.narrator.reasoning ?? settings.data?.play.reasoning
@@ -67,9 +76,15 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
         opening_id: openingId,
         title,
         form,
-        settings: { ...advanced, pace, reasoning, narrator_model: model?.id, helpers: helpers ?? settings.data?.play.helpers ?? false },
+        settings: {
+          ...advanced,
+          pace,
+          reasoning,
+          narrator_model: model?.id,
+          helpers: helpers ?? settings.data?.play.helpers ?? false,
+        },
       },
-      { onSuccess: (sv) => navigate(`/play/${sv.id}`) },
+      { onSuccess: (sv) => void navigate(`/play/${sv.id}`) },
     )
   }
 
@@ -99,7 +114,12 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
                 {t('newGame.workSection')}
               </legend>
               {fields.map((f) => (
-                <FieldInput key={f.key} field={f} value={form[f.key]} onChange={(v) => setForm((s) => ({ ...s, [f.key]: v }))} />
+                <FieldInput
+                  key={f.key}
+                  field={f}
+                  value={form[f.key]}
+                  onChange={(v) => setForm((s) => ({ ...s, [f.key]: v }))}
+                />
               ))}
             </fieldset>
           )}
@@ -107,7 +127,12 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
           {work.openings.length > 1 && (
             <fieldset className="space-y-3">
               <legend className="mb-3 text-[13px] font-medium text-ink-muted">{t('openings.select')}</legend>
-              <OpeningSelect options={work.openings} value={openingId} onChange={setOpeningId} disabled={create.isPending} />
+              <OpeningSelect
+                options={work.openings}
+                value={openingId}
+                onChange={setOpeningId}
+                disabled={create.isPending}
+              />
               <p className="text-xs leading-5 text-ink-faint">{t('openings.hint')}</p>
             </fieldset>
           )}
@@ -140,7 +165,7 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
                 </select>
               )}
             </div>
-            {/* 作品需要看图而主笔模型不能看图（《02-技术方案》15.1）：提示，但不阻止开始 */}
+            {/* 作品需要看图而主笔模型不能看图：提示，但不阻止开始 */}
             {model && !model.caps.vision && work.requires.vision !== 'none' && (
               <p className="-mt-2 text-[13px] leading-6 text-warn">
                 {t(work.requires.vision === 'required' ? 'newGame.visionRequired' : 'newGame.visionPreferred')}
@@ -148,7 +173,13 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
             )}
             <div className="flex items-center justify-between gap-4">
               <Label>{t('newGame.pace')}</Label>
-              <ToggleGroup type="single" variant="segmented" size="sm" value={pace} onValueChange={(v) => v && setPace(v)}>
+              <ToggleGroup
+                type="single"
+                variant="segmented"
+                size="sm"
+                value={pace}
+                onValueChange={(v) => v && setPace(v)}
+              >
                 {PACES.map((p) => (
                   <ToggleGroupItem key={p} value={p} aria-label={t(`paceHint.${p as 'short'}`)}>
                     {t(`pace.${p as 'short'}`)}
@@ -184,7 +215,10 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
           </fieldset>
 
           {create.isError && (
-            <p role="alert" className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink">
+            <p
+              role="alert"
+              className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink"
+            >
               {errorMessage(create.error)}
               {isApiError(create.error, 'model_missing') && (
                 <Link to="/settings/providers" className="ml-2 underline underline-offset-4">
@@ -222,7 +256,16 @@ function emptyOf(f: FormField): unknown {
 }
 
 /** 按字段类型渲染开局表单的输入控件。 */
-function FieldInput({ field: f, value, onChange }: { field: FormField; value: unknown; onChange: (v: unknown) => void }) {
+function FieldInput({
+  field: f,
+  value,
+  onChange,
+}: {
+  field: FormField
+  value: unknown
+  onChange: (v: unknown) => void
+}) {
+  const text = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : ''
   const id = `field-${f.key}`
   const label = (
     <Label htmlFor={id}>
@@ -237,7 +280,7 @@ function FieldInput({ field: f, value, onChange }: { field: FormField; value: un
       return (
         <div className="space-y-2">
           {label}
-          <Textarea id={id} value={String(value ?? '')} maxLength={f.max_length} onChange={(e) => onChange(e.target.value)} />
+          <Textarea id={id} value={text} maxLength={f.max_length} onChange={(e) => onChange(e.target.value)} />
           {hint}
         </div>
       )
@@ -267,7 +310,7 @@ function FieldInput({ field: f, value, onChange }: { field: FormField; value: un
       return (
         <div className="space-y-2.5">
           {label}
-          <RadioGroup value={String(value ?? '')} onValueChange={onChange} className="flex flex-wrap gap-x-6 gap-y-2">
+          <RadioGroup value={text} onValueChange={onChange} className="flex flex-wrap gap-x-6 gap-y-2">
             {(f.options ?? []).map((o) => (
               <label key={o} className="flex items-center gap-2 text-sm">
                 <RadioGroupItem value={o} />
@@ -303,7 +346,7 @@ function FieldInput({ field: f, value, onChange }: { field: FormField; value: un
       return (
         <div className="space-y-2">
           {label}
-          <Input id={id} value={String(value ?? '')} maxLength={f.max_length} onChange={(e) => onChange(e.target.value)} />
+          <Input id={id} value={text} maxLength={f.max_length} onChange={(e) => onChange(e.target.value)} />
           {hint}
         </div>
       )

@@ -20,7 +20,11 @@ export function ThemeSwitch() {
   const setPreference = useTheme((s) => s.setPreference)
 
   return (
-    <div role="radiogroup" aria-label={t('settings.reading.theme')} className="flex shrink-0 gap-0.5 rounded-lg bg-paper-sunken p-0.5">
+    <div
+      role="radiogroup"
+      aria-label={t('settings.reading.theme')}
+      className="flex shrink-0 gap-0.5 rounded-lg bg-paper-sunken p-0.5"
+    >
       {(['light', 'dark', 'system'] as const).map((v) => {
         const Icon = THEME_ICONS[v]
         const active = preference === v

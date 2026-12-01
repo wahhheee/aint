@@ -43,7 +43,11 @@ export function CodeBlock({ value, label }: { value: unknown; label: string }) {
         {long && !expanded ? text.slice(0, 12000) : text || t('debug.emptyContent')}
       </pre>
       {long && (
-        <Button variant="ghost" className="w-full rounded-none border-t border-rule text-xs" onClick={() => setExpanded(!expanded)}>
+        <Button
+          variant="ghost"
+          className="w-full rounded-none border-t border-rule text-xs"
+          onClick={() => setExpanded(!expanded)}
+        >
           {t(expanded ? 'debug.collapse' : 'debug.expand', { count: text.length.toLocaleString() })}
         </Button>
       )}
@@ -60,7 +64,15 @@ export function EmptyDebug({ text }: { text: string }) {
   )
 }
 
-export function DebugParts({ parts, imageURL, textLabel }: { parts: DebugPart[]; imageURL: (blob: string) => string; textLabel?: string }) {
+export function DebugParts({
+  parts,
+  imageURL,
+  textLabel,
+}: {
+  parts: DebugPart[]
+  imageURL: (blob: string) => string
+  textLabel?: string
+}) {
   const { t } = useTranslation()
   return (
     <div className="space-y-3">
@@ -74,7 +86,8 @@ export function DebugParts({ parts, imageURL, textLabel }: { parts: DebugPart[];
               alt={t('debug.image')}
             />
           )
-        if (p.tool_result) return <DebugParts key={i} parts={p.tool_result.parts} imageURL={imageURL} textLabel={t('debug.result')} />
+        if (p.tool_result)
+          return <DebugParts key={i} parts={p.tool_result.parts} imageURL={imageURL} textLabel={t('debug.result')} />
         const label =
           p.kind === 'text'
             ? (textLabel ?? t('debug.textContent'))

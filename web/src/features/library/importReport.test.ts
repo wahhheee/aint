@@ -6,7 +6,13 @@ import { formatBytes } from '@/lib/format'
 import { countIssues, issueLocation, progressPercent, reportText, shelfRelation, sortIssues } from './importReport'
 
 const issues: Issue[] = [
-  { level: 'warning', code: 'W-NO-DESC', path: 'state.yaml', message: '状态字段 day 缺少 desc', hint: '写清含义与范围' },
+  {
+    level: 'warning',
+    code: 'W-NO-DESC',
+    path: 'state.yaml',
+    message: '状态字段 day 缺少 desc',
+    hint: '写清含义与范围',
+  },
   { level: 'error', code: 'E-REF', path: 'lore/lin.md', line: 12, message: '引用了不存在的文档：chen' },
   { level: 'info', code: 'I-TOKENS', message: '常驻上下文约 9.8k token' },
   { level: 'error', code: 'E-LFS', path: 'assets/cover.png', message: '这是 Git LFS 指针文件，不是文件的实际内容' },
@@ -16,7 +22,14 @@ function preview(over: Partial<ImportPreview> = {}): ImportPreview {
   return {
     task: 'task-1',
     source: { type: 'zip', name: 'misty.zip' },
-    work: { id: 'someone.misty', title: '雾港来信', version: '0.3.0', tags: [], authors: [], requires: { vision: 'none' } },
+    work: {
+      id: 'someone.misty',
+      title: '雾港来信',
+      version: '0.3.0',
+      tags: [],
+      authors: [],
+      requires: { vision: 'none' },
+    },
     tree_hash: 'sha256:abc',
     files: 12,
     size: 2048,
@@ -59,7 +72,11 @@ describe('shelfRelation', () => {
     expect(shelfRelation(preview())).toBe('new')
     expect(shelfRelation(preview({ existing: { title: '雾港来信', latest_version: '0.2.1' } }))).toBe('newVersion')
     expect(
-      shelfRelation(preview({ existing: { title: '雾港来信', latest_version: '0.3.0', same_version_id: 'v1', same_version: '0.3.0' } })),
+      shelfRelation(
+        preview({
+          existing: { title: '雾港来信', latest_version: '0.3.0', same_version_id: 'v1', same_version: '0.3.0' },
+        }),
+      ),
     ).toBe('sameVersion')
   })
 })

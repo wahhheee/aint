@@ -1,5 +1,5 @@
 /**
- * 时间线与分支抽屉（《04-交互与界面设计》8.11）：只展示分叉点与各分支的概况（起止回合、回合数、整理次数），
+ * 时间线与分支抽屉：只展示分叉点与各分支的概况（起止回合、回合数、整理次数），
  * 不展开整棵树。点一条分支切换到它的最新进度；"⋯"菜单中可以删除分支（不含当前进度）、复制为新存档。
  *
  *   第 1–2 回合  开场
@@ -30,7 +30,15 @@ import { cn } from '@/lib/utils'
 
 import { useReaderContext } from '../ReaderContext'
 
-export function BranchDrawer({ saveId, open, onOpenChange }: { saveId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function BranchDrawer({
+  saveId,
+  open,
+  onOpenChange,
+}: {
+  saveId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const { t } = useTranslation()
   const tree = useBranchTree(saveId, open)
   const root = tree.data?.root
@@ -44,7 +52,13 @@ export function BranchDrawer({ saveId, open, onOpenChange }: { saveId: string; o
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
           {root ? (
-            <SegmentRow seg={root} headId={tree.data!.head_id} isRoot onDone={() => onOpenChange(false)} saveId={saveId} />
+            <SegmentRow
+              seg={root}
+              headId={tree.data!.head_id}
+              isRoot
+              onDone={() => onOpenChange(false)}
+              saveId={saveId}
+            />
           ) : (
             tree.data && <p className="px-2 py-6 text-[13px] text-ink-faint">{t('reader.branchDrawer.empty')}</p>
           )}
@@ -125,7 +139,10 @@ function SegmentRow({
         tabIndex={atLeaf ? undefined : 0}
         onKeyDown={(e) => e.key === 'Enter' && void switchTo()}
       >
-        <span aria-hidden className={cn('mt-[7px] size-1.5 shrink-0 rounded-full', seg.current ? 'bg-gold' : 'bg-rule-strong')} />
+        <span
+          aria-hidden
+          className={cn('mt-[7px] size-1.5 shrink-0 rounded-full', seg.current ? 'bg-gold' : 'bg-rule-strong')}
+        />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-ink">
             <span className="tabular">{range}</span>

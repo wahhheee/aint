@@ -1,6 +1,6 @@
 package runtime_test
 
-// 跨回合前缀稳定性（M0-6，不变量 1"前缀稳定"）：同一阶段内，请求 i 的 system、tools 与 messages
+// 跨回合前缀稳定性：同一阶段内，请求 i 的 system、tools 与 messages
 // 是请求 i+1 的字节前缀（逐条比较 jsonx 序列化结果；CacheMark 不参与序列化）。
 // 覆盖：选项作答（offer_choices 结果回填）、回合内工具往返、自由输入、截断续写、场外发言、
 // 停止后的中断回合，以及中断之后的下一回合。适配器层的字节前缀见各协议包的 Body 测试。

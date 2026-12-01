@@ -29,7 +29,9 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
-const assets: AssetRef[] = [{ id: 'rain', path: 'rain.wav', kind: 'audio', url: '/rain.wav', role: 'bgm', description: '' }]
+const assets: AssetRef[] = [
+  { id: 'rain', path: 'rain.wav', kind: 'audio', url: '/rain.wav', role: 'bgm', description: '' },
+]
 it('播放只在交互后开始，历史音效不重播，同一实时音效只播一次，卸载停止音频', async () => {
   const cues: StageCue[] = [
     { kind: 'bgm', attrs: { src: 'rain', volume: '0.5' }, key: 'old:0' },
@@ -38,11 +40,9 @@ it('播放只在交互后开始，历史音效不重播，同一实时音效只�
   ]
   const { rerender, unmount } = render(<StageAudio cues={cues} draftId="current" assets={assets} />)
   expect(sounds).toHaveLength(0)
-  await act(async () => {
-    fireEvent.pointerDown(window)
-  })
+  fireEvent.pointerDown(window)
   expect(sounds).toHaveLength(2)
-  act(() => vi.advanceTimersByTime(1100))
+  await act(() => vi.advanceTimersByTime(1100))
   expect(sounds[0].volume).toBeCloseTo(0.3)
   rerender(<StageAudio cues={[...cues]} draftId="current" assets={assets} />)
   expect(sounds).toHaveLength(2)

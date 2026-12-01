@@ -4,7 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { errorMessage } from '@/api/errors'
-import { useModels, useProviderMutations, useProviders, useSettings, useSystemInfo, useUpdateSettings } from '@/api/queries'
+import {
+  useModels,
+  useProviderMutations,
+  useProviders,
+  useSettings,
+  useSystemInfo,
+  useUpdateSettings,
+} from '@/api/queries'
 import type { Model, ProviderView } from '@/api/types'
 import { LoadError } from '@/components/common/LoadError'
 import { ReasoningControl } from '@/components/common/ReasoningControl'
@@ -55,14 +62,22 @@ export function ProvidersSection() {
 
   const confirmRemove = () => {
     if (!removing) return
-    const done = { onSuccess: () => toast(t('settings.providers.removed')), onError: (e: Error) => toast.error(errorMessage(e)) }
+    const done = {
+      onSuccess: () => toast(t('settings.providers.removed')),
+      onError: (e: Error) => toast.error(errorMessage(e)),
+    }
     if (removing.kind === 'provider') removeProvider.mutate(removing.item.id, done)
     else removeModel.mutate(removing.item.id, done)
     setRemoving(null)
   }
 
   const addButton = (size: 'xs' | 'sm') => (
-    <Button variant={size === 'xs' ? 'ghost' : 'default'} size={size} onClick={() => setDialog({ step: 'form' })} disabled={fake}>
+    <Button
+      variant={size === 'xs' ? 'ghost' : 'default'}
+      size={size}
+      onClick={() => setDialog({ step: 'form' })}
+      disabled={fake}
+    >
       <Plus />
       {t('settings.providers.add')}
     </Button>
@@ -93,7 +108,9 @@ export function ProvidersSection() {
               variant="segmented"
               value={settings.data.play.reasoning}
               disabled={updateSettings.isPending}
-              onChange={(reasoning) => updateSettings.mutate({ play: { reasoning } }, { onError: (e) => toast.error(errorMessage(e)) })}
+              onChange={(reasoning) =>
+                updateSettings.mutate({ play: { reasoning } }, { onError: (e) => toast.error(errorMessage(e)) })
+              }
             />
           </SettingRow>
         </SettingGroup>
@@ -118,21 +135,31 @@ export function ProvidersSection() {
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     <span>{PROTOCOL_LABEL[p.protocol]}</span>
                     <span className="font-mono whitespace-nowrap">{p.key_masked}</span>
-                    {p.price_multiplier !== 1 && <span>{t('settings.providers.multiplierTag', { value: p.price_multiplier })}</span>}
+                    {p.price_multiplier !== 1 && (
+                      <span>{t('settings.providers.multiplierTag', { value: p.price_multiplier })}</span>
+                    )}
                   </span>
                 }
               >
                 <TestBadge provider={p} />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon-xs" aria-label={t('settings.providers.actions', { name: p.name })}>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={t('settings.providers.actions', { name: p.name })}
+                    >
                       <Ellipsis />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem
                       onSelect={() =>
-                        setDialog({ provider: p, step: 'test', modelId: models.data?.find((m) => m.provider_id === p.id)?.id })
+                        setDialog({
+                          provider: p,
+                          step: 'test',
+                          modelId: models.data?.find((m) => m.provider_id === p.id)?.id,
+                        })
                       }
                     >
                       {t('settings.providers.test')}
@@ -174,7 +201,10 @@ export function ProvidersSection() {
                   <span className="flex flex-wrap gap-x-3 gap-y-0.5 tabular">
                     {prov && <span>{prov.name}</span>}
                     <span>
-                      {t('settings.providers.window', { window: formatTokens(m.context_window), output: formatTokens(m.max_output) })}
+                      {t('settings.providers.window', {
+                        window: formatTokens(m.context_window),
+                        output: formatTokens(m.max_output),
+                      })}
                     </span>
                     {m.caps.vision && <span>{t('settings.providers.vision')}</span>}
                     {price && <span>{price}</span>}
@@ -194,7 +224,11 @@ export function ProvidersSection() {
                     {t('settings.providers.narrator')}
                   </span>
                 ) : (
-                  <Button variant="ghost" size="xs" onClick={() => updateSettings.mutate({ models: { narrator: m.id } })}>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => updateSettings.mutate({ models: { narrator: m.id } })}
+                  >
                     {t('settings.providers.setNarrator')}
                   </Button>
                 )}
@@ -210,11 +244,15 @@ export function ProvidersSection() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onSelect={() => prov && setDialog({ provider: prov, step: 'test', modelId: m.id })}>
+                      <DropdownMenuItem
+                        onSelect={() => prov && setDialog({ provider: prov, step: 'test', modelId: m.id })}
+                      >
                         {t('settings.providers.test')}
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => setEditing(m)}>{t('settings.providers.edit')}</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => updateSettings.mutate({ models: { light: light === m.id ? '' : m.id } })}>
+                      <DropdownMenuItem
+                        onSelect={() => updateSettings.mutate({ models: { light: light === m.id ? '' : m.id } })}
+                      >
                         {light === m.id ? t('settings.providers.unsetLight') : t('settings.providers.setLight')}
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
@@ -253,7 +291,9 @@ export function ProvidersSection() {
               })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {removing?.kind === 'provider' ? t('settings.providers.removeProviderDesc') : t('settings.providers.removeModelDesc')}
+              {removing?.kind === 'provider'
+                ? t('settings.providers.removeProviderDesc')
+                : t('settings.providers.removeModelDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

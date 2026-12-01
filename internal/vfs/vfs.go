@@ -1,4 +1,4 @@
-// Package vfs 是主笔使用的虚拟文件系统与检索（《02-技术方案》第 12 节）。
+// Package vfs 是主笔使用的虚拟文件系统与检索。
 //
 // 挂载表（每个回合由 runtime 组装，见 runtime/vfs.go）：
 //
@@ -25,7 +25,7 @@ import (
 	"strings"
 )
 
-// 记忆写入约束（12.2）。
+// 记忆写入约束。
 const (
 	MaxMemoryFile  = 32 << 10
 	MaxMemoryTotal = 2 << 20
@@ -33,7 +33,7 @@ const (
 	MaxNameLen     = 80
 )
 
-// 读取与列目录的默认值与上限（10.2）。
+// 读取与列目录的默认值与上限。
 const (
 	DefaultReadLines = 400
 	MaxReadLines     = 1000

@@ -51,12 +51,14 @@ function upload<T>(path: string, body: FormData, { onProgress, signal }: UploadO
       try {
         resolve(parseResponse<T>('POST', path, xhr.status, xhr.responseText, xhr.getResponseHeader('X-Request-ID')))
       } catch (err) {
-        reject(err)
+        reject(err instanceof Error ? err : networkError(err))
       }
     }
     xhr.onerror = () => reject(networkError('XMLHttpRequest error'))
     xhr.onabort = () => reject(new DOMException('上传已取消', 'AbortError'))
-    signal?.addEventListener('abort', () => xhr.abort(), { once: true })
+    const abort = () => xhr.abort()
+    signal?.addEventListener('abort', abort, { once: true })
+    xhr.onloadend = () => signal?.removeEventListener('abort', abort)
     xhr.send(body)
   })
 }
@@ -66,13 +68,20 @@ function networkError(cause: unknown): ApiError {
 }
 
 /** 解析响应：成功时返回数据，失败时抛出 ApiError（fetch 与 XMLHttpRequest 共用）。 */
-function parseResponse<T>(method: Method, path: string, status: number, text: string, requestIdHeader: string | null): T {
+function parseResponse<T>(
+  method: Method,
+  path: string,
+  status: number,
+  text: string,
+  requestIdHeader: string | null,
+): T {
   if (status === 204) return undefined as T
   const data: unknown = text ? safeParse(text) : undefined
 
   if (status < 200 || status >= 300) {
     if (status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('aint:unauthorized'))
-    const e = (data as { error?: { code?: ErrorCode; message?: string; details?: unknown; request_id?: string } })?.error
+    const e = (data as { error?: { code?: ErrorCode; message?: string; details?: unknown; request_id?: string } })
+      ?.error
     const err = new ApiError(
       e?.code ?? 'internal',
       e?.message ?? `请求失败（HTTP ${status}）`,
@@ -81,7 +90,10 @@ function parseResponse<T>(method: Method, path: string, status: number, text: st
       e?.request_id ?? requestIdHeader ?? undefined,
     )
     if (import.meta.env.DEV) {
-      console.warn(`[api] ${method} ${path} → ${status} ${err.code}`, { requestId: err.requestId, details: err.details })
+      console.warn(`[api] ${method} ${path} → ${status} ${err.code}`, {
+        requestId: err.requestId,
+        details: err.details,
+      })
     }
     throw err
   }
@@ -103,7 +115,11 @@ export const http = {
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   del: <T = void>(path: string) => request<T>('DELETE', path),
   binary: async <T>(path: string, body: Blob) => {
-    const res = await fetch(API_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body })
+    const res = await fetch(API_BASE + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body,
+    })
     return parseResponse<T>('POST', path, res.status, await res.text(), res.headers.get('X-Request-ID'))
   },
   upload,

@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 )
 
-// 检索的默认值与上限（《02-技术方案》12.5）。
+// 检索的默认值与上限。
 const (
 	DefaultSearchLimit = 20
 	MaxSearchLimit     = 50
@@ -72,7 +72,7 @@ func (e *QueryError) Unwrap() error { return ErrBadQuery }
 // corpusRank 是语料的排序：记忆 > 作品资料 > 原文；其他挂载点（图片）没有可检索的文字。
 var corpusRank = map[string]int{"/memory": 0, "/work": 1, "/transcript": 2}
 
-// Search 在记忆、作品资料与原文中检索（12.5）。结果按 记忆 > 作品资料 > 原文（新→旧）排序，
+// Search 在记忆、作品资料与原文中检索。结果按 记忆 > 作品资料 > 原文（新→旧）排序，
 // 同一文件按行序、最多 5 条；总计不超过 limit 条、约 6,000 字。
 func (t *Table) Search(ctx context.Context, q Query) (*SearchResult, error) {
 	text := strings.TrimSpace(q.Text)

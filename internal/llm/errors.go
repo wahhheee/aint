@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// ErrorKind 是归一化的错误类别，决定重试策略与界面提示（《04-交互与界面设计》8.9、16）。
+// ErrorKind 是归一化的错误类别，决定重试策略与界面提示。
 type ErrorKind string
 
 const (
@@ -74,7 +74,7 @@ func (e *APIError) Error() string {
 
 func (e *APIError) Unwrap() error { return e.Err }
 
-// Retryable 表示该错误在尚未收到任何流式内容时可以自动重试（《02-技术方案》7.7）。
+// Retryable 表示该错误在尚未收到任何流式内容时可以自动重试。
 func (e *APIError) Retryable() bool {
 	switch e.Kind {
 	case ErrRateLimited, ErrOverloaded, ErrServer, ErrNetwork:

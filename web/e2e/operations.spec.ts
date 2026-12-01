@@ -31,7 +31,9 @@ async function delayOldTimeline(page: Page, old: Timeline) {
 }
 
 test('开场提交期间首次时间线仍在加载时显示回合菜单', async ({ page, request }) => {
-  await request.patch('/api/v1/settings', { data: { reading: { typewriter: 'instant' }, theme: 'light', onboarded: true } })
+  await request.patch('/api/v1/settings', {
+    data: { reading: { typewriter: 'instant' }, theme: 'light', onboarded: true },
+  })
   const created = await request.post('/api/v1/saves', { data: { work_id: 'aint.first-story' } })
   expect(created.ok()).toBeTruthy()
   const save = await created.json()
@@ -52,7 +54,9 @@ test('开场提交期间首次时间线仍在加载时显示回合菜单', async
 })
 
 test('重写原位替换、刷新后取消恢复、补选项与选择续写', async ({ page, request }) => {
-  await request.patch('/api/v1/settings', { data: { reading: { typewriter: 'instant' }, theme: 'light', onboarded: true } })
+  await request.patch('/api/v1/settings', {
+    data: { reading: { typewriter: 'instant' }, theme: 'light', onboarded: true },
+  })
   const created = await request.post('/api/v1/saves', { data: { work_id: 'aint.first-story' } })
   expect(created.ok()).toBeTruthy()
   const save = await created.json()

@@ -37,11 +37,19 @@ func (s Settings) Validate() error {
 		name            string
 		value, min, max float64
 	}{
-		{"字号", float64(s.Reading.FontSize), 14, 24}, {"行距", s.Reading.LineHeight, 1.5, 2.4},
-		{"段距", s.Reading.ParagraphSpacing, 0, 3}, {"版心", s.Reading.MaxWidth, 32, 52},
-		{"背景强度", s.Reading.StageIntensity, 0, 1}, {"总音量", s.Audio.Master, 0, 1}, {"音乐音量", s.Audio.BGM, 0, 1}, {"音效音量", s.Audio.SFX, 0, 1},
-		{"模型调用上限", float64(s.Context.MaxCalls), 0, 50}, {"工具调用上限", float64(s.Context.MaxToolCalls), 0, 200}, {"单次输出上限", float64(s.Context.MaxOutput), 0, 128_000},
-		{"上下文预算", float64(s.Context.Budget), 1000, 2_000_000}, {"保留原文", float64(s.Context.KeepRecent), 0, 2_000_000},
+		{"字号", float64(s.Reading.FontSize), 14, 24},
+		{"行距", s.Reading.LineHeight, 1.5, 2.4},
+		{"段距", s.Reading.ParagraphSpacing, 0, 3},
+		{"版心", s.Reading.MaxWidth, 32, 52},
+		{"背景强度", s.Reading.StageIntensity, 0, 1},
+		{"总音量", s.Audio.Master, 0, 1},
+		{"音乐音量", s.Audio.BGM, 0, 1},
+		{"音效音量", s.Audio.SFX, 0, 1},
+		{"模型调用上限", float64(s.Context.MaxCalls), 0, 50},
+		{"工具调用上限", float64(s.Context.MaxToolCalls), 0, 200},
+		{"单次输出上限", float64(s.Context.MaxOutput), 0, 128_000},
+		{"上下文预算", float64(s.Context.Budget), 1000, 2_000_000},
+		{"保留原文", float64(s.Context.KeepRecent), 0, 2_000_000},
 	}
 	for _, r := range ranges {
 		if math.IsNaN(r.value) || math.IsInf(r.value, 0) || r.value < r.min || r.value > r.max {

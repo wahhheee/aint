@@ -34,7 +34,7 @@ afterEach(() => {
 it('Vertex AI 表单提交项目、区域与凭据，服务账号支持多行 JSON', () => {
   render(<ProviderDialog open onOpenChange={() => {}} />)
   fireEvent.click(screen.getByRole('radio', { name: /Google Vertex AI/ }))
-  expect((screen.getByLabelText('Base URL') as HTMLInputElement).value).toBe('https://aiplatform.googleapis.com')
+  expect(screen.getByLabelText<HTMLInputElement>('Base URL').value).toBe('https://aiplatform.googleapis.com')
   fireEvent.change(screen.getByLabelText('名称'), { target: { value: '我的 Vertex' } })
   fireEvent.click(screen.getByRole('combobox', { name: '认证方式' }))
   fireEvent.click(screen.getByRole('option', { name: '服务账号 JSON（自动刷新令牌）' }))

@@ -142,7 +142,7 @@
   }
 }
 
-/* 段落淡入（120ms，《04-交互与界面设计》11） */
+/* 段落淡入（120ms） */
 .prose-book .para-enter {
   animation: para-in 120ms var(--ease-out-soft, ease-out);
 }

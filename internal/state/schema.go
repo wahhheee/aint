@@ -1,6 +1,6 @@
 // Package state 是作品状态：定义（state.yaml）、类型检查、update_state 操作。
 //
-// 定位（决策 D-22，《02-技术方案》11.1）：状态是 AI 维护的结构化记录，用来驱动面板显示、
+// 定位（决策 D-22）：状态是 AI 维护的结构化记录，用来驱动面板显示、
 // 帮助保持前后一致。平台只检查数据类型，不判断剧情能否发生；范围与含义写在 desc 里由 AI 把握。
 //
 // 值的内存表示与 JSON 一致：boolean→bool，number→float64，string→string，
@@ -186,7 +186,7 @@ func parseField(path string, v any, unknown *[]UnknownKey) (*Field, error) {
 	if len(problems) != 0 {
 		return nil, errors.Join(problems...)
 	}
-	// items / values 缺省为 string（《03-作品格式规范》8.1）
+	// items / values 缺省为 string
 	if f.Type == List && f.Items == nil {
 		f.Items = &Field{Name: "items", Type: String, Default: ""}
 	}

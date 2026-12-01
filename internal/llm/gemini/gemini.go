@@ -1,6 +1,6 @@
 // Package gemini 是 Gemini generateContent 协议适配器（标准库实现，D-44）。
 //
-// 请求（《02-技术方案》7.4）：
+// 请求：
 //   - POST /v1beta/models/{model}:streamGenerateContent?alt=sse；systemInstruction = L0、L1 两个文本部件；
 //     工具用 functionDeclarations + parametersJsonSchema（直接使用作品工具的 JSON Schema）；
 //   - safetySettings 显式关闭全部可配置类别的安全过滤；

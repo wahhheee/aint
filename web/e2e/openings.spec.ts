@@ -6,7 +6,9 @@ async function switchOpening(page: Page, title: string) {
 }
 
 test.beforeEach(async ({ request }) => {
-  await request.patch('/api/v1/settings', { data: { reading: { typewriter: 'instant' }, theme: 'light', onboarded: true } })
+  await request.patch('/api/v1/settings', {
+    data: { reading: { typewriter: 'instant' }, theme: 'light', onboarded: true },
+  })
 })
 
 test('新故事默认选中中档推理并写入存档', async ({ page, request }) => {
@@ -58,7 +60,9 @@ test('开局选择、静态与生成式来回切换、重进及跨页面同步',
   await page.goto('/works/aint.misty-harbor')
   await page.getByRole('button', { name: '开始新故事', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('radiogroup', { name: '推理强度' }).getByRole('radio', { name: '低', exact: true })).toBeChecked()
+  await expect(
+    dialog.getByRole('radiogroup', { name: '推理强度' }).getByRole('radio', { name: '低', exact: true }),
+  ).toBeChecked()
   await expect(dialog.getByRole('radio', { name: /邮局醒来/ })).toBeChecked()
   await dialog.getByRole('radio', { name: /乘船入港/ }).click()
   await dialog.getByLabel('你的名字', { exact: true }).fill('阿宁')

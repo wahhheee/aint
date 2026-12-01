@@ -9,7 +9,12 @@ export function ImageViewer({ src, caption }: { src: string; caption: string }) 
   return (
     <>
       <figure className="cg-card">
-        <button type="button" className="block w-full cursor-zoom-in" aria-label={t('reader.enlargeImage')} onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          className="block w-full cursor-zoom-in"
+          aria-label={t('reader.enlargeImage')}
+          onClick={() => setOpen(true)}
+        >
           <img src={src} alt={caption} loading="lazy" />
         </button>
         {caption && <figcaption>{caption}</figcaption>}

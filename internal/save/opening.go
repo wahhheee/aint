@@ -95,8 +95,10 @@ func (s *Service) startOpening(ctx context.Context, tx *sql.Tx, sv *Save, m *wor
 	if err != nil {
 		return err
 	}
-	root := &Node{ID: ids.New(), SaveID: sv.ID, Kind: KindRoot, Status: StatusCommitted,
-		StateHash: stateHash, MemoryHash: memoryHash, WorkVersionID: sv.WorkVersionID, CreatedAt: store.NowMillis()}
+	root := &Node{
+		ID: ids.New(), SaveID: sv.ID, Kind: KindRoot, Status: StatusCommitted,
+		StateHash: stateHash, MemoryHash: memoryHash, WorkVersionID: sv.WorkVersionID, CreatedAt: store.NowMillis(),
+	}
 	if err := insertNode(ctx, tx, root); err != nil {
 		return err
 	}

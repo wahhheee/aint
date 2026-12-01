@@ -2,7 +2,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorMessage } from '@/api/errors'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import type { Entry } from './api'
 import { containsPath, movedPath, parentFolder } from './treePaths'
 
@@ -63,7 +70,11 @@ export function MoveEntryDialog({
               }}
             >
               {choices.map((path) => (
-                <option key={path} value={path} disabled={path !== parentFolder(source) && paths.has(movedPath(source, path))}>
+                <option
+                  key={path}
+                  value={path}
+                  disabled={path !== parentFolder(source) && paths.has(movedPath(source, path))}
+                >
                   {path || t('editor.rootFolder')}
                 </option>
               ))}

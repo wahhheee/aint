@@ -5,7 +5,15 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
-export function DebugControl({ enabled, pending, onToggle }: { enabled: boolean; pending: boolean; onToggle: (on: boolean) => void }) {
+export function DebugControl({
+  enabled,
+  pending,
+  onToggle,
+}: {
+  enabled: boolean
+  pending: boolean
+  onToggle: (on: boolean) => void
+}) {
   const { t } = useTranslation()
   return (
     <div className="flex items-center gap-1">

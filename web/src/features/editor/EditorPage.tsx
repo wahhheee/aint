@@ -65,7 +65,11 @@ function Workspace({ id }: { id: string }) {
   const [opening, setOpening] = useState<Trial | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const [decision, setDecision] = useState<{ reason: SaveReason; paths: string[]; resolve: (choice: SaveChoice) => void } | null>(null)
+  const [decision, setDecision] = useState<{
+    reason: SaveReason
+    paths: string[]
+    resolve: (choice: SaveChoice) => void
+  } | null>(null)
   const conflicting = snapshot.tabs.find((f) => f.path === snapshot.conflictPath)
   const dirty = !!snapshot.file && isDirty(snapshot.file)
 
@@ -89,7 +93,10 @@ function Workspace({ id }: { id: string }) {
     editorView.current = view
     if (view && jumpLine.current) {
       const line = view.state.doc.line(Math.min(view.state.doc.lines, jumpLine.current))
-      view.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) })
+      view.dispatch({
+        selection: { anchor: line.from },
+        effects: EditorView.scrollIntoView(line.from, { y: 'center' }),
+      })
       jumpLine.current = 0
       view.focus()
     }
@@ -214,7 +221,9 @@ function Workspace({ id }: { id: string }) {
     const latest = session.edits()
     if (
       latest.length !== files.length ||
-      latest.some((edit, i) => edit.text !== files[i].text || edit.path !== files[i].path || edit.base !== files[i].base)
+      latest.some(
+        (edit, i) => edit.text !== files[i].text || edit.path !== files[i].path || edit.base !== files[i].base,
+      )
     ) {
       toast(t('editor.changedAgain'))
 
@@ -324,7 +333,12 @@ function Workspace({ id }: { id: string }) {
             <Play />
             {t('editor.trial')}
           </Button>
-          <Button variant="ghost" size="sm" disabled={busy} onClick={() => void run(async () => setRecords(await session.api.records()))}>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() => void run(async () => setRecords(await session.api.records()))}
+          >
             {t('editor.records')}
           </Button>
           <Button variant="outline" size="sm" disabled={busy || !snapshot.draft} onClick={() => void version()}>
@@ -334,7 +348,9 @@ function Workspace({ id }: { id: string }) {
         </div>
       </header>
       <div className="editor-middle">
-        {treeOpen && mobile && <button className="tree-scrim" aria-label={t('editor.close')} onClick={() => setTreeOpen(false)} />}
+        {treeOpen && mobile && (
+          <button className="tree-scrim" aria-label={t('editor.close')} onClick={() => setTreeOpen(false)} />
+        )}
         <nav className={'editor-tree ' + (treeOpen ? 'tree-open' : '')}>
           {snapshot.draft && (
             <FileTree
@@ -415,14 +431,19 @@ function Workspace({ id }: { id: string }) {
           {snapshot.saveError}{' '}
           {conflicting && (
             <>
-              <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(conflicting.text ?? '')}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void navigator.clipboard.writeText(conflicting.text ?? '')}
+              >
                 {t('editor.copy')}
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={async () => {
-                  if (await confirmAction(t('editor.conflict', { path: conflicting.path }))) await session.open(conflicting.path, true)
+                  if (await confirmAction(t('editor.conflict', { path: conflicting.path })))
+                    await session.open(conflicting.path, true)
                 }}
               >
                 {t('editor.disk')}
@@ -450,7 +471,11 @@ function Workspace({ id }: { id: string }) {
               {references.length ? references.map(issueRow) : <p className="p-3">{t('editor.noRefs')}</p>}
             </div>
           )}
-          {issues.length ? issues.map(issueRow) : <p className="p-4">{t(snapshot.inspection ? 'editor.noProblems' : 'editor.pending')}</p>}
+          {issues.length ? (
+            issues.map(issueRow)
+          ) : (
+            <p className="p-4">{t(snapshot.inspection ? 'editor.noProblems' : 'editor.pending')}</p>
+          )}
         </section>
       )}
       <footer className="editor-status">
@@ -482,7 +507,12 @@ function Workspace({ id }: { id: string }) {
         <span className="ml-auto">{t('editor.loc', { line: position[0], column: position[1] })}</span>
       </footer>
       {moving && snapshot.draft && (
-        <MoveEntryDialog source={moving} entries={snapshot.draft.files} onMove={relocate} close={() => setMoving(null)} />
+        <MoveEntryDialog
+          source={moving}
+          entries={snapshot.draft.files}
+          onMove={relocate}
+          close={() => setMoving(null)}
+        />
       )}
       {renaming && (
         <NameDialog
@@ -501,7 +531,8 @@ function Workspace({ id }: { id: string }) {
           const selected = [...(e.target.files ?? [])]
           e.target.value = ''
           void run(async () => {
-            for (const f of selected) await session.api.upload([uploadDirectory.current, f.name].filter(Boolean).join('/'), f)
+            for (const f of selected)
+              await session.api.upload([uploadDirectory.current, f.name].filter(Boolean).join('/'), f)
             await session.tree()
             await session.inspect()
           })

@@ -19,7 +19,7 @@ import (
 	"github.com/wahhheee/aint/internal/store"
 )
 
-// Limits 是读取作品文件时的安全限制（《02-技术方案》5.1，默认值可配置）。
+// Limits 是读取作品文件时的安全限制（默认值可配置）。
 type Limits struct {
 	MaxTotal    int64 // 总量（解压后）
 	MaxFiles    int   // 文件数（不含被忽略的文件）

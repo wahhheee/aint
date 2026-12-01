@@ -7,7 +7,10 @@ import type { Model, ModelPreset } from '@/api/types'
 
 import { ModelDialog } from './ModelDialog'
 
-const mocks = vi.hoisted(() => ({ mutate: vi.fn(), preset: null as ModelPreset | null }))
+const mocks = vi.hoisted(() => ({
+  mutate: vi.fn<(change: { input: unknown }) => void>(),
+  preset: null as ModelPreset | null,
+}))
 vi.mock('@/api/queries', () => ({
   useProviderMutations: () => ({ updateModel: { mutate: mocks.mutate } }),
   useModelPreset: () => ({ data: mocks.preset }),
@@ -50,7 +53,13 @@ const preset: ModelPreset = {
   revision: '2026-10-25',
   context_window: 1000000,
   max_output: 128000,
-  caps: { ...model.caps, vision: true, reasoning: 'effort', cache: 'breakpoints', reasoning_map: { off: 'between_tools' } },
+  caps: {
+    ...model.caps,
+    vision: true,
+    reasoning: 'effort',
+    cache: 'breakpoints',
+    reasoning_map: { off: 'between_tools' },
+  },
   price: { input: 2, output: 10, currency: 'USD' },
 }
 
@@ -76,7 +85,9 @@ describe('模型预设', () => {
     render(<ModelDialog model={model} onOpenChange={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: '填入官方价格' }))
     fireEvent.click(screen.getByRole('button', { name: '保存' }))
-    expect(mocks.mutate.mock.calls[0][0].input).toEqual(expect.objectContaining({ context_window: 9000, price: preset.price }))
+    expect(mocks.mutate.mock.calls[0][0].input).toEqual(
+      expect.objectContaining({ context_window: 9000, price: preset.price }),
+    )
   })
   it('未知模型可照常手动编辑', () => {
     mocks.preset = null

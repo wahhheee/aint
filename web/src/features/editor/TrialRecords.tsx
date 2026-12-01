@@ -20,7 +20,8 @@ export function TrialRecords({
 }) {
   const { t } = useTranslation()
   const [reading, setReading] = useState<Save | null>(null)
-  const title = (record: Save) => record.title.trim() || openings?.find((o) => o.id === record.opening_id)?.title || record.opening_id
+  const title = (record: Save) =>
+    record.title.trim() || openings?.find((o) => o.id === record.opening_id)?.title || record.opening_id
   if (reading) return <RecordPreview title={title(reading)} record={reading} close={() => setReading(null)} />
 
   return (
@@ -41,7 +42,8 @@ export function TrialRecords({
               <div className="min-w-0 flex-1">
                 <b className="block break-words">{title(record)}</b>
                 <small className="text-ink-muted">
-                  {t('work.turns', { n: record.turn_count })} · {formatRelative(record.last_played_at || record.created_at)}
+                  {t('work.turns', { n: record.turn_count })} ·{' '}
+                  {formatRelative(record.last_played_at || record.created_at)}
                 </small>
               </div>
               <Button variant="ghost" size="sm" onClick={() => setReading(record)}>

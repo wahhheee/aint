@@ -40,7 +40,7 @@ type FileRef struct {
 	Size int    `json:"size"`
 }
 
-// Asset 是一个素材（《03-作品格式规范》第 13 节）。
+// Asset 是一个素材。
 type Asset struct {
 	ID          string `json:"id"`
 	Path        string `json:"path"` // 相对作品根，如 assets/bg/harbor-night.webp
@@ -132,7 +132,7 @@ type Choice struct {
 	Command string `yaml:"command" json:"command,omitzero"`
 }
 
-// Doc 是一份设定文档（《03-作品格式规范》第 7 节）。
+// Doc 是一份设定文档。
 type Doc struct {
 	Path      string     `json:"path"` // 相对作品根，如 lore/characters/lin.md
 	ID        string     `json:"id"`
@@ -154,7 +154,7 @@ type DocDisplay struct {
 	Avatar string `yaml:"avatar" json:"avatar,omitzero"`
 }
 
-// Command 是作品命令（《03-作品格式规范》第 9 节）。
+// Command 是作品命令。
 type Command struct {
 	Name        string       `json:"name"`
 	Title       string       `json:"title"`
@@ -186,7 +186,7 @@ func (c Command) HasPresent(p string) bool {
 	return false
 }
 
-// TagDef 是作品样式标签（《03-作品格式规范》第 10 节）。
+// TagDef 是作品样式标签。
 type TagDef struct {
 	Name        string   `json:"name"`
 	Description string   `json:"description"`
@@ -210,7 +210,7 @@ type TagStyle struct {
 	Effect        string   `yaml:"effect" json:"effect,omitzero"`
 }
 
-// Layout 是面板布局（《03-作品格式规范》第 11 节）。
+// Layout 是面板布局。
 type Layout struct {
 	Panels     []PanelDef `yaml:"panels" json:"panels,omitzero"`
 	CommandBar []string   `yaml:"command_bar" json:"command_bar,omitzero"`
@@ -227,7 +227,7 @@ type PanelDef struct {
 	Source    string `yaml:"-" json:"-"` // 模板源码（编译时读入）
 }
 
-// 保留名（《03-作品格式规范》第 4 节）。
+// 保留名。
 var (
 	BuiltinCommands = []string{"ooc", "continue", "compact", "help", "rewrite", "choices"}
 	BuiltinTags     = []string{"scene", "cg", "say", "bgm", "sfx", "pause", "fx", "aside", "act", "ooc"}

@@ -1,4 +1,16 @@
-import { BookOpen, ChevronDown, Cpu, HardDrive, Info, Layers, ListChecks, Shield, Volume2, Wrench, type LucideIcon } from 'lucide-react'
+import {
+  BookOpen,
+  ChevronDown,
+  Cpu,
+  HardDrive,
+  Info,
+  Layers,
+  ListChecks,
+  Shield,
+  Volume2,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useParams } from 'react-router'
 
@@ -17,7 +29,17 @@ import { ReadingSection } from './sections/ReadingSection'
 import { StorageSection } from './sections/StorageSection'
 import { AccessSection } from './sections/AccessSection'
 
-const SECTIONS = ['providers', 'background', 'audio', 'context', 'reading', 'storage', 'access', 'developer', 'about'] as const
+const SECTIONS = [
+  'providers',
+  'background',
+  'audio',
+  'context',
+  'reading',
+  'storage',
+  'access',
+  'developer',
+  'about',
+] as const
 type Section = (typeof SECTIONS)[number]
 
 const ICONS: Record<Section, LucideIcon> = {
@@ -96,7 +118,10 @@ export function SettingsPage() {
                     )}
                   >
                     <Icon
-                      className={cn('size-4 shrink-0', active ? 'text-gold' : 'text-ink-faint group-hover:text-ink-muted')}
+                      className={cn(
+                        'size-4 shrink-0',
+                        active ? 'text-gold' : 'text-ink-faint group-hover:text-ink-muted',
+                      )}
                       strokeWidth={1.75}
                     />
                     {t(`settings.sections.${s}`)}

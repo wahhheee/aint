@@ -16,7 +16,11 @@ export function DeveloperSection() {
     <section>
       <SectionTitle description={t('settings.developer.intro')}>{t('settings.sections.developer')}</SectionTitle>
       <SettingGroup title={t('settings.developer.tools')}>
-        <SettingRow icon={Activity} label={t('settings.developer.autoDebug')} hint={t('settings.developer.autoDebugHint')}>
+        <SettingRow
+          icon={Activity}
+          label={t('settings.developer.autoDebug')}
+          hint={t('settings.developer.autoDebugHint')}
+        >
           <Switch
             checked={data.play.auto_debug}
             onCheckedChange={(auto_debug) => update.mutate({ play: { auto_debug } })}

@@ -1,5 +1,5 @@
 /**
- * 输入栏文字 → TurnInput（《02-技术方案》11.3）。
+ * 输入栏文字 → TurnInput。
  *
  *   /ooc 文本           场外对话
  *   /continue           请执笔者接着写

@@ -50,7 +50,7 @@ export function ReadingSection() {
       variant="segmented"
       aria-label={labelName}
       value={String(local[key])}
-      onValueChange={(v) => v && patch({ [key]: v } as Partial<ReadingSettings>)}
+      onValueChange={(v) => v && patch({ [key]: v })}
     >
       {values.map((v) => (
         <ToggleGroupItem key={String(v)} value={String(v)}>
@@ -59,7 +59,13 @@ export function ReadingSection() {
       ))}
     </ToggleGroup>
   )
-  const slider = (key: 'font_size' | 'line_height' | 'max_width', min: number, max: number, step: number, unit = '') => (
+  const slider = (
+    key: 'font_size' | 'line_height' | 'max_width',
+    min: number,
+    max: number,
+    step: number,
+    unit = '',
+  ) => (
     <div className="flex w-full items-center gap-3 @min-[36rem]:w-60">
       <Slider
         className="min-w-0 flex-1"
@@ -69,7 +75,9 @@ export function ReadingSection() {
         value={[local[key]]}
         onValueChange={([v]) => setDrag({ [key]: v })}
         onValueCommit={([v]) => patch({ [key]: v })}
-        aria-label={t(`settings.reading.${key === 'font_size' ? 'fontSize' : key === 'line_height' ? 'lineHeight' : 'width'}`)}
+        aria-label={t(
+          `settings.reading.${key === 'font_size' ? 'fontSize' : key === 'line_height' ? 'lineHeight' : 'width'}`,
+        )}
       />
       <span className="w-12 shrink-0 text-right text-[13px] text-ink-muted tabular">
         {key === 'line_height' ? local[key].toFixed(1) : local[key]}
@@ -109,7 +117,11 @@ export function ReadingSection() {
             aria-label={t('settings.reading.useWorkTheme')}
           />
         </SettingRow>
-        <SettingRow icon={BookImage} label={t('settings.reading.preferOriginalCover')} hint={t('settings.reading.preferOriginalCoverHint')}>
+        <SettingRow
+          icon={BookImage}
+          label={t('settings.reading.preferOriginalCover')}
+          hint={t('settings.reading.preferOriginalCoverHint')}
+        >
           <Switch
             checked={data.prefer_original_cover}
             onCheckedChange={(v) => update.mutate({ prefer_original_cover: v })}
@@ -138,13 +150,17 @@ export function ReadingSection() {
               </span>
             </p>
             <p className="mb-0!">
-              <span className="font-bold text-[#a8770e] dark:text-[#f2c14e]">{t('settings.reading.previewEmphasis')}</span>
+              <span className="font-bold text-[#a8770e] dark:text-[#f2c14e]">
+                {t('settings.reading.previewEmphasis')}
+              </span>
             </p>
           </div>
         </div>
 
         <SettingRow wide icon={Type} label={t('settings.reading.font')}>
-          {choice(t('settings.reading.font'), 'font_family', ['work', 'serif', 'sans'] as const, (v) => t(`settings.reading.fonts.${v}`))}
+          {choice(t('settings.reading.font'), 'font_family', ['work', 'serif', 'sans'] as const, (v) =>
+            t(`settings.reading.fonts.${v}`),
+          )}
         </SettingRow>
         <SettingRow wide icon={CaseSensitive} label={t('settings.reading.fontSize')}>
           {slider('font_size', 14, 24, 1, 'px')}
@@ -156,7 +172,9 @@ export function ReadingSection() {
           {slider('max_width', 32, 52, 1, t('settings.reading.characters'))}
         </SettingRow>
         <SettingRow wide icon={IndentIncrease} label={t('settings.reading.indent')}>
-          {choice(t('settings.reading.indent'), 'indent', ['work', 'on', 'off'] as const, (v) => t(`settings.reading.indents.${v}`))}
+          {choice(t('settings.reading.indent'), 'indent', ['work', 'on', 'off'] as const, (v) =>
+            t(`settings.reading.indents.${v}`),
+          )}
         </SettingRow>
       </SettingGroup>
 

@@ -1,5 +1,5 @@
 /**
- * 添加 / 编辑供应商（《04-交互与界面设计》9.1）：
+ * 添加 / 编辑供应商：
  *
  *   form  协议、名称、Base URL（预填官方地址）、API Key、价格倍率、额外请求头（折叠）
  *   pick  拉取模型列表勾选，或手动填写模型 ID（已知模型由后端按预设填好能力与官方价格）
@@ -19,7 +19,14 @@ import { useModels, useProviderMutations, useSettings, useUpdateSettings } from 
 import type { ProviderView, VertexOptions } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -61,7 +68,10 @@ export function ProviderDialog({ open, onOpenChange, provider, step: initialStep
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={cn('max-h-[90dvh] min-w-0 sm:max-w-lg', step === 'form' ? 'flex flex-col overflow-hidden' : 'overflow-y-auto')}
+        className={cn(
+          'max-h-[90dvh] min-w-0 sm:max-w-lg',
+          step === 'form' ? 'flex flex-col overflow-hidden' : 'overflow-y-auto',
+        )}
       >
         <DialogHeader className="shrink-0">
           <DialogTitle className="title-book">{title}</DialogTitle>
@@ -91,7 +101,9 @@ export function ProviderDialog({ open, onOpenChange, provider, step: initialStep
             }}
           />
         )}
-        {step === 'test' && current && <ProviderTest provider={current} modelId={modelId} onDone={() => onOpenChange(false)} />}
+        {step === 'test' && current && (
+          <ProviderTest provider={current} modelId={modelId} onDone={() => onOpenChange(false)} />
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -119,7 +131,8 @@ function ProviderForm({
   const [headers, setHeaders] = useState(formatHeaders(provider?.headers))
   const [localError, setLocalError] = useState('')
   const mutation = provider ? updateProvider : createProvider
-  const credentialsRequired = !provider || (protocol === 'vertex' && authMode !== (provider.options?.auth_mode ?? 'api_key'))
+  const credentialsRequired =
+    !provider || (protocol === 'vertex' && authMode !== (provider.options?.auth_mode ?? 'api_key'))
 
   const pickProtocol = (p: RealProtocol) => {
     // 还是上一个协议的默认地址时跟着换；用户改过就保留
@@ -140,7 +153,8 @@ function ProviderForm({
       api_key: apiKey || undefined,
       headers: h,
       price_multiplier: m,
-      options: protocol === 'vertex' ? { auth_mode: authMode, project: project.trim(), location: location.trim() } : undefined,
+      options:
+        protocol === 'vertex' ? { auth_mode: authMode, project: project.trim(), location: location.trim() } : undefined,
     }
     if (provider) {
       updateProvider.mutate({ id: provider.id, input }, { onSuccess: onSaved })
@@ -154,7 +168,12 @@ function ProviderForm({
       <div className="min-h-0 min-w-0 space-y-6 overflow-x-hidden overflow-y-auto px-1 pb-1">
         <div className="space-y-2">
           <Label>{t('settings.providers.form.protocol')}</Label>
-          <RadioGroup value={protocol} onValueChange={(v) => pickProtocol(v as RealProtocol)} disabled={!!provider} className="gap-2">
+          <RadioGroup
+            value={protocol}
+            onValueChange={(v) => pickProtocol(v as RealProtocol)}
+            disabled={!!provider}
+            className="gap-2"
+          >
             {PROTOCOLS.map((p) => (
               <label
                 key={p.id}
@@ -166,7 +185,9 @@ function ProviderForm({
                 <RadioGroupItem value={p.id} className="mt-0.5" />
                 <span className="min-w-0">
                   <span className="block text-sm text-ink">{p.label}</span>
-                  <span className="mt-0.5 block text-xs leading-5 text-ink-faint">{t(`settings.providers.protocols.${p.id}`)}</span>
+                  <span className="mt-0.5 block text-xs leading-5 text-ink-faint">
+                    {t(`settings.providers.protocols.${p.id}`)}
+                  </span>
                 </span>
               </label>
             ))}
@@ -186,7 +207,13 @@ function ProviderForm({
 
         <div className="space-y-2">
           <Label htmlFor="prov-url">{t('settings.providers.form.baseUrl')}</Label>
-          <Input id="prov-url" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} className="font-mono text-[13px]" required />
+          <Input
+            id="prov-url"
+            value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)}
+            className="font-mono text-[13px]"
+            required
+          />
           <p className="text-xs leading-5 text-ink-faint">{t('settings.providers.form.baseUrlHint')}</p>
         </div>
 
@@ -199,7 +226,9 @@ function ProviderForm({
               spellCheck={false}
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={provider ? t('settings.providers.form.apiKeyKeep') : t('settings.providers.vertex.jsonPlaceholder')}
+              placeholder={
+                provider ? t('settings.providers.form.apiKeyKeep') : t('settings.providers.vertex.jsonPlaceholder')
+              }
               required={credentialsRequired}
               rows={4}
               className="field-sizing-fixed h-36 min-w-0 max-w-full resize-none overflow-auto font-mono text-[13px] [overflow-wrap:anywhere]"
@@ -251,7 +280,12 @@ function ProviderForm({
             </div>
             <div className="space-y-2">
               <Label htmlFor="prov-location">{t('settings.providers.vertex.location')}</Label>
-              <Input id="prov-location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="global" />
+              <Input
+                id="prov-location"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="global"
+              />
             </div>
             <p className="text-xs leading-5 text-ink-faint">{t('settings.providers.vertex.hint')}</p>
           </div>
@@ -287,7 +321,10 @@ function ProviderForm({
         </Collapsible>
 
         {(localError || mutation.isError) && (
-          <p role="alert" className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink">
+          <p
+            role="alert"
+            className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink"
+          >
             {localError || errorMessage(mutation.error)}
           </p>
         )}
@@ -370,13 +407,22 @@ function ModelPicker({ provider, onDone }: { provider: ProviderView; onDone: (fi
       )}
       {remote.data && remote.data.length > 0 && (
         <>
-          <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('settings.providers.pick.filter')} />
+          <Input
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder={t('settings.providers.pick.filter')}
+          />
           <ul className="max-h-64 divide-y divide-rule overflow-y-auto rounded-xl border border-rule">
             {ids.map((id) => {
               const has = existing.has(id)
               return (
                 <li key={id}>
-                  <label className={cn('flex items-center gap-3 px-4 py-2.5 text-sm', has ? 'text-ink-faint' : 'cursor-pointer text-ink')}>
+                  <label
+                    className={cn(
+                      'flex items-center gap-3 px-4 py-2.5 text-sm',
+                      has ? 'text-ink-faint' : 'cursor-pointer text-ink',
+                    )}
+                  >
                     <input
                       type="checkbox"
                       className="size-4 accent-[var(--color-primary)]"
@@ -420,11 +466,16 @@ function ModelPicker({ provider, onDone }: { provider: ProviderView; onDone: (fi
             <Plus />
           </Button>
         </div>
-        {chosen.length > 0 && <p className="font-mono text-xs leading-5 break-all text-ink-muted">{chosen.join('、')}</p>}
+        {chosen.length > 0 && (
+          <p className="font-mono text-xs leading-5 break-all text-ink-muted">{chosen.join('、')}</p>
+        )}
       </div>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink">
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink"
+        >
           {error}
         </p>
       )}
@@ -433,7 +484,12 @@ function ModelPicker({ provider, onDone }: { provider: ProviderView; onDone: (fi
         <Button type="button" variant="ghost" onClick={() => onDone()}>
           {t('settings.providers.pick.skip')}
         </Button>
-        <Button type="button" onClick={() => void confirm()} disabled={busy || chosen.length === 0} className="min-w-24">
+        <Button
+          type="button"
+          onClick={() => void confirm()}
+          disabled={busy || chosen.length === 0}
+          className="min-w-24"
+        >
           {t('settings.providers.pick.confirm', { count: chosen.length })}
         </Button>
       </DialogFooter>
@@ -452,7 +508,10 @@ function ProviderTest({ provider, modelId, onDone }: { provider: ProviderView; m
       <p className="text-sm leading-6 text-ink-muted">{t('settings.providers.testing.costNotice')}</p>
       <TestReportView report={testProvider.data} running={testProvider.isPending} model={model?.name} />
       {testProvider.isError && (
-        <p role="alert" className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink">
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink"
+        >
           {errorMessage(testProvider.error)}
         </p>
       )}

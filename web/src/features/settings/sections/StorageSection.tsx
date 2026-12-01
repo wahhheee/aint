@@ -29,12 +29,22 @@ export function StorageSection() {
       <SectionTitle description={t('settings.storage.dataDirHint')}>{t('settings.sections.storage')}</SectionTitle>
       <SettingGroup title={t('settings.storage.folders')}>
         <SettingRow icon={Folder} label={t('settings.storage.dataDir')} hint={path(data.data_dir)}>
-          <Button variant="ghost" size="icon-sm" aria-label={t('settings.storage.copyData')} onClick={() => copy(data.data_dir)}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('settings.storage.copyData')}
+            onClick={() => copy(data.data_dir)}
+          >
             <Copy />
           </Button>
         </SettingRow>
         <SettingRow icon={ScrollText} label={t('settings.storage.logDir')} hint={path(data.log_dir)}>
-          <Button variant="ghost" size="icon-sm" aria-label={t('settings.storage.copyLog')} onClick={() => copy(data.log_dir)}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('settings.storage.copyLog')}
+            onClick={() => copy(data.log_dir)}
+          >
             <Copy />
           </Button>
         </SettingRow>
@@ -47,7 +57,8 @@ export function StorageSection() {
             disabled={collect.isPending}
             onClick={() =>
               collect.mutate(undefined, {
-                onSuccess: (result) => toast(t('distribution.cleanupDone', { count: result.blobs, size: formatBytes(result.bytes) })),
+                onSuccess: (result) =>
+                  toast(t('distribution.cleanupDone', { count: result.blobs, size: formatBytes(result.bytes) })),
                 onError: (e) => toast.error(errorMessage(e)),
               })
             }

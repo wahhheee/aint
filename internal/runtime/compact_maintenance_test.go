@@ -15,8 +15,10 @@ import (
 	"github.com/wahhheee/aint/internal/work"
 )
 
-const initialMemoryIndex = "# 记忆索引\n- tasks.md — 当前目标与线索（钥匙已找到，信件仍未交还）。\n"
-const compactedMemoryIndex = "# 记忆索引\n- tasks.md — 当前目标与线索（钥匙已找到并存入行囊；信件尚未交还，林舟已动身前往码头，需在他离港前送达）。\n"
+const (
+	initialMemoryIndex   = "# 记忆索引\n- tasks.md — 当前目标与线索（钥匙已找到，信件仍未交还）。\n"
+	compactedMemoryIndex = "# 记忆索引\n- tasks.md — 当前目标与线索（钥匙已找到并存入行囊；信件尚未交还，林舟已动身前往码头，需在他离港前送达）。\n"
+)
 
 func maintenanceSave(t *testing.T, e *env) *save.Save {
 	t.Helper()

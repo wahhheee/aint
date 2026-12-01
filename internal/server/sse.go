@@ -15,7 +15,7 @@ import (
 // heartbeat 是 SSE 心跳间隔：保持连接（代理、浏览器的空闲超时），也让客户端及时发现断线。
 const heartbeat = 15 * time.Second
 
-// serveEvents 以 SSE 推送某个主题的事件（《02-技术方案》18.3）。
+// serveEvents 以 SSE 推送某个主题的事件。
 //
 //   - 客户端断线重连时带 Last-Event-ID（EventSource 自动携带；也接受 ?last_event_id=），服务端从环形缓冲补发；
 //   - 存档首次连接或无法补发时发送 session.snapshot，全局主题无法补发时发送 resync；

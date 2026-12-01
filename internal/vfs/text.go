@@ -9,7 +9,7 @@ import (
 	"github.com/goccy/go-yaml"
 )
 
-// mediaKinds 按扩展名识别不以文字读取的文件（与《03-作品格式规范》13.1 的素材格式一致）。
+// mediaKinds 按扩展名识别不以文字读取的文件。
 var mediaKinds = map[string]struct{ kind, mime string }{
 	".png": {"图片", "image/png"}, ".jpg": {"图片", "image/jpeg"}, ".jpeg": {"图片", "image/jpeg"},
 	".webp": {"图片", "image/webp"}, ".gif": {"图片", "image/gif"},
@@ -70,7 +70,7 @@ func sliceLines(lines []string, offset, limit int) (text string, to int, lineCut
 	return b.String(), to, false
 }
 
-// Summary 取文本的一行说明（《02-技术方案》12.6）：frontmatter 的 summary，
+// Summary 取文本的一行说明：frontmatter 的 summary，
 // 否则取正文首个非空行（去掉标题符号，跳过 HTML 注释与分隔线），最多 60 字。
 func Summary(text string) string {
 	text = strings.ReplaceAll(strings.TrimPrefix(text, bom), "\r\n", "\n")

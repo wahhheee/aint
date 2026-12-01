@@ -1,6 +1,6 @@
 // Package work 负责作品：解析、编译（→ Model）、校验报告、导入、版本管理、开发目录。
 //
-// 数据流（《02-技术方案》5.1）：
+// 数据流：
 //
 //	来源（zip / 浏览器文件夹 / 本机目录 / 内置 / GitHub / URL / 开发目录）
 //	  → FileSet：路径规范化（NFC）与冲突检查、定位作品根、忽略规则、    fileset.go、archive.go、upload.go、ignore.go

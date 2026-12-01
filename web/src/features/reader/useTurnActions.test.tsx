@@ -49,7 +49,9 @@ describe('会话恢复', () => {
   })
   it('提交冲突显示原因并请求完整同步，不清空待发送内容', async () => {
     const version = useReader.getState().resyncVersion
-    vi.mocked(api.saves.submit).mockRejectedValue(new ApiError('conflict', '上一回合还在进行中', 409, { turn_id: 'other' }))
+    vi.mocked(api.saves.submit).mockRejectedValue(
+      new ApiError('conflict', '上一回合还在进行中', 409, { turn_id: 'other' }),
+    )
     expect(await actions().current.submitText('推门')).toBe(false)
     expect(toast.error).toHaveBeenCalledWith('上一回合还在进行中')
     expect(useReader.getState().resyncVersion).toBe(version + 1)
@@ -57,9 +59,11 @@ describe('会话恢复', () => {
   })
 
   it('可停止从快照恢复的排队输入', async () => {
-    useReader
-      .getState()
-      .dispatch({ id: 1, type: 'turn.pending', data: { turn_id: 'queued', parent_id: '', input: { kind: 'free', text: '继续' } } })
+    useReader.getState().dispatch({
+      id: 1,
+      type: 'turn.pending',
+      data: { turn_id: 'queued', parent_id: '', input: { kind: 'free', text: '继续' } },
+    })
     await actions().current.stop()
     expect(api.saves.cancel).toHaveBeenCalledWith('save', 'queued')
   })
@@ -76,7 +80,9 @@ afterEach(cleanup)
 function actions(timeline?: Timeline, beforeAction?: () => Promise<boolean>) {
   const client = new QueryClient()
   return renderHook(() => useTurnActions('save', [follow], timeline, beforeAction), {
-    wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
   }).result
 }
 
@@ -97,7 +103,7 @@ describe('设置保存与回合提交', () => {
   })
 
   it('保存未完成时保留输入，不确认命令或启动回合操作', async () => {
-    const a = actions(operationTimeline, async () => false)
+    const a = actions(operationTimeline, () => Promise.resolve(false))
     expect(await a.current.submitText('推门')).toBe(false)
     expect(await a.current.submitText('/follow 林舟')).toBe(false)
     expect(await a.current.choose({ id: 'b', label: '跟着林舟', command: '/follow 林舟' })).toBe(false)
@@ -158,7 +164,14 @@ describe('失败重试', () => {
     useReader.getState().dispatch({
       id: 1,
       type: 'turn.failed',
-      data: { turn_id: 'failed', node_id: 'failed', parent_id: 'opening', code: 'network', message: '上游失败', recoverable: true },
+      data: {
+        turn_id: 'failed',
+        node_id: 'failed',
+        parent_id: 'opening',
+        code: 'network',
+        message: '上游失败',
+        recoverable: true,
+      },
     })
     expect(await a.current.retry()).toBe(true)
     expect(api.saves.submit).toHaveBeenCalledTimes(1)
@@ -171,7 +184,13 @@ describe('失败重试', () => {
     useReader.getState().dispatch({
       id: 1,
       type: 'turn.failed',
-      data: { turn_id: 'failed', input: { kind: 'choice', choice_id: 'a' }, code: 'network', message: '上游失败', recoverable: true },
+      data: {
+        turn_id: 'failed',
+        input: { kind: 'choice', choice_id: 'a' },
+        code: 'network',
+        message: '上游失败',
+        recoverable: true,
+      },
     })
     await a.current.retry()
     expect(api.saves.submit).toHaveBeenCalledTimes(2)

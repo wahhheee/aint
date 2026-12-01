@@ -9,7 +9,7 @@ import (
 	"github.com/wahhheee/aint/internal/pkg/fsx"
 )
 
-// Dirs 是数据目录的布局（《02-技术方案》4.1）。
+// Dirs 是数据目录的布局。
 //
 //	aint-data/
 //	├── aint.db           SQLite（WAL）：作品、存档、全部设置

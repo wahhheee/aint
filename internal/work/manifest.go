@@ -1,6 +1,6 @@
 package work
 
-// Manifest 是 work.yaml（《03-作品格式规范》第 5 节）。
+// Manifest 是 work.yaml。
 // 同时带 yaml 与 json 标签：yaml 用于解析作品，json 用于存库（work_versions.manifest）与 API。
 //
 // 默认值的处理方式：先用 defaultManifest() 填好默认值，再把 YAML 解码到它上面——

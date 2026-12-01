@@ -4,7 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { errorMessage } from '@/api/errors'
-import { useAccessActions, useAccessStatus, useGitHubToken, useSetGitHubToken, useSettings, useUpdateSettings } from '@/api/queries'
+import {
+  useAccessActions,
+  useAccessStatus,
+  useGitHubToken,
+  useSetGitHubToken,
+  useSettings,
+  useUpdateSettings,
+} from '@/api/queries'
 import { confirmAction } from '@/components/common/confirm'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,7 +41,8 @@ function PasswordControl({ enabled }: { enabled: boolean }) {
     if (!next) setCurrent('')
     setOpen(next)
   }
-  const save = (next: string) => password.mutate({ current, password: next }, { onError: failure, onSuccess: () => changeOpen(false) })
+  const save = (next: string) =>
+    password.mutate({ current, password: next }, { onError: failure, onSuccess: () => changeOpen(false) })
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
@@ -52,7 +60,8 @@ function PasswordControl({ enabled }: { enabled: boolean }) {
           onSubmit={(e) => {
             e.preventDefault()
             const fields = new FormData(e.currentTarget)
-            const next = String(fields.get('password'))
+            const next = fields.get('password')
+            if (typeof next !== 'string') return
             if (next !== fields.get('repeat')) {
               toast.error(t('access.mismatch'))
               return
@@ -136,7 +145,8 @@ function GitHubTokenControl({ configured }: { configured: boolean }) {
           className="grid gap-5"
           onSubmit={(e) => {
             e.preventDefault()
-            save(String(new FormData(e.currentTarget).get('token')))
+            const token = new FormData(e.currentTarget).get('token')
+            if (typeof token === 'string') save(token)
           }}
         >
           <Label className="grid gap-2">
@@ -145,7 +155,13 @@ function GitHubTokenControl({ configured }: { configured: boolean }) {
           </Label>
           <DialogFooter className="border-t border-rule pt-4">
             {configured && (
-              <Button type="button" variant="ghost" className="sm:mr-auto" disabled={mutation.isPending} onClick={() => save('')}>
+              <Button
+                type="button"
+                variant="ghost"
+                className="sm:mr-auto"
+                disabled={mutation.isPending}
+                onClick={() => save('')}
+              >
                 {t('access.removeToken')}
               </Button>
             )}

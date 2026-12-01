@@ -79,7 +79,15 @@ function InspectButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-export function OperationNotices({ headId, onRetry, onContinue }: { headId?: string; onRetry: () => void; onContinue: () => void }) {
+export function OperationNotices({
+  headId,
+  onRetry,
+  onContinue,
+}: {
+  headId?: string
+  onRetry: () => void
+  onContinue: () => void
+}) {
   const { t } = useTranslation()
   const { saveId, actions, inspect } = useReaderContext()
   const failure = useReader((s) => s.failure)
@@ -116,7 +124,9 @@ export function OperationNotices({ headId, onRetry, onContinue }: { headId?: str
             </>
           }
         >
-          {stopped && !failure.operation ? t(failure.nodeId ? 'reader.partialKept' : 'reader.turnNotSaved') : failure.message}
+          {stopped && !failure.operation
+            ? t(failure.nodeId ? 'reader.partialKept' : 'reader.turnNotSaved')
+            : failure.message}
         </ResultNotice>
       )}
       {compact && (

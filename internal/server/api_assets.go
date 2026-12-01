@@ -11,7 +11,7 @@ import (
 	"github.com/wahhheee/aint/internal/pkg/errs"
 )
 
-// asset 提供作品素材：GET /api/v1/assets/{hash}?w=（《02-技术方案》18.2）。
+// asset 提供作品素材：GET /api/v1/assets/{hash}?w=。
 //
 //   - 只提供作品文件引用过的 blob（不能借此读取存档消息等其他内容）；
 //   - 内容寻址，可以永久缓存；

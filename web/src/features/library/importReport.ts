@@ -48,9 +48,11 @@ export function reportText(p: ImportPreview): string {
   const n = countIssues(p.report.issues)
   const head = [
     `${p.work.title || p.source.name || ''} ${p.work.version}${p.work.id ? `（${p.work.id}）` : ''}`.trim(),
-    [t('import.counts.error', { n: n.error }), t('import.counts.warning', { n: n.warning }), t('import.counts.info', { n: n.info })].join(
-      t('import.countSeparator'),
-    ),
+    [
+      t('import.counts.error', { n: n.error }),
+      t('import.counts.warning', { n: n.warning }),
+      t('import.counts.info', { n: n.info }),
+    ].join(t('import.countSeparator')),
   ]
   const lines = sortIssues(p.report.issues).map((i) => {
     const parts = [`[${t(`work.levels.${i.level}`)}]`, i.code, issueLocation(i), i.message].filter(Boolean)

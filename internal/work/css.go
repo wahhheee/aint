@@ -21,7 +21,7 @@ var (
 	reCSSAnimation = regexp.MustCompile(`(?i)(animation(?:-name)?\s*:)([^;{}]*)`)
 )
 
-// ScopeCSS 校验作品的 custom.css 并把它限制在阅读页内（《02-技术方案》17）：
+// ScopeCSS 校验作品的 custom.css 并把它限制在阅读页内：
 //
 //   - 不允许 @import、外部 url()、:root、反斜杠转义（转义可以拼出被拦截的写法）与 image-set() 等；
 //   - url(asset:ID) 换成作品素材的地址；

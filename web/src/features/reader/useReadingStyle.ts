@@ -29,14 +29,15 @@ export function useReadingStyle(r?: ReadingSettings, theme?: ThemeReading): CSSP
       if (theme.paragraph_spacing) style['--reading-gap'] = theme.paragraph_spacing
       if (theme.indent) style['--reading-indent'] = theme.indent
     }
-    if (!r) return style as CSSProperties
-    if (r.font_family !== 'work') style['--reading-font'] = r.font_family === 'sans' ? 'var(--font-ui)' : 'var(--font-book)'
+    if (!r) return style
+    if (r.font_family !== 'work')
+      style['--reading-font'] = r.font_family === 'sans' ? 'var(--font-ui)' : 'var(--font-book)'
     style['--reading-size'] = `${r.font_size}px`
     const custom = (k: keyof typeof DEFAULTS) => !theme || r[k] !== DEFAULTS[k]
     if (custom('line_height')) style['--reading-leading'] = String(r.line_height)
     if (custom('paragraph_spacing')) style['--reading-gap'] = `${r.paragraph_spacing}em`
     if (custom('max_width')) style['--reading-width'] = `${r.max_width}em`
     if (r.indent !== 'work' || !theme?.indent) style['--reading-indent'] = r.indent === 'off' ? '0' : '2em'
-    return style as CSSProperties
+    return style
   }, [r, theme])
 }

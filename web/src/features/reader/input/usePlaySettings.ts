@@ -29,7 +29,9 @@ export function usePlaySettings(save: Save) {
     if (pending.current) return pending.current
     if (!panel) return Promise.resolve(true)
     if (formRef.current && !formRef.current.reportValidity()) return Promise.resolve(false)
-    const changes = Object.fromEntries(Object.entries(patch).filter(([k, v]) => v !== save.settings[k as keyof SaveSettings]))
+    const changes = Object.fromEntries(
+      Object.entries(patch).filter(([k, v]) => v !== save.settings[k as keyof SaveSettings]),
+    )
     if (Object.keys(changes).length === 0) {
       setPanel(null)
       return Promise.resolve(true)
@@ -42,12 +44,16 @@ export function usePlaySettings(save: Save) {
       return false
     }
     const persist = async () => {
-      if (value.narrator_model !== save.settings.narrator_model && !(await confirmAction(t('playSettings.switchWarning'), 'model_switch')))
+      if (
+        value.narrator_model !== save.settings.narrator_model &&
+        !(await confirmAction(t('playSettings.switchWarning'), 'model_switch'))
+      )
         return discard()
       const budget = value.context_budget || global.data?.context.budget || 0
       const current = save.settings.context_budget || global.data?.context.budget
       if (!(await confirmContextBudget(budget, current))) return discard()
-      if (value.helpers && !save.settings.helpers && !(await confirmAction(t('background.helperCost')))) return discard()
+      if (value.helpers && !save.settings.helpers && !(await confirmAction(t('background.helperCost'))))
+        return discard()
       const reader = useReader.getState()
       if (selectBusy(reader) || reader.compacting) return false
       try {

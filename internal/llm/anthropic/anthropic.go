@@ -1,6 +1,6 @@
 // Package anthropic 是 Anthropic Messages 协议适配器（标准库实现，D-44）。
 //
-// 请求（《02-技术方案》7.4）：
+// 请求：
 //   - 顺序 tools → system → messages；L0、L1 为两个 system 文本块；
 //   - 缓存断点（Caps.Cache = "breakpoints" 时）：中立请求中带 CacheMark 的块（L1 末尾、L3 末尾、L4 末尾）
 //     加最后一个可缓存块（滚动断点）；新增内容达到 20 个位置时保留前一次 user 末尾的历史锚点，

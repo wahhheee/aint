@@ -78,7 +78,10 @@ describe('pickedFromDropped', () => {
 
   it('拖入 zip 包', async () => {
     const zip = new File(['PK'], '雾港来信.zip', { type: 'application/zip' })
-    expect(await pickedFromDropped([{ entry: fileEntry('/雾港来信.zip', 'PK'), file: zip }])).toEqual({ kind: 'zip', file: zip })
+    expect(await pickedFromDropped([{ entry: fileEntry('/雾港来信.zip', 'PK'), file: zip }])).toEqual({
+      kind: 'zip',
+      file: zip,
+    })
     // 不支持目录条目的浏览器：只有文件
     expect(await pickedFromDropped([{ entry: null, file: zip }])).toEqual({ kind: 'zip', file: zip })
   })
@@ -105,7 +108,9 @@ describe('pickedFromDropped', () => {
       isDirectory: true,
       name: 'broken',
       fullPath: '/broken',
-      createReader: () => ({ readEntries: (_ok: unknown, fail: (e: Error) => void) => fail(new Error('NotReadableError')) }),
+      createReader: () => ({
+        readEntries: (_ok: unknown, fail: (e: Error) => void) => fail(new Error('NotReadableError')),
+      }),
     } as unknown as FileSystemDirectoryEntry
     expect(await pickedFromDropped([{ entry: broken, file: null }])).toEqual({ kind: 'problem', problem: 'readFailed' })
   })

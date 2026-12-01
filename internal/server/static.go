@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// csp 是页面的内容安全策略（《02-技术方案》19）：作品内容不执行，面板 HTML 另经前端净化。
+// csp 是页面的内容安全策略：作品内容不执行，面板 HTML 另经前端净化。
 const csp = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; " +
 	"style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'"
 

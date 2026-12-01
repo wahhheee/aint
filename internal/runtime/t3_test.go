@@ -1,6 +1,6 @@
 package runtime_test
 
-// 测试作品 T3（《雾港来信》，玩法型）的回归用例（M2-14）：用假模型走一遍作品用到的声明式原语——
+// 测试作品 T3（《雾港来信》，玩法型）的回归用例：用假模型走一遍作品用到的声明式原语——
 // 开局表单、静态开场与选项、查阅设定、状态更新与面板（含 render 片段与抽屉）、掷骰、带样式与命令的选项、
 // 带参数的命令、输入模式、常驻图片与看图、作品主题与样式标签的深色颜色。
 
@@ -42,8 +42,10 @@ func TestT3Primitives(t *testing.T) {
 	var reqs []*llm.Request
 	e := setupWith(t, recordingProvider{Provider: fake.New(script), reqs: &reqs})
 	ctx := context.Background()
-	sv, err := e.saves.Create(ctx, save.CreateParams{WorkID: "aint.misty-harbor",
-		Form: map[string]any{"player.name": "阿遥", "player.trait": "记忆"}, Settings: save.Settings{Pace: "medium", Reasoning: "low"}})
+	sv, err := e.saves.Create(ctx, save.CreateParams{
+		WorkID: "aint.misty-harbor",
+		Form:   map[string]any{"player.name": "阿遥", "player.trait": "记忆"}, Settings: save.Settings{Pace: "medium", Reasoning: "low"},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,8 +101,10 @@ func TestT3Primitives(t *testing.T) {
 	}
 
 	// 命令输入附带的选项 ID 同样必须存在于当前选项中。
-	if _, err := e.mgr.Submit(ctx, sv.ID, save.TurnInput{Kind: save.InputCommand, ChoiceID: "missing",
-		Command: &save.CommandCall{Name: "follow", Args: map[string]string{"who": "林舟"}}}); err != nil {
+	if _, err := e.mgr.Submit(ctx, sv.ID, save.TurnInput{
+		Kind: save.InputCommand, ChoiceID: "missing",
+		Command: &save.CommandCall{Name: "follow", Args: map[string]string{"who": "林舟"}},
+	}); err != nil {
 		t.Fatal(err)
 	}
 	failed := waitFor(t, sub, event.TurnFailed).Data.(event.TurnFailedData)

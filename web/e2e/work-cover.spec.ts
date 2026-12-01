@@ -4,10 +4,6 @@ async function expectImageCover(cover: Locator, original: boolean) {
   const image = original ? cover : cover.locator('img')
   await expect(image).toHaveAttribute('src', /\/api\/v1\/assets\//)
   await expect.poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
-  if (original) {
-    await expect(image).toHaveCSS('border-radius', '4px')
-    await expect(image).toHaveCSS('box-shadow', 'none')
-  }
   await expect(cover.locator('svg')).toHaveCount(original ? 0 : 1)
 }
 

@@ -104,6 +104,7 @@ func (d *draft) VFS() vfs.FS                  { return d.vfs }
 func (d *draft) OfferChoices(item save.DisplayItem) {
 	d.choices = &item
 }
+
 func (d *draft) ShowCard(item save.DisplayItem) {
 	d.display = append(d.display, item)
 	if d.onCard != nil {
@@ -152,7 +153,7 @@ func (d *draft) lastText() string {
 	return ""
 }
 
-// addToolSummary 在玩家界面上合并显示读取类工具："翻阅了 N 份资料"（10.3）。
+// addToolSummary 在玩家界面上合并显示读取类工具："翻阅了 N 份资料"。
 func (d *draft) addToolSummary(n int) {
 	if n <= 0 {
 		return

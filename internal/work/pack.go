@@ -30,8 +30,10 @@ func WriteZip(w io.Writer, set *FileSet) error {
 		if len(payload) >= len(data) || (len(data) > bombMinSize && len(data)/max(len(payload), 1) > bombRatio) {
 			method, payload = zip.Store, data
 		}
-		h := &zip.FileHeader{Name: p, Flags: 0x800, Method: method, CRC32: crc32.ChecksumIEEE(data),
-			CompressedSize64: uint64(len(payload)), UncompressedSize64: uint64(len(data))}
+		h := &zip.FileHeader{
+			Name: p, Flags: 0x800, Method: method, CRC32: crc32.ChecksumIEEE(data),
+			CompressedSize64: uint64(len(payload)), UncompressedSize64: uint64(len(data)),
+		}
 		h.Modified = time.Date(1980, time.January, 1, 0, 0, 0, 0, time.UTC)
 		h.ModifiedDate = 33 //nolint:staticcheck // CreateRaw 不从 Modified 转换 DOS 日期；确定性归档必须显式填写两个时间表示。
 		h.SetMode(0o644)

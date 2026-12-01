@@ -23,7 +23,11 @@ export function VersionList({ work }: { work: WorkDetail }) {
   const [importing, setImporting] = useState(false)
   const busy = actions.check.isPending || actions.remove.isPending
   const remove = async (id?: string) => {
-    if (!(await confirmAction(t(id ? 'distribution.deleteVersionConfirm' : 'distribution.deleteWorkConfirm', { count: work.save_count }))))
+    if (
+      !(await confirmAction(
+        t(id ? 'distribution.deleteVersionConfirm' : 'distribution.deleteWorkConfirm', { count: work.save_count }),
+      ))
+    )
       return
     try {
       await actions.remove.mutateAsync(id)
@@ -51,7 +55,9 @@ export function VersionList({ work }: { work: WorkDetail }) {
               )}
               <span className="ml-auto text-xs text-ink-faint tabular">{formatDateTime(v.imported_at)}</span>
             </div>
-            <p className="text-xs break-all text-ink-muted">{v.source.repo || v.source.url || v.source.path || v.source.name}</p>
+            <p className="text-xs break-all text-ink-muted">
+              {v.source.repo || v.source.url || v.source.path || v.source.name}
+            </p>
             {v.changelog && <p className="text-sm whitespace-pre-wrap text-ink-muted">{v.changelog}</p>}
             {v.source.ref && (
               <p className="text-xs break-all text-ink-faint">

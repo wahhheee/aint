@@ -50,7 +50,7 @@ func (m *Manager) lightModel(ctx context.Context) (llm.Provider, *llm.Model, boo
 	return p, model, true
 }
 
-// token 估算的校准（《02-技术方案》8.5）：按模型记录"实际输入 ÷ 估算"的指数滑动平均，估算时乘上它。
+// token 估算的校准：按模型记录"实际输入 ÷ 估算"的指数滑动平均，估算时乘上它。
 // 只在内存中，程序重启后从 1 开始重新校准；估算只用于触发整理与界面显示，计费以 API 返回为准。
 type calibration struct {
 	mu     sync.Mutex
@@ -93,7 +93,8 @@ func (m *Manager) estimate(model *llm.Model, req *llm.Request) int {
 
 // estimateHistory 估算以 epoch 与 history 开头的请求（本回合消息为空）的输入 token。
 func (m *Manager) estimateHistory(ctx context.Context, sv *save.Save, w *work.Model, fs prompts.FeatureSet, model *llm.Model,
-	root *save.Node, epoch string, history []llm.Message) (int, error) {
+	root *save.Node, epoch string, history []llm.Message,
+) (int, error) {
 	initState, err := m.d.Saves.LoadState(ctx, root.StateHash)
 	if err != nil {
 		return 0, err

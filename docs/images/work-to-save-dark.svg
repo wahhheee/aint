@@ -1,0 +1,50 @@
+<!-- 由 work-to-save.svg 与 render-dark.mjs 生成。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="570" height="366" viewBox="0 0 570 366" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">作品的记忆约定如何用于游玩</title>
+  <desc id="desc">模型按需查阅作者设定，并按作品的记忆约定更新当前分支的笔记。保存回合后，模型可以在后续回合读取笔记、查阅原文。</desc>
+  <style>
+    svg { --ink:#e6edf1; --sub:#bac7cd; --soft:#94a5ad; --gold:#e5b97a; --teal:#84d7c2; --plum:#e0aed4; --blue:#9bc6ec; color:var(--ink) }
+    text { font-family:system-ui,"Microsoft YaHei",sans-serif; fill:var(--ink) }
+    .path { font:600 23px ui-monospace,Consolas,monospace; fill:currentColor }
+    .body { font-size:18px } .aside { font-size:16px; fill:var(--sub) }
+    .sample { font:16px ui-monospace,Consolas,monospace; fill:var(--sub) }
+    .work { color:var(--gold) } .memory { color:var(--teal) } .history { color:var(--plum) } .uploads { color:var(--blue) }
+    .drawing,.limb { fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round }
+    .drawing { stroke-width:1.9 } .limb { stroke-width:2 }
+    .thin { stroke-width:1 } .tint { fill:currentColor; fill-opacity:.10 }
+    .dot { fill:currentColor; stroke:none }
+    .heading { font-size:22px; font-weight:650 }
+  </style>
+  <defs>
+    <g id="books"><path class="tint" d="m4 27 30-15 37 13-29 16zM4 33l38 14 29-16v6L42 53 4 39z"/><path d="m4 27 30-15 37 13-29 16L4 27v6l38 14 29-16v-6M42 41v6m-35-6 35 13 29-16M11 47l31 12 25-14"/><path class="tint" d="m10 18 21-11 14 1 10-5 15 4-24 15-12-2-12 6z"/><path d="m10 18 21-11q8-1 14 1 4-5 10-5l15 4-24 15q-6-3-12-2l-12 6zM45 8 34 20m-15-3 14-7m-10 9 12-6m15-1 9-5"/></g>
+    <g id="pen"><path class="tint" d="M10 13 43 3l16 5v39l-34 12-15-6z"/><path d="m10 13 33-10 16 5-34 12zM10 13v40l15 6 34-12V8M25 20v39m5-29 17-6m-17 12 12-4"/><path d="m44 47 3-9L64 19l6 5-17 19zM47 38l6 5m9-21 5 4"/></g>
+  </defs>
+  <g text-anchor="middle" class="work">
+    <use href="#books" transform="translate(112 5) scale(.9)" class="drawing"/>
+    <text x="145" y="82" class="heading">作品设定</text>
+    <text x="145" y="108" class="sample">lore/*.md</text>
+  </g>
+  <g text-anchor="middle" class="memory">
+    <use href="#pen" transform="translate(392 5) scale(.9)" class="drawing"/>
+    <text x="425" y="82" class="heading">作品的记忆约定</text>
+    <text x="425" y="108" class="sample">prompts/memory.md</text>
+  </g>
+  <g class="limb work"><path d="M145 123v13q0 18 18 18h69m-5-4 5 4-5 4"/></g>
+  <g class="limb memory"><path d="M425 123v13q0 18-18 18h-69m5-4-5 4 5 4"/></g>
+  <text x="145" y="182" text-anchor="middle" class="aside">需要时查 /work/lore/</text>
+  <text x="425" y="182" text-anchor="middle" class="aside">随写作要求交给模型</text>
+  <g text-anchor="middle">
+    <text x="285" y="162" class="heading">模型</text>
+    <path class="limb" d="M285 181v27m-4-5 4 5 4-5"/>
+    <text x="285" y="239" class="heading">保存到当前分支</text>
+  </g>
+  <g class="limb"><path class="memory" d="M280 253q0 17-19 17h-98q-18 0-18 17"/><path class="history" d="M290 253q0 17 19 17h98q18 0 18 17"/></g>
+  <g text-anchor="middle" class="memory">
+    <text x="145" y="317" class="path">/memory/</text>
+    <text x="145" y="346" class="body">模型按需写笔记、建索引</text>
+  </g>
+  <g text-anchor="middle" class="history">
+    <text x="425" y="317" class="path">/transcript/</text>
+    <text x="425" y="346" class="body">AINT 按回合保留原文</text>
+  </g>
+</svg>

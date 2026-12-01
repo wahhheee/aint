@@ -121,8 +121,10 @@ func (b *Builder) Build(ctx context.Context, in BuildInput) (*Built, error) {
 }
 
 func (b *Builder) prefix(ctx context.Context, in BuildInput) (*prefix, error) {
-	key := strings.Join([]string{prompts.Version, in.Work.VersionID, in.Work.TreeHash, in.Features.Signature(), in.InitialStateHash,
-		strconv.Itoa(in.Model.Caps.ImageMaxEdge), store.HashBytes(jsonx.MustMarshal(in.Tools))}, "|")
+	key := strings.Join([]string{
+		prompts.Version, in.Work.VersionID, in.Work.TreeHash, in.Features.Signature(), in.InitialStateHash,
+		strconv.Itoa(in.Model.Caps.ImageMaxEdge), store.HashBytes(jsonx.MustMarshal(in.Tools)),
+	}, "|")
 	if p, ok := b.cache.Get(key); ok {
 		return p, nil
 	}

@@ -9,7 +9,13 @@ import { MarkupProvider, type MarkupContextValue } from '@/markup/context'
 import { PanelHTML } from './PanelHTML'
 import { sanitizeStyle } from './sanitize'
 
-const lin: AssetRef = { id: 'lin', path: 'assets/characters/lin.webp', kind: 'image', role: 'reference', url: '/api/v1/assets/abc' }
+const lin: AssetRef = {
+  id: 'lin',
+  path: 'assets/characters/lin.webp',
+  kind: 'image',
+  role: 'reference',
+  url: '/api/v1/assets/abc',
+}
 const ctx: MarkupContextValue = {
   tags: new Set(),
   workTags: new Map(),
@@ -50,7 +56,9 @@ describe('PanelHTML 净化', () => {
   })
 
   it('style 只保留排版属性', () => {
-    const c = view(`<span style="color: #b8860b; position: fixed; background: url(https://x); font-weight: bold">金</span>`)
+    const c = view(
+      `<span style="color: #b8860b; position: fixed; background: url(https://x); font-weight: bold">金</span>`,
+    )
     const style = c.querySelector('span')?.getAttribute('style') ?? ''
     expect(style).toContain('color')
     expect(style).toContain('font-weight')
@@ -58,7 +66,9 @@ describe('PanelHTML 净化', () => {
   })
 
   it('ui-image 按素材引用显示图片，找不到时显示说明文字', () => {
-    const c = view(`<ui-image src="lin" alt="林舟" size="sm"></ui-image><ui-image src="nobody" alt="不存在的图"></ui-image>`)
+    const c = view(
+      `<ui-image src="lin" alt="林舟" size="sm"></ui-image><ui-image src="nobody" alt="不存在的图"></ui-image>`,
+    )
     expect(c.querySelector('img')?.getAttribute('src')).toBe('/api/v1/assets/abc')
     expect(c.textContent).toContain('不存在的图')
   })

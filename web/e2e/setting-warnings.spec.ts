@@ -87,6 +87,8 @@ test('不再提示分别记忆模型与预算，刷新和其他存档仍生效',
     await otherContext.close()
     await page.goto('/')
     for (const id of saves) await request.delete(`/api/v1/saves/${id}`)
-    await request.patch('/api/v1/settings', { data: { dismissed_warnings: original.dismissed_warnings, context: original.context } })
+    await request.patch('/api/v1/settings', {
+      data: { dismissed_warnings: original.dismissed_warnings, context: original.context },
+    })
   }
 })

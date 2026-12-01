@@ -12,7 +12,11 @@ function targetAt(element: EventTarget | null) {
   return { folder: parentFolder(path), collapsed: false }
 }
 
-export function useTreeDrag(paths: ReadonlySet<string>, expand: (path: string) => void, move: (from: string, to: string) => void) {
+export function useTreeDrag(
+  paths: ReadonlySet<string>,
+  expand: (path: string) => void,
+  move: (from: string, to: string) => void,
+) {
   const source = useRef<string | null>(null)
   const hover = useRef<{ x: number; y: number; folder: string; timer: ReturnType<typeof setTimeout> } | null>(null)
   const [target, setTarget] = useState<string | null>(null)
@@ -73,7 +77,8 @@ export function useTreeDrag(paths: ReadonlySet<string>, expand: (path: string) =
     clearHover()
     const timer = setTimeout(() => {
       const element = document.elementFromPoint(x, y)
-      if (source.current === from && element?.closest('[data-entry-path]')?.getAttribute('data-entry-path') === folder) expand(folder)
+      if (source.current === from && element?.closest('[data-entry-path]')?.getAttribute('data-entry-path') === folder)
+        expand(folder)
     }, 1000)
     hover.current = { folder, x, y, timer }
   }

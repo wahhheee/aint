@@ -79,7 +79,7 @@ type Play struct {
 	AutoDebug   bool   `json:"auto_debug"` // 进入游玩页时自动开启当前存档的调试记录。
 }
 
-// Context 是上下文整理的默认参数（《04-交互与界面设计》9.4）；存档设置可以单独覆盖（save.Settings）。
+// Context 是上下文整理的默认参数；存档设置可以单独覆盖（save.Settings）。
 type Context struct {
 	MaxCalls     int    `json:"max_calls"` // 0 沿用运行时默认上限
 	MaxToolCalls int    `json:"max_tool_calls"`
@@ -89,7 +89,7 @@ type Context struct {
 	Mode         string `json:"mode"`        // inline（主笔在原上下文中整理，复用缓存）| separate（轻量模型单独整理）
 }
 
-// Defaults 返回默认设置（《04-交互与界面设计》10.2、9.4）。
+// Defaults 返回默认设置。
 func Defaults() Settings {
 	return Settings{
 		Listen:              "127.0.0.1",

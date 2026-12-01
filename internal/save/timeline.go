@@ -3,6 +3,8 @@ package save
 import (
 	"context"
 	"slices"
+
+	"github.com/wahhheee/aint/internal/pkg/jsonx"
 )
 
 // Versions 是某回合在兄弟节点（同一父节点的多个版本）中的位置，用于"‹ 2/3 ›"切换。
@@ -44,8 +46,7 @@ type Timeline struct {
 }
 
 // Timeline 返回进度线上的节点（回合、编辑、整理），before 为空时取最新的 limit 个，否则取 before 之前的 limit 个。
-//
-// TODO(M5-11)：2,000 回合级别的存档需要按深度直接分页查询（目前先取整条进度线再切片），并批量查询兄弟数。
+// 补选项节点绑定原回合，即使附在分页边界之后，也属于该回合的展示内容。
 func (s *Service) Timeline(ctx context.Context, saveID, before string, limit int) (*Timeline, error) {
 	sv, line, err := s.ProgressLine(ctx, saveID)
 	if err != nil {
@@ -65,6 +66,23 @@ func (s *Service) Timeline(ctx context.Context, saveID, before string, limit int
 		tl.HasMore = true
 		turns = turns[len(turns)-limit:]
 	}
+	var parents []string
+	for _, n := range turns {
+		if n.Kind == KindTurn {
+			parents = append(parents, versionParent(n))
+		}
+	}
+	groups, err := s.siblingGroups(ctx, saveID, parents)
+	if err != nil {
+		return nil, err
+	}
+	choices := make(map[string][]*Node)
+	for _, n := range line {
+		if n.Kind == KindChoices && n.Meta.Operation != nil {
+			id := n.Meta.Operation.NodeID
+			choices[id] = append(choices[id], n)
+		}
+	}
 	for _, n := range turns {
 		tn := TimelineNode{
 			ID: n.ID, ParentID: n.ParentID, Kind: n.Kind, Status: n.Status, TurnNo: n.TurnNo, CreatedAt: n.CreatedAt,
@@ -72,12 +90,10 @@ func (s *Service) Timeline(ctx context.Context, saveID, before string, limit int
 			SummaryFrom: n.Meta.SummaryFrom, SummaryTo: n.Meta.SummaryTo, KeepFromTurn: n.Meta.KeepFromTurn, CompactReason: n.Meta.CompactReason,
 		}
 		if n.Kind == KindTurn {
-			if tn.Display, err = s.TurnDisplay(ctx, line, n); err != nil {
+			if tn.Display, err = s.TurnDisplay(ctx, choices[n.ID], n); err != nil {
 				return nil, err
 			}
-			if tn.Versions, err = s.versions(ctx, n); err != nil {
-				return nil, err
-			}
+			tn.Versions = turnVersions(n.ID, groups[versionParent(n)])
 		}
 		tl.Nodes = append(tl.Nodes, tn)
 	}
@@ -86,40 +102,55 @@ func (s *Service) Timeline(ctx context.Context, saveID, before string, limit int
 
 // Siblings 返回与回合 n 同一父节点的全部回合版本（按创建先后），含 n 自身。
 func (s *Service) Siblings(ctx context.Context, n *Node) ([]string, error) {
-	parent := n.Meta.VersionParent
-	if parent == "" {
-		parent = n.ParentID
+	parent := versionParent(n)
+	groups, err := s.siblingGroups(ctx, n.SaveID, []string{parent})
+	return groups[parent], err
+}
+
+// 重写期间的整理可能改变节点的物理父级。版本切换按回合的逻辑父级分组。
+func versionParent(n *Node) string {
+	if n.Meta.VersionParent != "" {
+		return n.Meta.VersionParent
 	}
-	rows, err := s.db.Read().QueryContext(ctx,
-		`SELECT id FROM nodes WHERE save_id = ? AND COALESCE(NULLIF(json_extract(meta, '$.version_parent'), ''), parent_id) = ? AND kind = 'turn' ORDER BY created_at, id`, n.SaveID, parent)
+	return n.ParentID
+}
+
+func (s *Service) siblingGroups(ctx context.Context, saveID string, parents []string) (map[string][]string, error) {
+	if len(parents) == 0 {
+		return nil, nil
+	}
+	keys, err := jsonx.Marshal(parents)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.Read().QueryContext(ctx, `
+		SELECT id, COALESCE(NULLIF(json_extract(meta, '$.version_parent'), ''), parent_id) AS version_group
+		FROM nodes WHERE save_id = ? AND kind = 'turn' AND version_group IN (SELECT value FROM json_each(?))
+		ORDER BY created_at, id`, saveID, string(keys))
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []string
+	out := make(map[string][]string)
 	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
+		var id, parent string
+		if err := rows.Scan(&id, &parent); err != nil {
 			return nil, err
 		}
-		out = append(out, id)
+		out[parent] = append(out[parent], id)
 	}
 	return out, rows.Err()
 }
 
-func (s *Service) versions(ctx context.Context, n *Node) (Versions, error) {
-	sibs, err := s.Siblings(ctx, n)
-	if err != nil {
-		return Versions{}, err
-	}
+func turnVersions(id string, sibs []string) Versions {
 	v := Versions{Index: 1, Count: len(sibs)}
-	if i := slices.Index(sibs, n.ID); i >= 0 {
+	if i := slices.Index(sibs, id); i >= 0 {
 		v.Index = i + 1
 	}
 	if len(sibs) > 1 {
 		v.IDs = sibs
 	}
-	return v, nil
+	return v
 }
 
 // TurnDisplay 返回回合正文和当前进度线上附着于它的选项，不改变原回合的存储内容。

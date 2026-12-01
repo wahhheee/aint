@@ -76,7 +76,10 @@ describe('pickedFromFolder', () => {
 
   it('全部被忽略或为空时不能导入', () => {
     expect(pickedFromFolder([])).toEqual({ kind: 'problem', problem: 'empty' })
-    expect(pickedFromFolder([{ path: 'misty/.git/HEAD', file: file('HEAD') }])).toEqual({ kind: 'problem', problem: 'empty' })
+    expect(pickedFromFolder([{ path: 'misty/.git/HEAD', file: file('HEAD') }])).toEqual({
+      kind: 'problem',
+      problem: 'empty',
+    })
   })
 
   it('<input webkitdirectory> 的文件用 webkitRelativePath', () => {
@@ -93,8 +96,12 @@ describe('checkInput', () => {
   })
 
   it('zip 包按上传上限（作品总量加余量）检查', () => {
-    expect(checkInput({ kind: 'zip', file: sized('a.zip', IMPORT_LIMITS.maxTotal + IMPORT_LIMITS.uploadSlack) })).toBeNull()
-    expect(checkInput({ kind: 'zip', file: sized('a.zip', IMPORT_LIMITS.maxTotal + IMPORT_LIMITS.uploadSlack + 1) })).toBe('tooLarge')
+    expect(
+      checkInput({ kind: 'zip', file: sized('a.zip', IMPORT_LIMITS.maxTotal + IMPORT_LIMITS.uploadSlack) }),
+    ).toBeNull()
+    expect(
+      checkInput({ kind: 'zip', file: sized('a.zip', IMPORT_LIMITS.maxTotal + IMPORT_LIMITS.uploadSlack + 1) }),
+    ).toBe('tooLarge')
   })
 
   it('文件夹按总量与文件数检查', () => {

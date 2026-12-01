@@ -1,7 +1,16 @@
 /**
  * SSE 事件契约（与 internal/event/types.go 同步）。
  */
-import type { ChoiceItem, CompactStats, DisplayItem, PanelRender, StateChange, TurnInput, TurnOperation, Usage } from './types'
+import type {
+  ChoiceItem,
+  CompactStats,
+  DisplayItem,
+  PanelRender,
+  StateChange,
+  TurnInput,
+  TurnOperation,
+  Usage,
+} from './types'
 
 export interface EventMap {
   'session.snapshot': {
@@ -28,7 +37,14 @@ export interface EventMap {
   'turn.display': { turn_id: string; item: DisplayItem }
   'turn.choices': {
     turn_id: string
-    choices: { t: 'choices'; timeout_seconds?: number; default_choice?: string; prompt?: string; items: ChoiceItem[]; free?: boolean }
+    choices: {
+      t: 'choices'
+      timeout_seconds?: number
+      default_choice?: string
+      prompt?: string
+      items: ChoiceItem[]
+      free?: boolean
+    }
   }
   'turn.state': { turn_id: string; changes: StateChange[] }
   'turn.usage': {

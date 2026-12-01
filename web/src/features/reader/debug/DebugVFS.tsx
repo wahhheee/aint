@@ -50,7 +50,9 @@ export function DebugVFS({ saveId, call }: { saveId: string; call: DebugCall }) 
             </Button>
           ))}
         </div>
-        <span className="ml-auto text-xs text-ink-faint">{t('debug.fileCount', { count: snap?.files.length ?? 0 })}</span>
+        <span className="ml-auto text-xs text-ink-faint">
+          {t('debug.fileCount', { count: snap?.files.length ?? 0 })}
+        </span>
       </div>
       {!snap && <EmptyDebug text={t('debug.noVFS')} />}
       {snap && (
@@ -85,7 +87,10 @@ export function DebugVFS({ saveId, call }: { saveId: string; call: DebugCall }) 
             />
           </div>
           <div className="grid min-w-0 gap-4 xl:grid-cols-[210px_minmax(0,1fr)]">
-            <nav className="max-h-52 overflow-auto rounded-lg border border-rule p-2 xl:max-h-[60vh]" aria-label={t('debug.files')}>
+            <nav
+              className="max-h-52 overflow-auto rounded-lg border border-rule p-2 xl:max-h-[60vh]"
+              aria-label={t('debug.files')}
+            >
               {snap?.roots.map((root) => (
                 <div key={root} className="mb-2">
                   <p className="flex items-center gap-2 px-2 py-2 font-mono text-xs text-ink-muted">

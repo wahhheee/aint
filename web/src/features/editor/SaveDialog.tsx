@@ -1,12 +1,27 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 export type SaveReason = 'close' | 'exit' | 'trial' | 'version'
 
 export type SaveChoice = 'save' | 'discard' | 'cancel'
 
-export function SaveDialog({ reason, paths, choose }: { reason: SaveReason; paths: string[]; choose: (choice: SaveChoice) => void }) {
+export function SaveDialog({
+  reason,
+  paths,
+  choose,
+}: {
+  reason: SaveReason
+  paths: string[]
+  choose: (choice: SaveChoice) => void
+}) {
   const { t } = useTranslation()
 
   return (

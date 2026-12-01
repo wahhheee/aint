@@ -11,7 +11,7 @@ import { Overview, ToolsView } from './DebugViews'
 afterEach(cleanup)
 
 describe('调试内容展示', () => {
-  it('原文可精确复制，格式化需要主动切换，响应中的 HTML 不执行', async () => {
+  it('原文可精确复制，格式化需要主动切换，响应中的 HTML 不执行', () => {
     const copy = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: copy } })
     const raw = '{ "html": "<img src=x onerror=alert(1)>" }\n'

@@ -48,7 +48,10 @@ test('开发目录预览、重载、版本导出和删除', async ({ page, reque
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: '导出 zip' }).click()
   expect((await download).suggestedFilename()).toMatch(/\.zip$/)
-  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', await page.locator('body').evaluate((e) => e.clientWidth))
+  await expect(page.locator('body')).toHaveJSProperty(
+    'scrollWidth',
+    await page.locator('body').evaluate((e) => e.clientWidth),
+  )
   await page.getByRole('button', { name: '删除作品', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: '确定', exact: true }).click()
   await expect(page).toHaveURL('/')

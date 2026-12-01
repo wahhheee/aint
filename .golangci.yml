@@ -1,8 +1,3 @@
-# golangci-lint 配置（`task lint` 与 CI 都使用；版本见 docs/development.md 第 1 节）
-#
-# 原则：只启用"发现的问题几乎都值得修"的检查。确属误报时就地写
-#   //nolint:<linter> // 原因
-# （nolintlint 要求写明 linter 与原因），不要整体关闭检查。
 version: "2"
 
 linters:
@@ -25,6 +20,12 @@ linters:
     - asasalint # 把 []any 当成单个参数传给可变参数
     # 正确性与现代写法
     - copyloopvar
+    - fatcontext
+    - makezero
+    - reassign
+    - recvcheck
+    - usetesting
+    - unparam
     - durationcheck
     - gocritic
     - intrange
@@ -54,7 +55,7 @@ linters:
 
 formatters:
   enable:
-    - gofmt
+    - gofumpt
     - goimports
   settings:
     goimports:

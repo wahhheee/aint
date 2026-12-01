@@ -5,13 +5,13 @@
  * 重新生成、修改输入时，新回合的父节点较早：等待与生成期间，父节点之后的已提交回合先隐去。
  * head 停在较早的回合（回到此处）时，末尾提示继续游玩会开启新分支。
  *
- * 滚动（《04-交互与界面设计》8.5）：只有在底部附近（< 80px）时才自动跟随；
+ * 滚动：只有在底部附近（< 80px）时才自动跟随；
  * 玩家向上翻阅后停止跟随，底部出现"回到最新"。
  * 更早回合按页加载，加载时保留滚动锚点；目录支持回合号与正文片段检索。
  */
 import { useReducedMotion } from 'motion/react'
 import { ArrowDown, RotateCcw } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { DisplayItem, Timeline, TimelineNode, TurnInput } from '@/api/types'
@@ -63,10 +63,13 @@ export function Stream({
   indexTriggerRef,
 }: Props) {
   const { t } = useTranslation()
-  const draft = useReader((s) => s.draft)
+  const hasDraft = useReader((s) => s.draft !== null)
+  const committedId = useReader((s) => s.draft?.nodeId)
+  const parent = useReader((s) =>
+    s.draft?.operation?.kind === 'choices' ? null : (s.draft?.parentId ?? s.pendingParent),
+  )
   const pending = useReader((s) => s.pending)
   const pendingOperation = useReader((s) => s.pendingOperation)
-  const pendingParent = useReader((s) => s.pendingParent)
   const compacting = useReader((s) => s.compacting)
   const helper = useReader((s) => s.helper)
   const clearDraft = useReader((s) => s.clearDraft)
@@ -75,13 +78,14 @@ export function Stream({
   const reduce = reading?.reduce_motion === 'on' || (reading?.reduce_motion !== 'off' && systemReduce)
 
   const anchor = useRef<{ height: number; top: number } | null>(null)
-  const nodes = timeline?.nodes ?? []
-  // 草稿已提交但打字机还没显示完时，先不显示时间线里的同一个节点（避免内容跳变）
-  let visible = draft?.nodeId ? nodes.filter((n) => n.id !== draft.nodeId) : nodes
-  visible = cutAfter(visible, draft?.operation?.kind === 'choices' ? null : (draft?.parentId ?? pendingParent))
+  const visible = useMemo(() => {
+    const nodes = timeline?.nodes ?? []
+    // 提交事件可能先于时间线刷新到达。草稿显示完之前，同一回合只渲染一次。
+    return cutAfter(committedId ? nodes.filter((n) => n.id !== committedId) : nodes, parent)
+  }, [timeline?.nodes, committedId, parent])
   const latestTurn = visible.findLast((n) => n.kind === 'turn')
-  const busy = pending !== null || draft !== null
-  const draftCommittedInTimeline = draft?.nodeId !== undefined && nodes.some((n) => n.id === draft.nodeId)
+  const busy = pending !== null || hasDraft
+  const draftCommittedInTimeline = committedId !== undefined && timeline?.nodes.some((n) => n.id === committedId)
 
   // ---- 滚动跟随
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -171,13 +175,17 @@ export function Stream({
                     <TurnView
                       items={n.display}
                       // 已选择、等待新回合开始期间：选项仍显示，所选项高亮、其余变淡
-                      interactive={n === latestTurn && (!busy || (!!pending?.choice_id && !draft))}
+                      interactive={n === latestTurn && (!busy || (!!pending?.choice_id && !hasDraft))}
                       selected={n === latestTurn ? pending?.choice_id : undefined}
                       noticeActions={
                         n === latestTurn && !busy && n.status === 'interrupted' ? (
                           <>
                             <Continue onClick={onContinue} />
-                            <SmallButton onClick={() => void actions.regenerate(n.id, n.parent_id, undefined, displayedInput(n.display))}>
+                            <SmallButton
+                              onClick={() =>
+                                void actions.regenerate(n.id, n.parent_id, undefined, displayedInput(n.display))
+                              }
+                            >
                               {t('reader.regenerate')}
                             </SmallButton>
                             <SmallButton onClick={() => void actions.discard(n.id)}>{t('reader.discard')}</SmallButton>
@@ -190,7 +198,9 @@ export function Stream({
                       n.display.some((it) => it.t === 'text' && it.markup.trim()) &&
                       !n.display.some((it) => it.t === 'choices' && it.items.length > 0) && (
                         <div className="mt-5">
-                          <SmallButton onClick={() => void actions.operate('choices', '', n.id)}>{t('reader.requestChoices')}</SmallButton>
+                          <SmallButton onClick={() => void actions.operate('choices', '', n.id)}>
+                            {t('reader.requestChoices')}
+                          </SmallButton>
                         </div>
                       )}
                   </TurnFrame>
@@ -214,7 +224,9 @@ export function Stream({
               {timeline?.has_later && !busy && latestTurn && (
                 <Notice
                   actions={
-                    <SmallButton onClick={() => void actions.switchTo(timeline.head_id)}>{t('reader.backToLatestProgress')}</SmallButton>
+                    <SmallButton onClick={() => void actions.switchTo(timeline.head_id)}>
+                      {t('reader.backToLatestProgress')}
+                    </SmallButton>
                   }
                 >
                   {t('reader.branchHint', { turn: latestTurn.turn_no })}
@@ -222,9 +234,11 @@ export function Stream({
               )}
 
               {/* 已提交输入、等待回合开始：先显示玩家的输入与等待态（整理期间排队） */}
-              {pending && !draft && (
+              {pending && !hasDraft && (
                 <section className="mt-[2.4em]">
-                  {pendingOperation?.kind !== 'choices' && <TurnView items={inputItems(pending, latestTurn?.display)} />}
+                  {pendingOperation?.kind !== 'choices' && (
+                    <TurnView items={inputItems(pending, latestTurn?.display)} />
+                  )}
                   <Waiting
                     label={
                       compacting
@@ -237,17 +251,18 @@ export function Stream({
                 </section>
               )}
 
-              {draft && (
+              {hasDraft && (
                 <section className={visible.length > 0 ? 'mt-[2.4em]' : undefined}>
-                  <DraftTurnView
-                    draft={draft}
+                  <DraftStream
                     typewriter={reduce ? 'instant' : (reading?.typewriter ?? 'normal')}
                     onRevealed={() => draftCommittedInTimeline && clearDraft()}
                   />
                 </section>
               )}
 
-              {helper && <QuietLine>{t(helper === 'curate' ? 'reader.helperCurate' : 'reader.helperResearch')}</QuietLine>}
+              {helper && (
+                <QuietLine>{t(helper === 'curate' ? 'reader.helperCurate' : 'reader.helperResearch')}</QuietLine>
+              )}
             </div>
           </div>
 
@@ -269,6 +284,11 @@ export function Stream({
       </div>
     </div>
   )
+}
+
+function DraftStream(props: { typewriter: 'instant' | 'normal' | 'slow'; onRevealed: () => void }) {
+  const draft = useReader((s) => s.draft)
+  return draft && <DraftTurnView {...props} draft={draft} />
 }
 
 /** 进行中的回合：打字机逐字显示；正文全部显示后才出现选项等后续内容。 */

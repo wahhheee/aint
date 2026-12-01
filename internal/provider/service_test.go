@@ -152,9 +152,11 @@ func TestProbe(t *testing.T) {
 			return `{"type":"message_delta","delta":{"stop_reason":"` + reason + `"},"usage":{"output_tokens":5}}`
 		}
 		text := func(s string) []string {
-			return []string{`{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`,
+			return []string{
+				`{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`,
 				`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"` + s + `"}}`,
-				`{"type":"content_block_stop","index":0}`}
+				`{"type":"content_block_stop","index":0}`,
+			}
 		}
 		raw := string(body.Messages[len(body.Messages)-1])
 		switch {

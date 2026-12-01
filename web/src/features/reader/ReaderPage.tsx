@@ -1,25 +1,4 @@
-/**
- * 阅读页（《04-交互与界面设计》8）——游玩界面首先是一本书，其次才是应用。
- *
- *   ┌──────────────────────────────────────────────┬──────────────┐
- *   │ 顶栏：返回 · 作品 / 存档 · 用量环 · 工具        │              │
- *   ├────────┬─────────────────────────────────────┤  侧栏面板     │
- *   │ 回合   │ 顶栏面板、正文流、输入栏共用版心       │  （笔记本、   │
- *   │ 目录   │ 在两侧栏之间的可用区域内居中          │   封印……）    │
- *   │        │                          悬浮面板    │              │
- *   └──────────────────────────────────────────────┴──────────────┘
- *
- * 组件分工：
- *   useReaderSession   SSE → reader store / 查询缓存
- *   useTurnActions     提交输入、选择、停止
- *   stream/            正文流（已提交回合 + 草稿回合）
- *   input/             输入栏与命令面板
- *   panels/            面板（净化后的 HTML + ui-* 组件）
- *   chrome/            顶栏、用量环、阅读设置、帮助
- *   drawers/           记忆、时间线与分支、状态（开发者工具）抽屉
- *
- * 舞台层负责背景与音频；退出标题由 useTitleOnExit 通知后台。
- */
+/** 组合阅读页、作品面板与存档操作。流式草稿由正文和舞台分别订阅。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
@@ -48,10 +27,7 @@ import { FloatPanels, SidebarPanels, TopbarPanels } from './panels/Panels'
 import { PanelSheet } from './panels/PanelSheet'
 import { ReaderContext, type ReaderContextValue } from './ReaderContext'
 import { OpeningSwitcher } from './OpeningSwitcher'
-import { stageCues } from './stage/scene'
-import { StageAudio } from './stage/StageAudio'
-import { StageBackground } from './stage/StageBackground'
-import { cutAfter } from './stream/cutAfter'
+import { ReaderStage } from './stage/ReaderStage'
 import { Stream } from './stream/Stream'
 import { useTitleOnExit } from './useTitleOnExit'
 import { useReaderSession } from './useReaderSession'
@@ -113,7 +89,17 @@ type ViewProps = {
   devTools: boolean
 }
 
-function ReaderView({ loadEarlier, loadingEarlier, saveId, presentation, timeline, panels, reading, workTheme, devTools }: ViewProps) {
+function ReaderView({
+  loadEarlier,
+  loadingEarlier,
+  saveId,
+  presentation,
+  timeline,
+  panels,
+  reading,
+  workTheme,
+  devTools,
+}: ViewProps) {
   const { t } = useTranslation()
   const { ui, save } = presentation
   const dockRef = useRef<InputDockHandle>(null)
@@ -122,7 +108,13 @@ function ReaderView({ loadEarlier, loadingEarlier, saveId, presentation, timelin
   const showProblems = useCallback(() => {
     void navigate('/edit/' + encodeURIComponent(save.work_id) + '?problems')
   }, [navigate, save.work_id])
-  const actions = useTurnActions(saveId, ui.commands, timeline, saveSettings, save.trial_hash ? showProblems : undefined)
+  const actions = useTurnActions(
+    saveId,
+    ui.commands,
+    timeline,
+    saveSettings,
+    save.trial_hash ? showProblems : undefined,
+  )
   const busy = useReader(selectBusy)
   const failedOpening = useReader((s) => s.failure?.input?.kind === 'opening')
   const connection = useReader((s) => s.connection)
@@ -206,7 +198,10 @@ function ReaderView({ loadEarlier, loadingEarlier, saveId, presentation, timelin
     return () => window.removeEventListener('keydown', onKey)
   }, [busy, actions])
 
-  const runCommand = useCallback((text: string, confirmed?: boolean) => void actions.submitText(text, { confirmed }), [actions])
+  const runCommand = useCallback(
+    (text: string, confirmed?: boolean) => void actions.submitText(text, { confirmed }),
+    [actions],
+  )
   const ctx = useMemo<ReaderContextValue>(
     () => ({
       saveId,
@@ -222,30 +217,7 @@ function ReaderView({ loadEarlier, loadingEarlier, saveId, presentation, timelin
     [saveId, ui, presentation.model.vision, reading, actions, runCommand, debugAvailable, inspect],
   )
 
-  // 舞台背景：进度线上（含进行中的回合）最近一次 <scene bg>
-  const draft = useReader((s) => s.draft)
-  const pendingParent = useReader((s) => s.pendingParent)
-  const cues = useMemo(
-    () =>
-      stageCues(
-        [
-          ...cutAfter(
-            timeline?.nodes.filter((n) => n.id !== draft?.turnId) ?? [],
-            draft?.operation?.kind === 'choices' ? null : (draft?.parentId ?? pendingParent),
-          ).map((n) => ({ id: n.id, items: n.display })),
-          ...(draft ? [{ id: draft.turnId, items: draft.items }] : []),
-        ],
-        ui.builtin_tags,
-      ),
-    [timeline, draft, pendingParent, ui.builtin_tags],
-  )
-  const scene = cues.findLast((c) => c.kind === 'scene' && c.attrs.bg)
-  const sceneBg = scene?.attrs.bg
   const lastTurnId = useMemo(() => timeline?.nodes.findLast((n) => n.kind === 'turn')?.id, [timeline])
-  const stageAsset = ui.builtin_tags.includes('scene')
-    ? ui.assets.find((a) => (a.id === sceneBg || a.path === sceneBg) && a.kind === 'image')
-    : undefined
-
   // 宽屏：sidebar 面板在右侧栏，drawer 面板在抽屉；窄屏没有右侧栏，两者都在抽屉里
   const hasSidebar = hasPanels(ui.panels, panels, 'sidebar')
   const hasDrawer = hasPanels(ui.panels, panels, 'drawer')
@@ -267,18 +239,11 @@ function ReaderView({ loadEarlier, loadingEarlier, saveId, presentation, timelin
       <MarkupProvider value={markupCtx}>
         <div className="work-root relative isolate flex h-full overflow-hidden bg-paper" style={readingStyle}>
           {/* 作品主题的背景图（低透明度的纸纹、雾气等），在舞台背景之下 */}
-          {theme?.reading.backdrop && <div aria-hidden className="work-backdrop pointer-events-none absolute inset-0 bg-cover bg-center" />}
+          {theme?.reading.backdrop && (
+            <div aria-hidden className="work-backdrop pointer-events-none absolute inset-0 bg-cover bg-center" />
+          )}
           {/* 舞台背景铺满整页（侧栏是半透明的磨砂面，背景从下面透出来） */}
-          <StageBackground
-            asset={stageAsset}
-            intensity={reading?.stage_intensity}
-            transition={scene?.attrs.transition}
-            reduce={
-              reading?.reduce_motion === 'on' ||
-              (reading?.reduce_motion !== 'off' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-            }
-          />
-          <StageAudio key={save.opening_id} cues={cues} draftId={draft?.turnId} assets={ui.assets} />
+          <ReaderStage timeline={timeline} openingId={save.opening_id} />
 
           <div className="relative flex min-w-0 flex-1 flex-col">
             {connection === 'reconnecting' && (
@@ -381,8 +346,14 @@ function ReaderView({ loadEarlier, loadingEarlier, saveId, presentation, timelin
           onAllTurns={() => setDebugTurn(undefined)}
         />
         <MemoryDrawer saveId={saveId} open={drawer === 'memory'} onOpenChange={(o) => setDrawer(o ? 'memory' : null)} />
-        <BranchDrawer saveId={saveId} open={drawer === 'branches'} onOpenChange={(o) => setDrawer(o ? 'branches' : null)} />
-        {devTools && <StateDrawer saveId={saveId} open={drawer === 'state'} onOpenChange={(o) => setDrawer(o ? 'state' : null)} />}
+        <BranchDrawer
+          saveId={saveId}
+          open={drawer === 'branches'}
+          onOpenChange={(o) => setDrawer(o ? 'branches' : null)}
+        />
+        {devTools && (
+          <StateDrawer saveId={saveId} open={drawer === 'state'} onOpenChange={(o) => setDrawer(o ? 'state' : null)} />
+        )}
       </MarkupProvider>
     </ReaderContext.Provider>
   )

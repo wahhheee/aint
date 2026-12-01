@@ -80,7 +80,7 @@ func openEnv(ctx context.Context, dir string, provider llm.Provider) (*env, erro
 	return openEnvWith(ctx, dir, fakeModels{provider})
 }
 
-// openEnvWith 同 openEnv，模型由 models 解析（评测用真实模型）；opts 可以调整运行器的依赖（如全局设置）。
+// openEnvWith 使用指定的模型解析器装配运行时。opts 可覆盖全局设置等依赖。
 func openEnvWith(ctx context.Context, dir string, models runtime.ModelResolver, opts ...func(*runtime.Deps)) (*env, error) {
 	db, err := store.Open(ctx, filepath.Join(dir, "aint.db"))
 	if err != nil {
@@ -153,8 +153,10 @@ func TestTurnVerticalSlice(t *testing.T) {
 	e := setupWith(t, gatedProvider{Provider: fake.New(quickScript()), open: gate})
 	ctx := context.Background()
 
-	sv, err := e.saves.Create(ctx, save.CreateParams{WorkID: "aint.misty-harbor", Form: map[string]any{"player.name": "阿遥"},
-		Settings: save.Settings{Pace: "medium", Reasoning: "low"}})
+	sv, err := e.saves.Create(ctx, save.CreateParams{
+		WorkID: "aint.misty-harbor", Form: map[string]any{"player.name": "阿遥"},
+		Settings: save.Settings{Pace: "medium", Reasoning: "low"},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +240,7 @@ func TestCancelKeepsContent(t *testing.T) {
 	}
 }
 
-// 截断续写：显示上去掉续写开头与上一段末尾的重复（9.4），LLM 消息保留模型的原始输出。
+// 截断续写：显示上去掉续写开头与上一段末尾的重复，LLM 消息保留模型的原始输出。
 func TestContinuationDedup(t *testing.T) {
 	script := &fake.Script{Responses: []fake.Response{
 		{Text: "雾越来越浓。林舟把帽子挂上衣架，水珠沿着帽檐往下落。", Stop: "max_tokens", ChunkRunes: 3},

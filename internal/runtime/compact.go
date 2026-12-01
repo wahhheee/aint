@@ -23,7 +23,7 @@ import (
 	"github.com/wahhheee/aint/internal/work"
 )
 
-// 上下文整理的执行（《02-技术方案》第 13 节；参数与规则见 compact 包）。
+// 上下文整理的执行（参数与规则见 compact 包）。
 //
 // inline：在当前上下文末尾接上整理指令，由主笔维护记忆与状态、同步索引，再输出交接摘要；
 // separate：用轻量模型单独整理，输入是上一份摘要、本阶段原文、状态说明与当前值、记忆索引，不复用主笔缓存。
@@ -281,7 +281,8 @@ func compactionMessage(history []llm.Message, notes []string, task string) llm.M
 // separateRequest 组装独立整理请求：系统提示、可用工具与上一份摘要，
 // 各回合的原文（放不下时省略最早的回合）、状态说明与当前值、记忆索引和整理指令。
 func (m *Manager) separateRequest(ctx context.Context, sv *save.Save, w *work.Model, fs prompts.FeatureSet, model *llm.Model,
-	ec *epochContext, st map[string]any, memory save.MemoryIndex, task string) (*llm.Request, error) {
+	ec *epochContext, st map[string]any, memory save.MemoryIndex, task string,
+) (*llm.Request, error) {
 	var specs []llm.ToolSpec
 	for _, s := range m.d.Tools.Specs(fs, w) {
 		if compactAllowed[s.Name] {
@@ -563,6 +564,7 @@ func (e *compactEnv) UpdateState(ops []state.Op) ([]state.Change, error) {
 	e.state = next
 	return changes, nil
 }
+
 func (e *compactEnv) ModelImage(ctx context.Context, blob string) (llm.ImageRef, error) {
 	return e.images.ForModel(ctx, blob, e.model.Caps.ImageMaxEdge)
 }

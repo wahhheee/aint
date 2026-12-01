@@ -126,7 +126,9 @@ export function reduceEvent(s: Snapshot, ev: AnyEvent): Snapshot {
         compactFailure: ev.data.compact_failure,
         compacting,
         helper,
-        turnUsage: usage ? { turnId: usage.turn_id, usage: usage.usage, costs: usage.costs, unpriced: usage.unpriced } : null,
+        turnUsage: usage
+          ? { turnId: usage.turn_id, usage: usage.usage, costs: usage.costs, unpriced: usage.unpriced }
+          : null,
         context: usage?.context ?? s.context,
       }
     }
@@ -220,7 +222,12 @@ export function reduceEvent(s: Snapshot, ev: AnyEvent): Snapshot {
     case 'compaction.started':
       return { ...s, compacting: true, compactFailure: undefined }
     case 'compaction.done':
-      return { ...s, compacting: false, compactFailure: undefined, context: s.context && { ...s.context, used: ev.data.stats.after } }
+      return {
+        ...s,
+        compacting: false,
+        compactFailure: undefined,
+        context: s.context && { ...s.context, used: ev.data.stats.after },
+      }
     case 'compaction.failed':
       return { ...s, compacting: false, compactFailure: ev.data.message ? ev.data : undefined }
     case 'turn.failed':

@@ -8,6 +8,9 @@ import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
 
 export function SafeHTML({ html, className }: { html: string; className?: string }) {
-  const clean = useMemo(() => DOMPurify.sanitize(html, { FORBID_TAGS: ['style', 'form', 'iframe'], FORBID_ATTR: ['style'] }), [html])
+  const clean = useMemo(
+    () => DOMPurify.sanitize(html, { FORBID_TAGS: ['style', 'form', 'iframe'], FORBID_ATTR: ['style'] }),
+    [html],
+  )
   return <div className={cn('readme', className)} dangerouslySetInnerHTML={{ __html: clean }} />
 }

@@ -1,5 +1,5 @@
 /**
- * 后端接口（《02-技术方案》18.2）。组件不直接调用这里，而是通过 queries.ts 的 hooks。
+ * 后端接口。组件不直接调用这里，而是通过 queries.ts 的 hooks。
  */
 import { http, type UploadOptions } from './client'
 import type {
@@ -70,19 +70,23 @@ export const api = {
     status: () => http.get<{ enabled: boolean; authenticated: boolean; exposed: boolean }>('/auth/status'),
     login: (password: string) => http.post('/auth/login', { password }),
     logout: () => http.post('/auth/logout'),
-    password: (current: string, password: string) => http.put('/auth/password', { current_password: current, password }),
+    password: (current: string, password: string) =>
+      http.put('/auth/password', { current_password: current, password }),
     revoke: () => http.del('/auth/sessions'),
     github: () => http.get<{ configured: boolean }>('/settings/github-token'),
     setGitHub: (token: string) => http.put<{ configured: boolean }>('/settings/github-token', { token }),
   },
   debug: {
-    imageURL: (id: string, call: string, blob: string) => `/api/v1/saves/${id}/debug/calls/${call}/images/${blob.replace(/^sha256:/, '')}`,
+    imageURL: (id: string, call: string, blob: string) =>
+      `/api/v1/saves/${id}/debug/calls/${call}/images/${blob.replace(/^sha256:/, '')}`,
     status: (id: string) => http.get<DebugStatus>(`/saves/${id}/debug`),
     set: (id: string, enabled: boolean) => http.patch<DebugStatus>(`/saves/${id}/debug`, { enabled }),
     clear: (id: string) => http.del<DebugStatus>(`/saves/${id}/debug`),
     call: (id: string, call: string) => http.get<DebugCall>(`/saves/${id}/debug/calls/${call}`),
     file: (id: string, call: string, phase: string, path: string, offset: number) =>
-      http.get<DebugFileContent>(`/saves/${id}/debug/calls/${call}/file?${new URLSearchParams({ phase, path, offset: String(offset) })}`),
+      http.get<DebugFileContent>(
+        `/saves/${id}/debug/calls/${call}/file?${new URLSearchParams({ phase, path, offset: String(offset) })}`,
+      ),
   },
   system: {
     collect: () => http.post<{ blobs: number; bytes: number }>('/storage/gc'),
@@ -93,15 +97,21 @@ export const api = {
     patch: (patch: DeepPartial<Settings>) => http.patch<Settings>('/settings', patch),
   },
   works: {
-    remotePreview: (params: RemoteImportParams, signal?: AbortSignal) => http.post<ImportPreview>('/works/import', params, signal),
+    remotePreview: (params: RemoteImportParams, signal?: AbortSignal) =>
+      http.post<ImportPreview>('/works/import', params, signal),
     checkUpdate: (id: string, versionId: string) =>
-      http.post<{ changed: boolean; preview?: ImportPreview }>(`/works/${encodeURIComponent(id)}/check-update`, { version_id: versionId }),
-    remove: (id: string, versionId?: string) => http.del(`/works/${encodeURIComponent(id)}${versionId ? `/versions/${versionId}` : ''}`),
-    exportURL: (id: string, versionId: string) => `/api/v1/works/${encodeURIComponent(id)}/versions/${versionId}/export`,
+      http.post<{ changed: boolean; preview?: ImportPreview }>(`/works/${encodeURIComponent(id)}/check-update`, {
+        version_id: versionId,
+      }),
+    remove: (id: string, versionId?: string) =>
+      http.del(`/works/${encodeURIComponent(id)}${versionId ? `/versions/${versionId}` : ''}`),
+    exportURL: (id: string, versionId: string) =>
+      `/api/v1/works/${encodeURIComponent(id)}/versions/${versionId}/export`,
     list: () => http.get<WorkSummary[]>('/works'),
     get: (id: string) => http.get<WorkDetail>(`/works/${encodeURIComponent(id)}`),
     saves: (id: string) => http.get<Save[]>(`/works/${encodeURIComponent(id)}/saves`),
-    report: (id: string, versionId: string) => http.get<Report>(`/works/${encodeURIComponent(id)}/versions/${versionId}/report`),
+    report: (id: string, versionId: string) =>
+      http.get<Report>(`/works/${encodeURIComponent(id)}/versions/${versionId}/report`),
     /** 导入第一步：上传 zip 包或文件夹（表单见 features/library/importSource.ts），解析与校验，不写入 */
     importPreview: (form: FormData, opts?: UploadOptions) => http.upload<ImportPreview>('/works/import', form, opts),
     /** 导入第二步：写入作品库（同作品同内容时复用已有版本） */
@@ -127,14 +137,17 @@ export const api = {
     state: (id: string) => http.get<StateView>(`/saves/${id}/state`),
     submit: (id: string, input: TurnInput) => http.post<{ turn_id: string }>(`/saves/${id}/turns`, input),
     cancel: (id: string, turnId: string) => http.post<void>(`/saves/${id}/turns/${turnId}/cancel`),
-    // 分支操作（技术方案 6.2）
+    // 分支操作
     tree: (id: string) => http.get<BranchTree>(`/saves/${id}/tree`),
     /** 回到此处（here）/ 切换到该节点所在分支的最新进度（latest-leaf） */
     setHead: (id: string, nodeId: string, mode: 'here' | 'latest-leaf') =>
       http.post<{ head_id: string }>(`/saves/${id}/head`, { node_id: nodeId, mode }),
     /** 重新生成；带 input 时为修改玩家输入 */
     revise: (id: string, nodeId: string, instructions: string, expectedHead: string) =>
-      http.post<{ turn_id: string }>(`/saves/${id}/nodes/${nodeId}/revise`, { instructions, expected_head: expectedHead }),
+      http.post<{ turn_id: string }>(`/saves/${id}/nodes/${nodeId}/revise`, {
+        instructions,
+        expected_head: expectedHead,
+      }),
     requestChoices: (id: string, nodeId: string, expectedHead: string) =>
       http.post<{ turn_id: string }>(`/saves/${id}/nodes/${nodeId}/choices`, { expected_head: expectedHead }),
     regenerate: (id: string, nodeId: string, input?: TurnInput) =>
@@ -164,7 +177,8 @@ export const api = {
     update: (id: string, input: ProviderInput) => http.patch<ProviderView>(`/providers/${id}`, input),
     remove: (id: string) => http.del(`/providers/${id}`),
     /** 连接测试：model_id 为已添加的模型，model 为尚未添加的模型名；都省略时用第一个模型 */
-    test: (id: string, body: { model_id?: string; model?: string } = {}) => http.post<TestReport>(`/providers/${id}/test`, body),
+    test: (id: string, body: { model_id?: string; model?: string } = {}) =>
+      http.post<TestReport>(`/providers/${id}/test`, body),
     remoteModels: (id: string) => http.get<RemoteModel[]>(`/providers/${id}/remote-models`),
   },
   usage: {

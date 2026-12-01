@@ -37,7 +37,8 @@ func TestToolHistoryCleaner(t *testing.T) {
 	}
 	before := llm.Message{Role: llm.RoleAssistant, Parts: []llm.Part{llm.Text("此前正常的故事。")}, Native: native}
 	bad := llm.Message{Role: llm.RoleAssistant, Parts: []llm.Part{
-		{Kind: llm.PartReasoning, Text: "错误的思考"}, llm.Text("灯亮了。<offer_"),
+		{Kind: llm.PartReasoning, Text: "错误的思考"},
+		llm.Text("灯亮了。<offer_"),
 		llm.Text(`choices"><parameter name="choices">[]</｜DSML｜parameter></offer_choices>门开了。`), call("rejected", "update_state"),
 	}, Native: native}
 	repair := llm.Message{Role: llm.RoleUser, Parts: []llm.Part{
@@ -46,7 +47,8 @@ func TestToolHistoryCleaner(t *testing.T) {
 	good := llm.Message{Role: llm.RoleAssistant, Parts: []llm.Part{
 		{Kind: llm.PartReasoning, Text: "重新调用的思考"}, call("updated", "update_state"), call("choices", "offer_choices"),
 	}, Native: native}
-	input := []llm.Message{before, bad, repair, good,
+	input := []llm.Message{
+		before, bad, repair, good,
 		{Role: llm.RoleUser, Parts: []llm.Part{result("updated", "状态已更新", false)}},
 		{Role: llm.RoleUser, Parts: []llm.Part{result("choices", "玩家选择 A", false)}},
 		{Role: llm.RoleAssistant, Parts: []llm.Part{llm.Text("后来的故事。")}, Native: native},

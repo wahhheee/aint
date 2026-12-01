@@ -48,7 +48,9 @@ function RecordTurns({ id, ui }: { id: string; ui: Presentation['ui'] }) {
             {t('reader.loadEarlier')}
           </Button>
         )}
-        {timeline.data?.nodes.map((n) => (n.display?.length ? <TurnView key={n.id} items={n.display} commands={ui.commands} /> : null))}
+        {timeline.data?.nodes.map((n) =>
+          n.display?.length ? <TurnView key={n.id} items={n.display} commands={ui.commands} /> : null,
+        )}
       </div>
     </MarkupProvider>
   )

@@ -13,7 +13,7 @@ import (
 	"github.com/wahhheee/aint/internal/work"
 )
 
-// epochContext 是请求开头的阶段块（L4）与其后的历史回合（L5，《02-技术方案》8.1）。
+// epochContext 是请求开头的阶段块（L4）与其后的历史回合（L5）。
 //
 //	第 0 阶段：  [开局阶段块（即时渲染）] [全部回合]
 //	整理之后：  [最近一次整理的阶段块] [保留的回合（keep_from 起）] [整理之后的回合]
@@ -159,7 +159,7 @@ func stripNative(msgs []llm.Message) []llm.Message {
 	return out
 }
 
-// repairOrphans 修复孤儿工具结果（8.4）：工具结果对应的调用不在上下文中时（整理后保留原文的起点），
+// repairOrphans 修复孤儿工具结果：工具结果对应的调用不在上下文中时（整理后保留原文的起点），
 // 改写为文字"（玩家对上一轮选项的回应：…）"。返回新切片，不修改原消息。
 func repairOrphans(msgs []llm.Message) []llm.Message {
 	calls := map[string]bool{}

@@ -75,7 +75,7 @@ type ToolSpec struct {
 	Schema      jsonx.Value `json:"schema"` // 参数的 JSON Schema
 }
 
-// ReasoningLevel 是推理强度，由适配器映射到各协议参数（《02-技术方案》7.6）。
+// ReasoningLevel 是推理强度，由适配器映射到各协议参数。
 type ReasoningLevel string
 
 const (

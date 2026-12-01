@@ -45,8 +45,12 @@ func TestVertexRoutes(t *testing.T) {
 
 func TestVertexInvalidOptions(t *testing.T) {
 	for _, opts := range []VertexOptions{
-		{AuthMode: "unknown"}, {AuthMode: "access_token"}, {AuthMode: "service_account"},
-		{Project: "../p"}, {Project: "p", Location: "x/y"}, {Location: "us-central1"},
+		{AuthMode: "unknown"},
+		{AuthMode: "access_token"},
+		{AuthMode: "service_account"},
+		{Project: "../p"},
+		{Project: "p", Location: "x/y"},
+		{Location: "us-central1"},
 	} {
 		if _, err := NewVertex(llm.ProviderConfig{APIKey: "invalid", Options: jsonx.MustMarshal(opts)}); err == nil {
 			t.Fatalf("应拒绝选项：%+v", opts)

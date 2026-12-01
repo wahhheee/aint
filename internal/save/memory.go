@@ -12,7 +12,7 @@ import (
 	"github.com/wahhheee/aint/internal/vfs"
 )
 
-// MemoryEntry 是记忆目录中的一项（阶段块 <memory_index>，《02-技术方案》12.6）。
+// MemoryEntry 是记忆目录中的一项（阶段块 <memory_index>）。
 // Path 以 / 结尾时是折叠后的目录，Summary 为"N 个文件"。
 type MemoryEntry struct {
 	Path    string

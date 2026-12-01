@@ -1,5 +1,5 @@
 /**
- * 作品样式标签 → CSS（《02-技术方案》17）。生成 .mk-<tag> 类，作用域限定在阅读区 .work-root 内。
+ * 作品样式标签 → CSS。生成 .mk-<tag> 类，作用域限定在阅读区 .work-root 内。
  *
  * 深色模式颜色：作品写了 dark_color 用作品的；没写时服务端编译作品已按对比度 ≥ 4.5 算好（work/color.go），
  * 这里的 color-mix 提亮只是兜底。
@@ -18,10 +18,12 @@ export function workTagCSS(tags: TagDef[]): string {
     const s = t.style ?? {}
     const decl: string[] = []
     if (s.color && SAFE_COLOR.test(s.color)) decl.push(`color:${s.color}`)
-    if (s.background && SAFE_COLOR.test(s.background)) decl.push(`background:${s.background}`, 'padding:0 .15em', 'border-radius:2px')
+    if (s.background && SAFE_COLOR.test(s.background))
+      decl.push(`background:${s.background}`, 'padding:0 .15em', 'border-radius:2px')
     if (s.weight === 'bold') decl.push('font-weight:700')
     if (s.italic) decl.push('font-style:italic')
-    if (s.underline && s.underline !== 'none') decl.push(`text-decoration:underline ${s.underline}`, 'text-underline-offset:.25em')
+    if (s.underline && s.underline !== 'none')
+      decl.push(`text-decoration:underline ${s.underline}`, 'text-underline-offset:.25em')
     if (s.size) decl.push(`font-size:${clamp(s.size, 0.8, 1.6)}em`)
     if (s.letter_spacing) decl.push(`letter-spacing:${clamp(s.letter_spacing, 0, 0.5)}em`)
     if (s.opacity !== undefined) decl.push(`opacity:${clamp(s.opacity, 0.3, 1)}`)
@@ -30,7 +32,8 @@ export function workTagCSS(tags: TagDef[]): string {
     rules.push(`.work-root .mk-${t.name}{${decl.join(';')}}`)
 
     if (s.color && SAFE_COLOR.test(s.color)) {
-      const dark = s.dark_color && SAFE_COLOR.test(s.dark_color) ? s.dark_color : `color-mix(in oklch, ${s.color} 55%, white)`
+      const dark =
+        s.dark_color && SAFE_COLOR.test(s.dark_color) ? s.dark_color : `color-mix(in oklch, ${s.color} 55%, white)`
       rules.push(`.dark .work-root .mk-${t.name}{color:${dark}}`)
     }
   }
@@ -49,7 +52,7 @@ function clamp(n: number, lo: number, hi: number) {
   return Math.min(hi, Math.max(lo, n))
 }
 
-/** 样式标签的悬停提示：模板中的 {{ text }} 换成标签内的文字（《03-作品格式规范》10.1）。 */
+/** 样式标签的悬停提示：模板中的 {{ text }} 换成标签内的文字。 */
 export function tooltipText(template: string, children: Inline[]): string {
   return template.replace(/\{\{\s*text\s*\}\}/g, () => plainText(children))
 }

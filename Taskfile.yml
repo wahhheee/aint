@@ -9,9 +9,8 @@ vars:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
   COMMIT:
     sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
-  # golangci-lint 版本（与 .github/workflows/ci.yml 保持一致；版本不同检查结果可能不同）
-  GOLANGCI_VERSION: 2.15.0
-  EDITOR_GO_FILES: internal/server/api_editor.go internal/work/editor*.go
+  GOLANGCI_VERSION:
+    sh: cat .golangci-lint-version
   PKG: github.com/wahhheee/aint/internal/buildinfo
   LDFLAGS: -s -w -X {{.PKG}}.Version={{.VERSION}} -X {{.PKG}}.Commit={{.COMMIT}}
 
@@ -97,7 +96,7 @@ tasks:
       - task: lint:web
 
   lint:go:
-    desc: Go 静态检查：go.mod 整洁 + golangci-lint（含 go vet、staticcheck、gosec、gofmt / goimports 等，见 .golangci.yml）
+    desc: 检查 Go 源码与模块依赖
     preconditions:
       - sh: golangci-lint version --short
         msg: "需要 golangci-lint {{.GOLANGCI_VERSION}}：https://golangci-lint.run/docs/welcome/install/ （Windows：winget install GolangCI.golangci-lint）"
@@ -106,7 +105,6 @@ tasks:
         silent: true
       - cmd: go mod tidy -diff || (echo "go.mod / go.sum 不整洁：运行 go mod tidy" && exit 1)
       - golangci-lint run ./...
-      - golangci-lint fmt --enable gofumpt --diff {{.EDITOR_GO_FILES}}
 
   lint:web:
     desc: 前端静态检查：ESLint、TypeScript、Prettier
@@ -119,10 +117,9 @@ tasks:
         vars: { SCRIPT: "format:check" }
 
   fmt:
-    desc: 格式化代码（Go：gofmt + goimports；前端：ESLint 自动修正与 Prettier）
+    desc: 格式化 Go 与前端代码
     cmds:
       - golangci-lint fmt ./...
-      - golangci-lint fmt --enable gofumpt {{.EDITOR_GO_FILES}}
       - task: web
         vars: { SCRIPT: format }
 

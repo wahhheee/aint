@@ -13,7 +13,10 @@ export default defineConfig({
   timeout: 30000,
   use: { baseURL: 'http://127.0.0.1:5179', trace: { mode: 'retain-on-failure', screenshots: false } },
   projects: [
-    { name: 'narrow', use: { ...devices['iPhone SE'], viewport: { width: 320, height: 740 }, defaultBrowserType: 'chromium' } },
+    {
+      name: 'narrow',
+      use: { ...devices['iPhone SE'], viewport: { width: 320, height: 740 }, defaultBrowserType: 'chromium' },
+    },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' } },
   ],

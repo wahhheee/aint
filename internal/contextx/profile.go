@@ -1,6 +1,6 @@
 // Package contextx 是上下文工程：能力画像、提示词按需组装、分层构建请求、玩家消息封装。
 //
-// 分层（《02-技术方案》8.1）：
+// 分层：
 //
 //	system : [L0 平台核心][L1 作品指令]          tools: [L2 工具定义]
 //	user   : [L3 常驻资料] ① [L4 阶段块] ②  …
@@ -25,7 +25,7 @@ import (
 	"github.com/wahhheee/aint/internal/work"
 )
 
-// Profile 计算能力画像（《02-技术方案》8.6）：作品用到了哪些功能、模型能做什么、存档开了什么。
+// Profile 计算能力画像：作品用到了哪些功能、模型能做什么、存档开了什么。
 // 同一设置与模型能力下结果稳定；游玩设置变更后在下一回合重算。
 func Profile(m *work.Model, st save.Settings, caps llm.Caps, helpersAvailable bool) prompts.FeatureSet {
 	fs := prompts.FeatureSet{}

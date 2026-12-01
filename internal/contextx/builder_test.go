@@ -13,14 +13,13 @@ import (
 	"github.com/wahhheee/aint/internal/contextx"
 	"github.com/wahhheee/aint/internal/llm"
 	"github.com/wahhheee/aint/internal/llm/fake"
-	"github.com/wahhheee/aint/internal/prompts"
 	"github.com/wahhheee/aint/internal/save"
 	"github.com/wahhheee/aint/internal/tmpl"
 	"github.com/wahhheee/aint/internal/tools"
 	"github.com/wahhheee/aint/internal/work"
 )
 
-func build(t *testing.T, name string, caps llm.Caps) (*contextx.Built, prompts.FeatureSet) {
+func build(t *testing.T, name string, caps llm.Caps) *contextx.Built {
 	t.Helper()
 	source := examples.Works()
 	if name == "misty-harbor" {
@@ -50,7 +49,7 @@ func build(t *testing.T, name string, caps llm.Caps) (*contextx.Built, prompts.F
 	if err != nil {
 		t.Fatal(err)
 	}
-	return built, features
+	return built
 }
 
 func toolNames(r *llm.Request) []string {
@@ -69,9 +68,9 @@ func systemText(r *llm.Request) string {
 	return strings.Join(parts, "\n\n")
 }
 
-// 最小作品：只剩基础工具，没有状态、命令、标签、设定相关的任何痕迹（《02-技术方案》8.6）。
+// 最小作品：只剩基础工具，没有状态、命令、标签、设定相关的任何痕迹。
 func TestMinimalWorkAssembly(t *testing.T) {
-	built, _ := build(t, "first-story", llm.Caps{})
+	built := build(t, "first-story", llm.Caps{})
 	want := []string{"read", "list", "search", "write", "edit", "remove", "offer_choices"}
 	if got := toolNames(built.Request); !slices.Equal(got, want) {
 		t.Fatalf("最小作品的工具应为 %v，得到 %v", want, got)
@@ -164,11 +163,13 @@ func emptyHeading(text string) string {
 
 // 一致性：文本中提到的工具都已注册；没有空标题。
 func TestAssemblyConsistency(t *testing.T) {
-	allTools := []string{"read", "list", "search", "write", "edit", "remove", "get_state", "update_state",
-		"offer_choices", "roll_dice", "delegate"}
+	allTools := []string{
+		"read", "list", "search", "write", "edit", "remove", "get_state", "update_state",
+		"offer_choices", "roll_dice", "delegate",
+	}
 	for _, name := range []string{"first-story", "inverted-stars", "misty-harbor"} {
 		for _, caps := range []llm.Caps{{}, {Vision: true}} {
-			built, _ := build(t, name, caps)
+			built := build(t, name, caps)
 			sys := systemText(built.Request)
 			registered := toolNames(built.Request)
 			for _, spec := range built.Request.Tools {
@@ -190,12 +191,12 @@ func TestAssemblyConsistency(t *testing.T) {
 
 // 前缀稳定：同样的输入两次构建，前缀哈希一致。
 func TestPrefixHashStable(t *testing.T) {
-	a, _ := build(t, "misty-harbor", llm.Caps{})
-	b, _ := build(t, "misty-harbor", llm.Caps{})
+	a := build(t, "misty-harbor", llm.Caps{})
+	b := build(t, "misty-harbor", llm.Caps{})
 	if a.PrefixHash != b.PrefixHash {
 		t.Fatal("相同输入的前缀哈希应一致")
 	}
-	c, _ := build(t, "misty-harbor", llm.Caps{Vision: true})
+	c := build(t, "misty-harbor", llm.Caps{Vision: true})
 	if a.PrefixHash == c.PrefixHash {
 		t.Fatal("换成支持看图的模型后前缀应变化（提示词裁切不同）")
 	}
@@ -213,8 +214,10 @@ func TestToolGuideCacheTracksDefinitions(t *testing.T) {
 	}
 	fs := contextx.Profile(w, save.Settings{}, llm.Caps{}, false)
 	b := contextx.NewBuilder(tmpl.New(), nil)
-	in := contextx.BuildInput{Work: w, Features: fs, Model: fake.Model(), InitialState: w.State.Defaults(),
-		InitialStateHash: "h", Tools: tools.NewRegistry().Specs(fs, w)}
+	in := contextx.BuildInput{
+		Work: w, Features: fs, Model: fake.Model(), InitialState: w.State.Defaults(),
+		InitialStateHash: "h", Tools: tools.NewRegistry().Specs(fs, w),
+	}
 	first, err := b.Build(t.Context(), in)
 	if err != nil {
 		t.Fatal(err)

@@ -22,7 +22,12 @@ it('恢复整理失败时可检查对应调用，只在原进度上重试', () =
     data: {
       turn: null,
       compacting: false,
-      compact_failure: { reason: 'threshold', message: '模型拒答或触发了内容过滤。', attempt_id: 'job', retry_head: 'old' },
+      compact_failure: {
+        reason: 'threshold',
+        message: '模型拒答或触发了内容过滤。',
+        attempt_id: 'job',
+        retry_head: 'old',
+      },
     },
   })
   const view = render(<OperationNotices headId="new" onRetry={vi.fn()} onContinue={vi.fn()} />)

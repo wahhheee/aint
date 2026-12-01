@@ -4,12 +4,23 @@ import type { AnyEvent } from '@/api/events'
 
 import { reduceEvent, selectBusy, useReader } from './reader'
 
-const empty = { draft: null, pending: null, pendingParent: null, failure: null, context: null, turnUsage: null, compacting: false }
+const empty = {
+  draft: null,
+  pending: null,
+  pendingParent: null,
+  failure: null,
+  context: null,
+  turnUsage: null,
+  compacting: false,
+}
 const ev = (e: Omit<AnyEvent, 'id'>, id = 1) => ({ ...e, id }) as AnyEvent
 
 describe('reduceEvent', () => {
   it('切换开场清除旧草稿、失败信息与回合用量，忽略旧终态事件', () => {
-    let s = reduceEvent(empty, ev({ type: 'turn.started', data: { turn_id: 'old', parent_id: 'root', input: { kind: 'opening' } } }))
+    let s = reduceEvent(
+      empty,
+      ev({ type: 'turn.started', data: { turn_id: 'old', parent_id: 'root', input: { kind: 'opening' } } }),
+    )
     s = reduceEvent(s, ev({ type: 'turn.text', data: { turn_id: 'old', seq: 1, delta: '旧开场' } }))
     s = reduceEvent(s, ev({ type: 'turn.committed', data: { turn_id: 'old', node_id: 'old', status: 'interrupted' } }))
     s = reduceEvent(s, ev({ type: 'timeline.changed', data: { head_id: 'new-root', reason: 'opening' } }))
@@ -47,7 +58,9 @@ describe('reduceEvent', () => {
 
   it('空闲快照清除丢失终态事件的草稿、排队和助手状态', () => {
     useReader.getState().reset('s')
-    useReader.getState().dispatch(ev({ type: 'turn.started', data: { turn_id: 't', parent_id: 'p', input: { kind: 'continue' } } }))
+    useReader
+      .getState()
+      .dispatch(ev({ type: 'turn.started', data: { turn_id: 't', parent_id: 'p', input: { kind: 'continue' } } }))
     expect(selectBusy(useReader.getState())).toBe(true)
     useReader.getState().dispatch(ev({ type: 'session.snapshot', data: { turn: null, compacting: false } }))
     expect(selectBusy(useReader.getState())).toBe(false)
@@ -62,7 +75,15 @@ describe('reduceEvent', () => {
         type: 'session.snapshot',
         data: {
           compacting: true,
-          turn: { turn_id: 'q', parent_id: '', input: { kind: 'free', text: '继续' }, started: false, items: [], seq: 0, tools_running: 0 },
+          turn: {
+            turn_id: 'q',
+            parent_id: '',
+            input: { kind: 'free', text: '继续' },
+            started: false,
+            items: [],
+            seq: 0,
+            tools_running: 0,
+          },
         },
       }),
     )
@@ -72,7 +93,10 @@ describe('reduceEvent', () => {
     expect(s.draft).toBeNull()
   })
   it('把正文增量拼成同一个正文项，并忽略重复补发的事件', () => {
-    let s = reduceEvent(empty, ev({ type: 'turn.started', data: { turn_id: 't1', parent_id: 'p', input: { kind: 'free', text: '推门' } } }))
+    let s = reduceEvent(
+      empty,
+      ev({ type: 'turn.started', data: { turn_id: 't1', parent_id: 'p', input: { kind: 'free', text: '推门' } } }),
+    )
     s = reduceEvent(s, ev({ type: 'turn.text', data: { turn_id: 't1', seq: 1, delta: '雾' } }))
     s = reduceEvent(s, ev({ type: 'turn.text', data: { turn_id: 't1', seq: 2, delta: '很浓' } }))
     s = reduceEvent(s, ev({ type: 'turn.text', data: { turn_id: 't1', seq: 2, delta: '很浓' } }))
@@ -80,13 +104,19 @@ describe('reduceEvent', () => {
   })
 
   it('忽略其他回合的事件', () => {
-    let s = reduceEvent(empty, ev({ type: 'turn.started', data: { turn_id: 't1', parent_id: 'p', input: { kind: 'opening' } } }))
+    let s = reduceEvent(
+      empty,
+      ev({ type: 'turn.started', data: { turn_id: 't1', parent_id: 'p', input: { kind: 'opening' } } }),
+    )
     s = reduceEvent(s, ev({ type: 'turn.text', data: { turn_id: 'other', seq: 1, delta: 'x' } }))
     expect(s.draft?.items).toEqual([])
   })
 
   it('提交后记录节点 ID，等待时间线刷新', () => {
-    let s = reduceEvent(empty, ev({ type: 'turn.started', data: { turn_id: 't1', parent_id: 'p', input: { kind: 'opening' } } }))
+    let s = reduceEvent(
+      empty,
+      ev({ type: 'turn.started', data: { turn_id: 't1', parent_id: 'p', input: { kind: 'opening' } } }),
+    )
     s = reduceEvent(s, ev({ type: 'turn.committed', data: { turn_id: 't1', node_id: 't1', status: 'committed' } }))
     expect(s.draft?.status).toBe('committed')
     expect(s.draft?.nodeId).toBe('t1')
@@ -126,7 +156,10 @@ describe('reduceEvent', () => {
 
   it('turn.usage 更新上下文用量与本回合的用量和费用，新回合开始时清空本回合用量', () => {
     const usage = { input_uncached: 120, cache_read: 7800, cache_write: 210, output: 260, reasoning: 40 }
-    let s = reduceEvent(empty, ev({ type: 'turn.started', data: { turn_id: 't1', parent_id: 'p', input: { kind: 'opening' } } }))
+    let s = reduceEvent(
+      empty,
+      ev({ type: 'turn.started', data: { turn_id: 't1', parent_id: 'p', input: { kind: 'opening' } } }),
+    )
     s = reduceEvent(
       s,
       ev({
@@ -140,7 +173,10 @@ describe('reduceEvent', () => {
     s = reduceEvent(s, ev({ type: 'turn.committed', data: { turn_id: 't1', node_id: 't1', status: 'committed' } }))
     expect(s.turnUsage?.turnId).toBe('t1')
 
-    s = reduceEvent(s, ev({ type: 'turn.started', data: { turn_id: 't2', parent_id: 't1', input: { kind: 'free', text: '继续' } } }))
+    s = reduceEvent(
+      s,
+      ev({ type: 'turn.started', data: { turn_id: 't2', parent_id: 't1', input: { kind: 'free', text: '继续' } } }),
+    )
     expect(s.turnUsage).toBeNull()
     expect(s.context).toEqual({ used: 8400, threshold: 12000 })
   })
@@ -171,7 +207,10 @@ describe('回合操作恢复', () => {
     expect(s.draft?.operation).toEqual(operation)
     s = reduceEvent(
       s,
-      ev({ type: 'turn.failed', data: { turn_id: 'new', operation, code: 'network', message: '失败', recoverable: true } }),
+      ev({
+        type: 'turn.failed',
+        data: { turn_id: 'new', operation, code: 'network', message: '失败', recoverable: true },
+      }),
     )
     expect(s.draft).toBeNull()
     expect(s.failure?.operation).toEqual(operation)
@@ -180,9 +219,15 @@ describe('回合操作恢复', () => {
     const operation = { kind: 'choices' as const, node_id: 'story', expected_head: 'story' }
     let s = reduceEvent(
       empty,
-      ev({ type: 'turn.started', data: { turn_id: 'extra', parent_id: 'story', input: { kind: 'continue' }, operation } }),
+      ev({
+        type: 'turn.started',
+        data: { turn_id: 'extra', parent_id: 'story', input: { kind: 'continue' }, operation },
+      }),
     )
-    s = reduceEvent(s, ev({ type: 'turn.committed', data: { turn_id: 'extra', node_id: 'extra', status: 'committed' } }))
+    s = reduceEvent(
+      s,
+      ev({ type: 'turn.committed', data: { turn_id: 'extra', node_id: 'extra', status: 'committed' } }),
+    )
     expect(s.draft).toBeNull()
   })
 })

@@ -7,7 +7,7 @@ import (
 	"github.com/wahhheee/aint/internal/pkg/jsonx"
 )
 
-// Segment 是分支视图中的一段：一串没有分叉的节点（《04-交互与界面设计》8.11）。
+// Segment 是分支视图中的一段：一串没有分叉的节点。
 // 分支视图只展示分叉点与各分支摘要，不展开整棵树。
 type Segment struct {
 	StartID     string     `json:"start_id"`             // 段内第一个节点

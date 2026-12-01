@@ -533,6 +533,7 @@ func (h *debugHTTPRecorder) Response(status int, headers http.Header) {
 		}
 	})
 }
+
 func (h *debugHTTPRecorder) Body(b []byte) {
 	h.r.update(func() {
 		n := min(len(b), max(0, debugCallBytes-h.r.size))
@@ -544,6 +545,7 @@ func (h *debugHTTPRecorder) Body(b []byte) {
 		}
 	})
 }
+
 func (h *debugHTTPRecorder) End(err error) {
 	h.r.update(func() {
 		h.data.Complete, h.data.DurationMS = true, time.Since(h.start).Milliseconds()

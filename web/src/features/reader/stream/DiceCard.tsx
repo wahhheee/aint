@@ -6,7 +6,7 @@ import type { DisplayItem } from '@/api/types'
 type DiceItem = Extract<DisplayItem, { t: 'dice' }>
 
 /**
- * 骰子卡片（《02-技术方案》10.3）：掷骰原因、每颗骰子的点数、算式与合计。
+ * 骰子卡片：掷骰原因、每颗骰子的点数、算式与合计。
  * 与提示条同宽同底，像夹在书页间的一张小笺；点数用等宽数字排成一行小方块。只有一颗骰子且没有加值时不重复写合计。
  */
 export function DiceCard({ item }: { item: DiceItem }) {

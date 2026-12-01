@@ -11,7 +11,7 @@ const (
 	LevelInfo    Level = "info"
 )
 
-// 校验代码（《03-作品格式规范》第 17 节）。新增代码时同步规范文档与前端文案。
+// 校验代码用于作品报告和前端本地化。
 const (
 	CodeManifest     = "E-MANIFEST"
 	CodeEngine       = "E-ENGINE"

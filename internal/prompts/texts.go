@@ -1,6 +1,6 @@
 package prompts
 
-// 固定文案（《02-技术方案》20.6）。工具返回、注记等同样遵循"结果即事实、正向帮助"的写法。
+// 固定文案。工具返回、注记等同样遵循"结果即事实、正向帮助"的写法。
 const (
 	// RewriteMemoryCheck 只给成稿与草稿记忆，核对时不重放修改要求和旧版。
 	RewriteMemoryCheck = `<system_task kind="check_memory">
@@ -17,7 +17,7 @@ const (
 	RewriteContinueNotice = `<notes>前面输出的新版正文已经保留。请只补充尚未完成的内容，不重复已经写过的段落；状态和记忆仍需依据新版事实用原生工具维护，以工具结果确认；所有普通回复仍是故事正文，不输出完成确认、处理结果、修改说明或记账汇报。</notes>`
 	// RequestChoices 只指定当前操作的产出与副作用边界，不规定选项的剧情方向。
 	RequestChoices = `<notes>玩家希望为当前正文的停笔处获得可选择的行动。请结合当前故事和作品设定，直接调用 offer_choices 生成选项，随后等待玩家选择。本次只生成选项，不输出正文、确认语、操作说明或执行计划；不执行选项、不推进故事，也不修改状态和记忆。需要时可以只读查阅资料或当前状态。</notes>`
-	// ContinueNotice 截断续写时追加的 user 消息（9.4）。
+	// ContinueNotice 截断续写时追加的 user 消息。
 	ContinueNotice = "<notes>上一段输出到达了单次长度上限，已写的内容都保留着。请从断点处接着写下去。</notes>"
 	// ForceChoicesNotice 正文自然结束但尚未交还选项时追加的 user 消息。
 	ForceChoicesNotice = "<notes>本回合的正文已写完，内容都保留着。请通过工具调用功能实际调用 offer_choices，将 2–4 个贴合当前情境的选项放入 choices 参数，平台会生成选项按钮。此步骤无需输出正文、选项列表、代码块或 HTML。</notes>"
@@ -25,19 +25,19 @@ const (
 	ToolTextRepairNotice = "上一条回复把工具（%s）写成了正文 XML，这些操作没有执行；同一条回复中的原生工具调用也均未执行。故事正文已经保留，无需重复。请使用本次 API 提供的原生 function calling 完成这些操作，参数放在工具调用中。不要输出 XML、JSON 代码块或操作说明。"
 	// ToolTextRejectedCall 为混有伪调用的消息补齐未执行的原生工具结果。
 	ToolTextRejectedCall = "未执行：本条回复混有正文形式的伪工具调用。请根据随后的纠正提示重新发起原生工具调用。"
-	// CompactionPendingChoice 整理时为尚未作答的 offer_choices 补齐的工具结果（13.3）。
+	// CompactionPendingChoice 整理时为尚未作答的 offer_choices 补齐的工具结果。
 	CompactionPendingChoice = "（玩家还没有作答，系统先整理上下文）"
-	// CompactionToolUnavailable 整理阶段调用了不使用的工具（13.3）。
+	// CompactionToolUnavailable 整理阶段调用了不使用的工具。
 	CompactionToolUnavailable = "整理阶段暂不使用这个工具。"
-	// ChoiceNotAnswered 选项待答时玩家单独输入了命令 / 场外 / 继续：offer_choices 的工具结果（8.3，D-29）。
+	// ChoiceNotAnswered 选项待答时玩家单独输入了命令 / 场外 / 继续：offer_choices 的工具结果（D-29）。
 	ChoiceNotAnswered = "（玩家没有从选项中作答，而是另有输入，见下方）"
-	// StaticOpeningInput 静态开场节点中合成的 user 消息，保证历史以 user 开头（9.8，D-33）。
+	// StaticOpeningInput 静态开场节点中合成的 user 消息，保证历史以 user 开头（D-33）。
 	StaticOpeningInput = "<input kind=\"opening\">（开场）</input>"
-	// OrphanChoiceResult 整理后保留原文的起点处，对应调用已不在上下文中的工具结果改写为文字（8.4）。
+	// OrphanChoiceResult 整理后保留原文的起点处，对应调用已不在上下文中的工具结果改写为文字。
 	OrphanChoiceResult = "（玩家对上一轮选项的回应：%s）"
 )
 
-// Pace 是篇幅档位的默认字数（8.3）。字数是给模型的目标，平台不截断。
+// Pace 是篇幅档位的默认字数。字数是给模型的目标，平台不截断。
 var Pace = map[string]struct {
 	Label    string
 	Min, Max int
@@ -50,7 +50,7 @@ var Pace = map[string]struct {
 // MemoryIndexGuide 是主笔、整理与记忆助手共用的索引写法。
 const MemoryIndexGuide = `/memory/index.md 的每个条目标明文件路径，兼顾文件的用途或覆盖范围，以及其中最重要的事实、当前结论或未决事项。让执笔者既知道何时需要打开文件，也能在不打开时获得约八成核心信息；原文件补充细节、依据和历史过程。用途与内容可以自然合写，使用括号、分句或其他简洁形式，不限定固定格式。保留事实、推测与未决事项的区别。平台会在阶段开始时注入这份索引，后续内容变化时请同步更新。`
 
-// CompactionTask 是整理指令（20.3）。text/template；可用 has 与 .SummaryChars、.MemoryLarge、.Guide。
+// CompactionTask 是整理指令。text/template；可用 has 与 .SummaryChars、.MemoryLarge、.Guide。
 // inline 模式下它是接在当前上下文末尾的一条 user 消息；separate 模式下接在本阶段原文之后。
 const CompactionTask = `<system_task kind="compaction">
 接下来要整理上下文：此前的对话会由一份交接摘要接替，最近几个回合的原文会保留下来。请按顺序完成三步。
@@ -79,7 +79,7 @@ const CompactionTask = `<system_task kind="compaction">
 {{- end}}
 </system_task>`
 
-// 整理过程中的固定文案（13.3）。
+// 整理过程中的固定文案。
 const (
 	// CompactionSummaryNudge 落盘调用次数用完、仍未给出摘要时追加的 user 消息。
 	CompactionSummaryNudge = "记录整理到这里，现在请直接输出交接摘要。"
@@ -99,7 +99,7 @@ const CompactionSeparateSystem = `你在为一部互动小说的执笔者整理�
 这些操作通过本次请求提供的工具调用功能执行，具体用法见下方；普通回复中的工具名、JSON 或代码块不会执行工具。
 请按 <system_task> 的要求完成：先维护记忆与状态，再同步索引，最后直接输出交接摘要本身。`
 
-// EpochIntro 是整理后阶段块的首句（13.4）：%d、%d 为保留原文的起止回合。
+// EpochIntro 是整理后阶段块的首句：%d、%d 为保留原文的起止回合。
 const EpochIntro = "以下是上下文整理后的交接信息，其后保留了第 %d–%d 回合的原文。"
 
 // EpochIntroNoKept 是没有保留原文时（极少见：阶段内只有整理节点之后的回合）阶段块的首句。
@@ -108,13 +108,13 @@ const EpochIntroNoKept = "以下是上下文整理后的交接信息。"
 // EpochSnapshot 说明快照与保留历史的先后关系：%d、%d 为整理截止回合与新阶段起点。
 const EpochSnapshot = "本阶段块包含截至第 %d 回合及本次整理的最新记录。后面保留的旧回合及工具结果反映当时的情况，不覆盖此处快照；从第 %d 回合起的新修改继续生效，需要确认当前内容时可调用工具查阅。"
 
-// HelperResearch / HelperCurate 是后台助手提示词（20.4）。运行时按助手能力渲染。
+// HelperResearch / HelperCurate 是后台助手提示词。运行时按助手能力渲染。
 const (
 	HelperResearch = `你是这部互动小说执笔者的资料助手。请按任务查阅{{if has "lore"}}/work、{{end}}/memory、/transcript{{if has "vision"}}、/uploads{{end}}，整理成一份简洁的调查结果：每条结论附上出处（文件路径或回合号），并标明哪些是原文明确写到的、哪些是推测。1500 字以内即可。`
 	HelperCurate   = `你是这部互动小说执笔者的记忆整理助手。请按任务整理记忆文件：合并重复、补充修订，让每个文件保持简短，并同步更新 /memory/index.md。` + MemoryIndexGuide + `仍然有用的信息请保留，不确定的内容可以标注"未确认"。完成后用 300 字以内说明改动。`
 )
 
-// SaveTitle 是存档标题提示词（20.5）。由运行时在独立上下文中使用。
+// SaveTitle 是存档标题提示词。由运行时在独立上下文中使用。
 const SaveTitle = `请根据下面的作品与最新进度，为这个存档起一个便于辨认的标题：16 字以内，点出当前所处的情节或场景，写已经发生的内容。直接输出标题即可。
 
 作品：{{.WorkTitle}}

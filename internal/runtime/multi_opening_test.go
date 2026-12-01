@@ -15,8 +15,10 @@ import (
 
 func openingSave(t *testing.T, e *env, opening string) *save.Save {
 	t.Helper()
-	sv, err := e.saves.Create(t.Context(), save.CreateParams{WorkID: "aint.misty-harbor", OpeningID: opening,
-		Title: "我的旅程", Form: map[string]any{"player.name": "阿宁"}, Settings: save.Settings{Pace: "short"}})
+	sv, err := e.saves.Create(t.Context(), save.CreateParams{
+		WorkID: "aint.misty-harbor", OpeningID: opening,
+		Title: "我的旅程", Form: map[string]any{"player.name": "阿宁"}, Settings: save.Settings{Pace: "short"},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

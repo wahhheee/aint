@@ -20,7 +20,14 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { formatRelative, saveTitle } from '@/lib/format'
@@ -61,8 +68,14 @@ export function SaveList({ workId, saves, onStart }: { workId: string; saves?: S
     <>
       <ul className="-mx-3">
         {saves.map((s) => (
-          <li key={s.id} className="relative flex min-h-16 items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-hover">
-            <Link to={`/play/${s.id}`} className="min-w-0 flex-1 rounded-md outline-offset-4 after:absolute after:inset-0">
+          <li
+            key={s.id}
+            className="relative flex min-h-16 items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-hover"
+          >
+            <Link
+              to={`/play/${s.id}`}
+              className="min-w-0 flex-1 rounded-md outline-offset-4 after:absolute after:inset-0"
+            >
               <p className="truncate font-serif text-[15px] leading-6 font-semibold text-ink">{saveTitle(s)}</p>
               <p className="flex flex-wrap gap-x-4 text-xs leading-5 text-ink-faint">
                 <span>{work.data?.versions.find((v) => v.id === s.work_version_id)?.version}</span>
@@ -70,7 +83,10 @@ export function SaveList({ workId, saves, onStart }: { workId: string; saves?: S
                 {s.branch_count > 1 && <span className="tabular">{t('work.branches', { count: s.branch_count })}</span>}
                 {s.forked_from && (
                   <span className="truncate">
-                    {t('work.forkedFrom', { title: s.forked_from.title || t('work.untitled'), turn: s.forked_from.turn_no })}
+                    {t('work.forkedFrom', {
+                      title: s.forked_from.title || t('work.untitled'),
+                      turn: s.forked_from.turn_no,
+                    })}
                   </span>
                 )}
                 <span>{formatRelative(s.last_played_at)}</span>
@@ -121,7 +137,10 @@ export function SaveList({ workId, saves, onStart }: { workId: string; saves?: S
         save={renaming}
         onClose={() => setRenaming(null)}
         onSubmit={(title) =>
-          rename.mutate({ id: renaming!.id, title }, { onSuccess: () => setRenaming(null), onError: (e) => toast.error(errorMessage(e)) })
+          rename.mutate(
+            { id: renaming!.id, title },
+            { onSuccess: () => setRenaming(null), onError: (e) => toast.error(errorMessage(e)) },
+          )
         }
       />
       {upgrading && <UpgradeDialog save={upgrading} onClose={() => setUpgrading(null)} />}
@@ -137,7 +156,9 @@ export function SaveList({ workId, saves, onStart }: { workId: string; saves?: S
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
-              onClick={() => remove.mutate({ id: deleting!.id, workId }, { onError: (e) => toast.error(errorMessage(e)) })}
+              onClick={() =>
+                remove.mutate({ id: deleting!.id, workId }, { onError: (e) => toast.error(errorMessage(e)) })
+              }
             >
               {t('common.delete')}
             </AlertDialogAction>
@@ -172,7 +193,15 @@ function MigrationDialog({ save, onClose }: { save: Save; onClose: () => void })
   )
 }
 
-function RenameDialog({ save, onClose, onSubmit }: { save: Save | null; onClose: () => void; onSubmit: (title: string) => void }) {
+function RenameDialog({
+  save,
+  onClose,
+  onSubmit,
+}: {
+  save: Save | null
+  onClose: () => void
+  onSubmit: (title: string) => void
+}) {
   const { t } = useTranslation()
   const [title, setTitle] = useState('')
   return (
@@ -193,7 +222,12 @@ function RenameDialog({ save, onClose, onSubmit }: { save: Save | null; onClose:
             onSubmit(title)
           }}
         >
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('newGame.saveNamePlaceholder')} autoFocus />
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={t('newGame.saveNamePlaceholder')}
+            autoFocus
+          />
           <DialogFooter className="mt-5">
             <Button type="button" variant="ghost" onClick={onClose}>
               {t('common.cancel')}

@@ -139,7 +139,7 @@ func compactionError(err error) string {
 	return msg
 }
 
-// compactInTurn 在回合内整理（13.2 第 2、3 点）：对本回合之前的历史执行整理，整理节点成为本回合的父节点，
+// compactInTurn 在回合内整理：对本回合之前的历史执行整理，整理节点成为本回合的父节点，
 // 再以新阶段块 + 保留的回合 + 本回合已有的消息重建请求；本回合的状态与记忆写入保留在整理后的快照上。
 func (m *Manager) compactInTurn(ctx context.Context, d *draft, reason compact.Reason) error {
 	d.compactionAttempted = true

@@ -72,7 +72,7 @@ type Model struct {
 // NativeKey 返回 Message.Native 中属于该模型的键："<protocol>/<model>"。
 func NativeKey(p Protocol, model string) string { return string(p) + "/" + model }
 
-// Caps 是能力矩阵（《02-技术方案》7.5）。
+// Caps 是能力矩阵。
 // 来源：内置预设 + 连接测试结果 + 用户手动修正。
 type Caps struct {
 	Vision            bool `json:"vision"`
