@@ -1,5 +1,47 @@
 import { test, expect } from '@playwright/test'
 
+import type { Presentation } from '../src/api/types'
+
+test('点击带可选参数的命令后显示参数提示，输入参数后收起并可发送', async ({ page, request }) => {
+  await request.patch('/api/v1/settings', { data: { onboarded: true } })
+  const created = await request.post('/api/v1/saves', { data: { work_id: 'aint.misty-harbor' } })
+  expect(created.ok()).toBeTruthy()
+  const { id } = await created.json()
+  const savePath = `/api/v1/saves/${id}`
+  const presentation: Presentation = await request.get(savePath).then((r) => r.json())
+  const follow = presentation.ui.commands.find((c) => c.name === 'follow')!
+  follow.args = [{ name: 'who', hint: '人物名' }]
+  await page.route(`**${savePath}`, (route) => route.fulfill({ json: presentation }))
+  await page.goto(`/play/${id}`)
+
+  const input = page.getByRole('textbox', { name: '写下你的行动……' })
+  await input.fill('/hel')
+  await input.press('Tab')
+  await expect(input).toHaveValue('/help ')
+  await expect(page.getByRole('option', { name: /\/help/ })).toBeVisible()
+  await input.press('Enter')
+  const help = page.getByRole('dialog', { name: '命令', exact: true })
+  await expect(help).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(help).toHaveCount(0)
+
+  await page.getByRole('button', { name: '跟随', exact: true }).click()
+  await expect(input).toHaveValue('/follow ')
+  await expect(input).toBeFocused()
+  const palette = page.getByRole('listbox', { name: '命令' })
+  const hint = palette.getByRole('option')
+  await expect(hint).toContainText('/follow [人物名]')
+  await expect(hint).toContainText(follow.description)
+  await page.keyboard.insertText('林舟')
+  await expect(palette).toHaveCount(0)
+  const [submitted] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith(`${savePath}/turns`) && r.request().method() === 'POST'),
+    input.press('Enter'),
+  ])
+  expect(submitted.ok()).toBeTruthy()
+  expect(submitted.request().postDataJSON()).toMatchObject({ command: { name: 'follow', args: { who: '林舟' } } })
+})
+
 test('生成中刷新与换设备可恢复正文、停止并继续', async ({ page, request, browser }) => {
   const created = await request.post('/api/v1/saves', { data: { work_id: 'aint.misty-harbor' } })
   expect(created.ok()).toBeTruthy()

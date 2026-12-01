@@ -36,6 +36,11 @@ export function paletteEntries(ui: Presentation['ui'], query: string): PaletteEn
       icon: c.icon,
       builtin: false,
     }))
+  const entries = [...work, ...builtin]
+  if (query.endsWith(' ')) {
+    const name = query.slice(0, -1)
+    return entries.filter((e) => e.name === name)
+  }
   const q = query.toLowerCase()
-  return [...work, ...builtin].filter((e) => e.name.toLowerCase().startsWith(q))
+  return entries.filter((e) => e.name.toLowerCase().startsWith(q))
 }

@@ -250,7 +250,7 @@ fields:
 - 正文是 Liquid 模板：`args.<参数名>`、`input`（玩家附带的文字）、`state`（当前状态）、`turn.no`（即将开始的回合号）。展开结果作为玩家本回合的输入发给执笔者；正文为空时直接用 `input`。
 - `/命令 参数` 按空格依次填入参数（带空格的值用引号，也可写 `参数名=值`），多出的文字归入 `input`。自由长文本用 `input` 接收更自然。
 - `mode`：玩家切换到该模式后输入的文字作为 `input`；需要 `features.free_input: true`。
-- 命令栏：`ui/layout.yaml` 的 `command_bar: [<命令名>]`，命令的 `present` 需含 `button`；有必填参数的按钮会先把 `/命令 ` 填进输入框。
+- 命令栏：`ui/layout.yaml` 的 `command_bar: [<命令名>]`，命令的 `present` 需含 `button`。点击按钮时，只要 `args` 声明了参数（包括可选参数），输入框就会填入 `/命令 ` 并显示参数提示。开始填写参数后，提示自动收起。没有声明参数的命令会直接提交。
 - 平台内置 `/ooc`、`/continue`、`/compact`、`/help`、`/rewrite`、`/choices`，作品不必实现。
 
 ## 叙事标记（开场正文与执笔者的正文）

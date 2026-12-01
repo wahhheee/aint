@@ -85,8 +85,8 @@ export const InputDock = forwardRef<InputDockHandle, Props>(function InputDock(
   const modes = ui.commands.filter((c) => c.present.includes('mode'))
   const commandBar = ui.command_bar.map((n) => ui.commands.find((c) => c.name === n)).filter((c): c is Command => !!c)
 
-  // 斜杠命令面板：输入以 / 开头且还没有输入参数时出现
-  const query = /^\/(\S*)$/.exec(text)?.[1]
+  // 保留命令名后的一个空格，用于显示当前命令的参数提示。
+  const query = /^\/(\S* ?)$/.exec(text)?.[1]
   const entries = useMemo(() => (query === undefined ? [] : paletteEntries(ui, query)), [ui, query])
   const paletteOpen = entries.length > 0
 
@@ -155,7 +155,7 @@ export const InputDock = forwardRef<InputDockHandle, Props>(function InputDock(
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (paletteOpen) {
+    if (paletteOpen && !text.endsWith(' ')) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         setActive((i) => (i + (e.key === 'ArrowDown' ? 1 : entries.length - 1)) % entries.length)
@@ -197,8 +197,7 @@ export const InputDock = forwardRef<InputDockHandle, Props>(function InputDock(
               disabled={busy}
               data-play-settings-send
               onClick={async () => {
-                // 需要参数的命令先填入输入框，否则直接执行
-                if (c.args?.some((a) => a.required)) {
+                if (c.args?.length) {
                   if (!(await playSettings.commit())) return
                   setText(`/${c.name} `)
                   taRef.current?.focus()
