@@ -1,6 +1,18 @@
-/**
- * 阅读与外观（《04-交互与界面设计》9.6）：顶部预览区实时展示示例正文（含样式标签），下面是三组设置。
- */
+import {
+  AlignJustify,
+  BookImage,
+  CaseSensitive,
+  Columns2,
+  Eye,
+  IndentIncrease,
+  ListChecks,
+  Paintbrush,
+  Palette,
+  Rows3,
+  Timer,
+  Type,
+  Wind,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -28,6 +40,7 @@ export function ReadingSection() {
 
   const patch = (r: Partial<ReadingSettings>) => update.mutate({ reading: r }, { onSettled: () => setDrag({}) })
   const choice = <K extends keyof ReadingSettings>(
+    labelName: string,
     key: K,
     values: readonly ReadingSettings[K][],
     label: (v: ReadingSettings[K]) => string,
@@ -35,6 +48,7 @@ export function ReadingSection() {
     <ToggleGroup
       type="single"
       variant="segmented"
+      aria-label={labelName}
       value={String(local[key])}
       onValueChange={(v) => v && patch({ [key]: v } as Partial<ReadingSettings>)}
     >
@@ -46,9 +60,9 @@ export function ReadingSection() {
     </ToggleGroup>
   )
   const slider = (key: 'font_size' | 'line_height' | 'max_width', min: number, max: number, step: number, unit = '') => (
-    <>
+    <div className="flex w-full items-center gap-3 @min-[36rem]:w-60">
       <Slider
-        className="w-36 sm:w-44"
+        className="min-w-0 flex-1"
         min={min}
         max={max}
         step={step}
@@ -57,48 +71,23 @@ export function ReadingSection() {
         onValueCommit={([v]) => patch({ [key]: v })}
         aria-label={t(`settings.reading.${key === 'font_size' ? 'fontSize' : key === 'line_height' ? 'lineHeight' : 'width'}`)}
       />
-      <span className="w-12 text-right text-[13px] text-ink-muted tabular">
+      <span className="w-12 shrink-0 text-right text-[13px] text-ink-muted tabular">
         {key === 'line_height' ? local[key].toFixed(1) : local[key]}
         {unit && <span className="ml-0.5 text-ink-faint">{unit}</span>}
       </span>
-    </>
+    </div>
   )
 
   return (
     <section>
       <SectionTitle>{t('settings.sections.reading')}</SectionTitle>
 
-      {/* 预览：与阅读页同样的底色与版心 */}
-      <div
-        className="work-root mb-8 overflow-hidden rounded-xl border border-rule bg-paper px-6 py-7 sm:px-10 sm:py-9"
-        style={style}
-        aria-label={t('settings.reading.preview')}
-      >
-        <div className="prose-book mx-auto max-w-[var(--reading-width)]">
-          <p>{t('settings.reading.previewText')}</p>
-          <p>
-            <span className="mk-say" style={{ '--speaker-color': '#3c8d6e' } as React.CSSProperties}>
-              <span className="mk-speaker">林舟</span>「你也收到了那封信？」
-            </span>
-          </p>
-          <p className="mb-0!">
-            <span className="font-bold text-[#a8770e] dark:text-[#f2c14e]">老陈在午夜前从未离开过柜台。</span>
-          </p>
-        </div>
-      </div>
-
-      <SettingGroup>
-        <SettingRow label={t('reader.timedChoices')} hint={t('reader.timedSettingHint')}>
-          <Switch
-            aria-label={t('reader.timedChoices')}
-            checked={local.timed_choices}
-            onCheckedChange={(v) => patch({ timed_choices: v })}
-          />
-        </SettingRow>
-        <SettingRow label={t('settings.reading.theme')}>
+      <SettingGroup title={t('settings.reading.groupAppearance')}>
+        <SettingRow wide icon={Palette} label={t('settings.reading.theme')}>
           <ToggleGroup
             type="single"
             variant="segmented"
+            aria-label={t('settings.reading.theme')}
             value={themePreference}
             onValueChange={(v) => {
               if (!v) return
@@ -113,14 +102,14 @@ export function ReadingSection() {
             ))}
           </ToggleGroup>
         </SettingRow>
-        <SettingRow label={t('settings.reading.useWorkTheme')}>
+        <SettingRow icon={Paintbrush} label={t('settings.reading.useWorkTheme')}>
           <Switch
             checked={data.use_work_theme}
             onCheckedChange={(v) => update.mutate({ use_work_theme: v })}
             aria-label={t('settings.reading.useWorkTheme')}
           />
         </SettingRow>
-        <SettingRow label={t('settings.reading.preferOriginalCover')} hint={t('settings.reading.preferOriginalCoverHint')}>
+        <SettingRow icon={BookImage} label={t('settings.reading.preferOriginalCover')} hint={t('settings.reading.preferOriginalCoverHint')}>
           <Switch
             checked={data.prefer_original_cover}
             onCheckedChange={(v) => update.mutate({ prefer_original_cover: v })}
@@ -130,25 +119,66 @@ export function ReadingSection() {
       </SettingGroup>
 
       <SettingGroup title={t('settings.reading.groupText')}>
-        <SettingRow label={t('settings.reading.font')}>
-          {choice('font_family', ['work', 'serif', 'sans'] as const, (v) => t(`settings.reading.fonts.${v}`))}
+        <div
+          className="work-root rounded-t-xl bg-paper px-5 py-5 @min-[36rem]:px-8 @min-[36rem]:py-6"
+          style={style}
+          role="region"
+          aria-label={t('settings.reading.preview')}
+        >
+          <div className="mb-3 flex items-center gap-2 text-xs text-ink-muted">
+            <Eye className="size-3.5" aria-hidden />
+            {t('settings.reading.preview')}
+          </div>
+          <div className="prose-book mx-auto max-w-[var(--reading-width)]">
+            <p>{t('settings.reading.previewText')}</p>
+            <p>
+              <span className="mk-say" style={{ '--speaker-color': '#3c8d6e' } as React.CSSProperties}>
+                <span className="mk-speaker">{t('settings.reading.previewSpeaker')}</span>
+                {t('settings.reading.previewSpeech')}
+              </span>
+            </p>
+            <p className="mb-0!">
+              <span className="font-bold text-[#a8770e] dark:text-[#f2c14e]">{t('settings.reading.previewEmphasis')}</span>
+            </p>
+          </div>
+        </div>
+
+        <SettingRow wide icon={Type} label={t('settings.reading.font')}>
+          {choice(t('settings.reading.font'), 'font_family', ['work', 'serif', 'sans'] as const, (v) => t(`settings.reading.fonts.${v}`))}
         </SettingRow>
-        <SettingRow label={t('settings.reading.fontSize')}>{slider('font_size', 14, 24, 1, 'px')}</SettingRow>
-        <SettingRow label={t('settings.reading.lineHeight')}>{slider('line_height', 1.5, 2.4, 0.1)}</SettingRow>
-        <SettingRow label={t('settings.reading.width')}>{slider('max_width', 32, 52, 1, '字')}</SettingRow>
-        <SettingRow label={t('settings.reading.indent')}>
-          {choice('indent', ['work', 'on', 'off'] as const, (v) => t(`settings.reading.indents.${v}`))}
+        <SettingRow wide icon={CaseSensitive} label={t('settings.reading.fontSize')}>
+          {slider('font_size', 14, 24, 1, 'px')}
+        </SettingRow>
+        <SettingRow wide icon={Rows3} label={t('settings.reading.lineHeight')}>
+          {slider('line_height', 1.5, 2.4, 0.1)}
+        </SettingRow>
+        <SettingRow wide icon={Columns2} label={t('settings.reading.width')}>
+          {slider('max_width', 32, 52, 1, t('settings.reading.characters'))}
+        </SettingRow>
+        <SettingRow wide icon={IndentIncrease} label={t('settings.reading.indent')}>
+          {choice(t('settings.reading.indent'), 'indent', ['work', 'on', 'off'] as const, (v) => t(`settings.reading.indents.${v}`))}
         </SettingRow>
       </SettingGroup>
 
       <SettingGroup title={t('settings.reading.groupMotion')}>
-        <SettingRow label={t('settings.reading.typewriter')}>
-          {choice('typewriter', ['instant', 'normal', 'slow'] as const, (v) => t(`settings.reading.typewriters.${v}`))}
+        <SettingRow icon={Timer} label={t('reader.timedChoices')} hint={t('reader.timedSettingHint')}>
+          <Switch
+            aria-label={t('reader.timedChoices')}
+            checked={local.timed_choices}
+            onCheckedChange={(v) => patch({ timed_choices: v })}
+          />
         </SettingRow>
-        <SettingRow label={t('settings.reading.motion')}>
-          {choice('reduce_motion', ['system', 'on', 'off'] as const, (v) => t(`settings.reading.motions.${v}`))}
+        <SettingRow wide icon={AlignJustify} label={t('settings.reading.typewriter')}>
+          {choice(t('settings.reading.typewriter'), 'typewriter', ['instant', 'normal', 'slow'] as const, (v) =>
+            t(`settings.reading.typewriters.${v}`),
+          )}
         </SettingRow>
-        <SettingRow label={t('settings.reading.toolHints')}>
+        <SettingRow wide icon={Wind} label={t('settings.reading.motion')}>
+          {choice(t('settings.reading.motion'), 'reduce_motion', ['system', 'on', 'off'] as const, (v) =>
+            t(`settings.reading.motions.${v}`),
+          )}
+        </SettingRow>
+        <SettingRow icon={ListChecks} label={t('settings.reading.toolHints')}>
           <Switch
             checked={local.tool_hints}
             onCheckedChange={(v) => patch({ tool_hints: v })}

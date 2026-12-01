@@ -108,13 +108,10 @@ test('设置密码、登录与撤销其他设备', async ({ page, request, brows
   const other = await browser.newContext()
   try {
     await page.goto('/settings/access')
+    await page.getByRole('button', { name: '设置访问密码' }).click()
     await page.getByLabel('新密码（至少 8 位）', { exact: true }).fill(password)
     await page.getByLabel('再次输入新密码', { exact: true }).fill(password)
-    await page
-      .locator('form')
-      .filter({ has: page.getByLabel('再次输入新密码') })
-      .getByRole('button', { name: '保存', exact: true })
-      .click()
+    await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click()
     await expect(page.getByRole('heading', { name: '进入 AINT' })).toBeVisible()
     const device = await other.newPage()
     await device.goto(page.url())

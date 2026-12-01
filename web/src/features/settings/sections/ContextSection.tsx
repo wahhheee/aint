@@ -1,6 +1,4 @@
-/**
- * 上下文（《04-交互与界面设计》9.4）：整理上下文的默认参数。存档设置可以单独覆盖（save.Settings）。
- */
+import { BookMarked, Gauge, Layers, MessageSquare, TextCursorInput, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useModels, useSettings, useSystemInfo, useUpdateSettings } from '@/api/queries'
@@ -13,6 +11,7 @@ import { formatTokens } from '@/lib/format'
 import { SectionTitle, SettingGroup, SettingRow } from './SettingRow'
 
 const BUDGETS = [32_000, 64_000, 128_000, 256_000, 512_000]
+const limitIcons = { max_calls: MessageSquare, max_tool_calls: Wrench, max_output: TextCursorInput }
 const KEEPS = [6_000, 12_000, 24_000, 48_000]
 
 export function ContextSection() {
@@ -36,6 +35,7 @@ export function ContextSection() {
     <ToggleGroup
       type="single"
       variant="segmented"
+      className="max-w-full data-[variant=segmented]:flex data-[variant=segmented]:flex-wrap"
       aria-label={t(key === 'budget' ? 'settings.context.budget' : 'settings.context.keepRecent')}
       value={String(ctx[key])}
       disabled={update.isPending}
@@ -43,7 +43,7 @@ export function ContextSection() {
     >
       {/* 当前值不在预设里时（直接改过设置）也显示出来 */}
       {(values.includes(ctx[key]) ? values : [...values, ctx[key]].sort((a, b) => a - b)).map((v) => (
-        <ToggleGroupItem key={v} value={String(v)} className="tabular px-2 sm:px-3">
+        <ToggleGroupItem key={v} value={String(v)} className="min-w-0 px-1.5 tabular @min-[36rem]:px-2.5">
           {formatTokens(v)}
         </ToggleGroupItem>
       ))}
@@ -53,14 +53,16 @@ export function ContextSection() {
   return (
     <section>
       <SectionTitle description={t('settings.context.intro')}>{t('settings.sections.context')}</SectionTitle>
-      <SettingGroup>
-        <SettingRow label={t('settings.context.budget')} hint={t('settings.context.budgetHint')}>
+      <SettingGroup title={t('settings.context.memory')}>
+        <SettingRow wide icon={Gauge} label={t('settings.context.budget')} hint={t('settings.context.budgetHint')}>
           {tokens('budget', BUDGETS)}
         </SettingRow>
-        <SettingRow label={t('settings.context.keepRecent')} hint={t('settings.context.keepRecentHint')}>
+        <SettingRow wide icon={BookMarked} label={t('settings.context.keepRecent')} hint={t('settings.context.keepRecentHint')}>
           {tokens('keep_recent', KEEPS)}
         </SettingRow>
         <SettingRow
+          wide
+          icon={Layers}
           label={t('settings.context.mode')}
           hint={
             lightModel
@@ -71,6 +73,7 @@ export function ContextSection() {
           <ToggleGroup
             type="single"
             variant="segmented"
+            aria-label={t('settings.context.mode')}
             value={ctx.mode}
             onValueChange={(v) => v && patch({ mode: v as ContextSettings['mode'] })}
           >
@@ -80,15 +83,17 @@ export function ContextSection() {
             </ToggleGroupItem>
           </ToggleGroup>
         </SettingRow>
+      </SettingGroup>
+      <SettingGroup title={t('settings.context.limits')} description={t('playSettings.zeroHint')}>
         {(['max_calls', 'max_tool_calls', 'max_output'] as const).map((k) => (
-          <SettingRow key={k} label={t(`playSettings.${k}`)} hint={t('playSettings.zeroHint')}>
+          <SettingRow key={k} icon={limitIcons[k]} label={t(`playSettings.${k}`)}>
             <Input
               key={`${k}-${ctx[k]}`}
               aria-label={t(`playSettings.${k}`)}
               type="number"
               min={0}
               max={k === 'max_calls' ? 50 : k === 'max_tool_calls' ? 200 : 128000}
-              className="w-28"
+              className="w-20 text-right tabular @min-[36rem]:w-28"
               defaultValue={ctx[k] || ''}
               placeholder={system.data?.turn_defaults[k].toString()}
               onBlur={(e) => {

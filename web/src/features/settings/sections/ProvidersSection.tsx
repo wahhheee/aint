@@ -1,8 +1,4 @@
-/**
- * 模型供应商与模型（《04-交互与界面设计》9.1–9.3）。
- * 添加向导、连接测试、模型设置见 ../providers/；模型角色目前只有主笔（轻量模型随 M5-8 / M5-13）。
- */
-import { Ellipsis, Plus } from 'lucide-react'
+import { Brain, Cpu, Ellipsis, Plug, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -85,10 +81,16 @@ export function ProvidersSection() {
 
       {settings.isError && <LoadError error={settings.error} />}
       {settings.data && (
-        <SettingGroup>
-          <SettingRow label={t('settings.providers.defaultReasoning')} hint={t('settings.providers.defaultReasoningHint')}>
+        <SettingGroup title={t('settings.providers.defaults')}>
+          <SettingRow
+            wide
+            icon={Brain}
+            label={t('settings.providers.defaultReasoning')}
+            hint={t('settings.providers.defaultReasoningHint')}
+          >
             <ReasoningControl
               label={t('settings.providers.defaultReasoning')}
+              variant="segmented"
               value={settings.data.play.reasoning}
               disabled={updateSettings.isPending}
               onChange={(reasoning) => updateSettings.mutate({ play: { reasoning } }, { onError: (e) => toast.error(errorMessage(e)) })}
@@ -109,21 +111,21 @@ export function ProvidersSection() {
             providers.data.map((p) => (
               <SettingRow
                 key={p.id}
+                wide
+                icon={Plug}
                 label={p.name}
                 hint={
-                  <span>
-                    {PROTOCOL_LABEL[p.protocol]}
-                    <span className="ml-2 font-mono">{p.key_masked}</span>
-                    {p.price_multiplier !== 1 && (
-                      <span className="ml-2">{t('settings.providers.multiplierTag', { value: p.price_multiplier })}</span>
-                    )}
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span>{PROTOCOL_LABEL[p.protocol]}</span>
+                    <span className="font-mono whitespace-nowrap">{p.key_masked}</span>
+                    {p.price_multiplier !== 1 && <span>{t('settings.providers.multiplierTag', { value: p.price_multiplier })}</span>}
                   </span>
                 }
               >
                 <TestBadge provider={p} />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon-xs" aria-label={t('settings.providers.edit')}>
+                    <Button variant="ghost" size="icon-xs" aria-label={t('settings.providers.actions', { name: p.name })}>
                       <Ellipsis />
                     </Button>
                   </DropdownMenuTrigger>
@@ -165,13 +167,17 @@ export function ProvidersSection() {
             return (
               <SettingRow
                 key={m.id}
+                wide
+                icon={Cpu}
                 label={m.display_name || m.name}
                 hint={
-                  <span className="tabular">
-                    {prov && <span className="mr-3">{prov.name}</span>}
-                    {t('settings.providers.window', { window: formatTokens(m.context_window), output: formatTokens(m.max_output) })}
-                    {m.caps.vision && <span className="ml-3">{t('settings.providers.vision')}</span>}
-                    {price && <span className="ml-3">{price}</span>}
+                  <span className="flex flex-wrap gap-x-3 gap-y-0.5 tabular">
+                    {prov && <span>{prov.name}</span>}
+                    <span>
+                      {t('settings.providers.window', { window: formatTokens(m.context_window), output: formatTokens(m.max_output) })}
+                    </span>
+                    {m.caps.vision && <span>{t('settings.providers.vision')}</span>}
+                    {price && <span>{price}</span>}
                   </span>
                 }
               >
@@ -195,7 +201,11 @@ export function ProvidersSection() {
                 {!fake && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-xs" aria-label={t('settings.providers.edit')}>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t('settings.providers.actions', { name: m.display_name || m.name })}
+                      >
                         <Ellipsis />
                       </Button>
                     </DropdownMenuTrigger>
@@ -265,7 +275,7 @@ function TestBadge({ provider }: { provider: ProviderView }) {
         'rounded-md px-1.5 py-0.5 text-xs leading-4',
         state === 'ok' && 'bg-ok/10 text-ok',
         state === 'failed' && 'bg-danger/10 text-danger',
-        state === 'untested' && 'bg-warn/10 text-warn',
+        state === 'untested' && 'bg-paper-sunken text-ink-muted',
       )}
     >
       {state === 'ok'

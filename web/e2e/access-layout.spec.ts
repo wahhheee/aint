@@ -59,3 +59,47 @@ test('访问提示下的编辑器顶栏和底部状态栏完整可见', async ({
     expect(keyboardEditor.y + keyboardEditor.height).toBeCloseTo(460, 0)
   }
 })
+
+test('访问设置按需编辑密码和令牌，监听地址与保存按钮对齐', async ({ page, request }) => {
+  await page.route('**/api/v1/auth/status', (route) => route.fulfill({ json: { enabled: true, authenticated: true, exposed: false } }))
+  let token = ''
+  await page.route('**/api/v1/settings/github-token', (route) => {
+    if (route.request().method() === 'PUT') token = route.request().postDataJSON().token
+    return route.fulfill({ json: { configured: Boolean(token) } })
+  })
+  const settings = await (await request.get('/api/v1/settings')).json()
+  await page.route('**/api/v1/settings', (route) => route.fulfill({ json: { ...settings, onboarded: true } }))
+  await page.goto('/settings/access')
+  await expect(page.getByRole('heading', { name: '设备访问' })).toBeVisible()
+  await expect(page.locator('input[type="password"]')).toHaveCount(0)
+  const listen = page.getByRole('textbox', { name: '监听地址' })
+  const save = page.getByRole('button', { name: '保存', exact: true })
+  const inputBox = (await listen.boundingBox())!
+  const buttonBox = (await save.boundingBox())!
+  expect(inputBox.y).toBeCloseTo(buttonBox.y, 0)
+  expect(inputBox.x + inputBox.width).toBeLessThan(buttonBox.x)
+  expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+
+  const dialog = page.getByRole('dialog')
+  const edit = page.getByRole('button', { name: '修改密码' })
+  await edit.click()
+  await expect(dialog.locator('input[type="password"]')).toHaveCount(3)
+  await dialog.getByLabel('当前密码').fill('临时输入')
+  await dialog.getByRole('button', { name: '清除访问密码' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '取消' }).click()
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(edit).toBeFocused()
+  await edit.click()
+  await expect(dialog.getByLabel('当前密码')).toBeEmpty()
+  await dialog.getByRole('button', { name: '取消' }).click()
+
+  await page.getByRole('button', { name: '添加令牌' }).click()
+  await dialog.getByLabel('GitHub 令牌').fill('test-token')
+  await dialog.getByRole('button', { name: '保存' }).click()
+  await page.getByRole('button', { name: '管理令牌' }).click()
+  expect(token).toBe('test-token')
+  await expect(dialog.getByLabel('新令牌')).toBeEmpty()
+  await dialog.getByRole('button', { name: '删除令牌' }).click()
+  await expect(page.getByRole('button', { name: '添加令牌' })).toBeVisible()
+  expect(token).toBe('')
+})

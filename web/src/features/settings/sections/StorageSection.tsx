@@ -1,4 +1,4 @@
-import { Copy } from 'lucide-react'
+import { Copy, Folder, ScrollText, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -15,27 +15,32 @@ export function StorageSection() {
   const { data } = useSystemInfo()
   const collect = useCollectStorage()
   if (!data) return null
-  const copy = (text: string) => {
-    void navigator.clipboard.writeText(text).then(() => toast(t('common.copied')))
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast(t('common.copied'))
+    } catch {
+      toast.error(t('common.copyFailed'))
+    }
   }
   const path = (p: string) => <span className="font-mono break-all">{p}</span>
   return (
     <section>
       <SectionTitle description={t('settings.storage.dataDirHint')}>{t('settings.sections.storage')}</SectionTitle>
-      <SettingGroup>
-        <SettingRow label={t('settings.storage.dataDir')} hint={path(data.data_dir)}>
-          <Button variant="ghost" size="icon-sm" aria-label={t('common.copy')} onClick={() => copy(data.data_dir)}>
+      <SettingGroup title={t('settings.storage.folders')}>
+        <SettingRow icon={Folder} label={t('settings.storage.dataDir')} hint={path(data.data_dir)}>
+          <Button variant="ghost" size="icon-sm" aria-label={t('settings.storage.copyData')} onClick={() => copy(data.data_dir)}>
             <Copy />
           </Button>
         </SettingRow>
-        <SettingRow label={t('settings.storage.logDir')} hint={path(data.log_dir)}>
-          <Button variant="ghost" size="icon-sm" aria-label={t('common.copy')} onClick={() => copy(data.log_dir)}>
+        <SettingRow icon={ScrollText} label={t('settings.storage.logDir')} hint={path(data.log_dir)}>
+          <Button variant="ghost" size="icon-sm" aria-label={t('settings.storage.copyLog')} onClick={() => copy(data.log_dir)}>
             <Copy />
           </Button>
         </SettingRow>
       </SettingGroup>
-      <SettingGroup>
-        <SettingRow label={t('settings.storage.cleanup')} hint={t('distribution.cleanupHint')}>
+      <SettingGroup title={t('settings.storage.maintenance')}>
+        <SettingRow icon={Trash2} label={t('settings.storage.cleanup')} hint={t('distribution.cleanupHint')}>
           <Button
             variant="outline"
             size="sm"

@@ -7,15 +7,16 @@ interface Props {
   label: string
   value: Reasoning
   onChange: (level: Reasoning) => void
+  variant?: 'outline' | 'segmented'
   disabled?: boolean
 }
 
-export function ReasoningControl({ label, value, onChange, disabled }: Props) {
+export function ReasoningControl({ label, value, onChange, disabled, variant = 'outline' }: Props) {
   const { t } = useTranslation()
   return (
     <ToggleGroup
       type="single"
-      variant="outline"
+      variant={variant}
       size="sm"
       aria-label={label}
       value={value}
