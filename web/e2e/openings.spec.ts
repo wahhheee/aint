@@ -9,10 +9,56 @@ test.beforeEach(async ({ request }) => {
   await request.patch('/api/v1/settings', { data: { reading: { typewriter: 'instant' }, theme: 'light', onboarded: true } })
 })
 
+test('新故事默认选中中档推理并写入存档', async ({ page, request }) => {
+  await page.goto('/works/aint.first-story')
+  await page.getByRole('button', { name: '开始新故事', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const levels = dialog.getByRole('radiogroup', { name: '推理强度' })
+  await expect(levels.getByRole('radio', { name: '中', exact: true })).toBeChecked()
+  await dialog.getByRole('button', { name: '开始', exact: true }).click()
+  await expect(page).toHaveURL(/\/play\//)
+  const id = page.url().split('/').at(-1)!
+  const current = await request.get(`/api/v1/saves/${id}`).then((r) => r.json())
+  expect(current.save.settings.reasoning).toBe('medium')
+})
+
+test('在模型设置修改默认推理强度，刷新并新建存档后生效', async ({ page, request }) => {
+  const saved = await request.get('/api/v1/settings').then((r) => r.json())
+  try {
+    await request.patch('/api/v1/settings', { data: { play: { reasoning: 'low' } } })
+    await page.goto('/settings/providers')
+    const preference = page.getByRole('radiogroup', { name: '默认推理强度' })
+    await expect(preference.getByRole('radio', { name: '低' })).toBeChecked()
+    await preference.getByRole('radio', { name: '中' }).click()
+    await expect(preference.getByRole('radio', { name: '中' })).toBeChecked()
+    await page.reload()
+    await expect(preference.getByRole('radio', { name: '中' })).toBeChecked()
+    await preference.getByRole('radio', { name: '高' }).click()
+    await expect(preference.getByRole('radio', { name: '高' })).toBeChecked()
+
+    await page.goto('/works/aint.first-story')
+    await page.getByRole('button', { name: '开始新故事', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    const levels = dialog.getByRole('radiogroup', { name: '推理强度' })
+    await expect(levels.getByRole('radio', { name: '高' })).toBeChecked()
+    await levels.getByRole('radio', { name: '关' }).click()
+    await dialog.getByRole('button', { name: '开始', exact: true }).click()
+    await expect(page).toHaveURL(/\/play\//)
+    const id = page.url().split('/').at(-1)!
+    const current = await request.get(`/api/v1/saves/${id}`).then((r) => r.json())
+    expect(current.save.settings.reasoning).toBe('off')
+    const settings = await request.get('/api/v1/settings').then((r) => r.json())
+    expect(settings.play.reasoning).toBe('high')
+  } finally {
+    await request.patch('/api/v1/settings', { data: { play: { reasoning: saved.play.reasoning } } })
+  }
+})
+
 test('开局选择、静态与生成式来回切换、重进及跨页面同步', async ({ page, request, context }) => {
   await page.goto('/works/aint.misty-harbor')
   await page.getByRole('button', { name: '开始新故事', exact: true }).click()
   const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('radiogroup', { name: '推理强度' }).getByRole('radio', { name: '低', exact: true })).toBeChecked()
   await expect(dialog.getByRole('radio', { name: /邮局醒来/ })).toBeChecked()
   await dialog.getByRole('radio', { name: /乘船入港/ }).click()
   await dialog.getByLabel('你的名字', { exact: true }).fill('阿宁')

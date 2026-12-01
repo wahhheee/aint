@@ -669,6 +669,8 @@ const zhCN = {
       add: '添加供应商',
       empty: '还没有连接任何模型服务。',
       services: '模型服务',
+      defaultReasoning: '默认推理强度',
+      defaultReasoningHint: '新建存档时优先采用作品推荐的档位，作品未推荐时使用此设置。',
       window: '上下文 {{window}}，单次输出 {{output}}',
       vision: '能看图',
       models: '可用模型',

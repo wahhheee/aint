@@ -11,6 +11,7 @@ import { errorMessage } from '@/api/errors'
 import { useModels, useProviderMutations, useProviders, useSettings, useSystemInfo, useUpdateSettings } from '@/api/queries'
 import type { Model, ProviderView } from '@/api/types'
 import { LoadError } from '@/components/common/LoadError'
+import { ReasoningControl } from '@/components/common/ReasoningControl'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -80,6 +81,20 @@ export function ProvidersSection() {
           <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-gold" />
           {t('app.fakeHint')}
         </p>
+      )}
+
+      {settings.isError && <LoadError error={settings.error} />}
+      {settings.data && (
+        <SettingGroup>
+          <SettingRow label={t('settings.providers.defaultReasoning')} hint={t('settings.providers.defaultReasoningHint')}>
+            <ReasoningControl
+              label={t('settings.providers.defaultReasoning')}
+              value={settings.data.play.reasoning}
+              disabled={updateSettings.isPending}
+              onChange={(reasoning) => updateSettings.mutate({ play: { reasoning } }, { onError: (e) => toast.error(errorMessage(e)) })}
+            />
+          </SettingRow>
+        </SettingGroup>
       )}
 
       {providers.isError && <LoadError error={providers.error} />}

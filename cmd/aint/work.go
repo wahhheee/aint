@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -16,6 +17,7 @@ import (
 	"github.com/wahhheee/aint/internal/pkg/errs"
 	"github.com/wahhheee/aint/internal/pkg/jsonx"
 	"github.com/wahhheee/aint/internal/save"
+	"github.com/wahhheee/aint/internal/settings"
 	"github.com/wahhheee/aint/internal/state"
 	"github.com/wahhheee/aint/internal/tmpl"
 	"github.com/wahhheee/aint/internal/tools"
@@ -132,11 +134,15 @@ func workPrompt(args []string) error {
 		return fmt.Errorf("作品有错误，请先修正")
 	}
 
-	settings := save.Settings{Pace: m.Manifest.Narrator.Length, Reasoning: "low", Helpers: *helpers}
+	playSettings := save.Settings{
+		Pace:      m.Manifest.Narrator.Length,
+		Reasoning: cmp.Or(m.Manifest.Narrator.Reasoning, settings.Defaults().Play.Reasoning),
+		Helpers:   *helpers,
+	}
 	model := fake.Model()
 	model.Caps = llm.Caps{Vision: *vision, Tools: true}
-	features := contextx.Profile(m, settings, model.Caps, *helpers)
-	env := contextx.Envelope{Input: save.TurnInput{Kind: save.InputOpening}, Text: "请按开场指引开始故事。", Pace: settings.Pace}
+	features := contextx.Profile(m, playSettings, model.Caps, *helpers)
+	env := contextx.Envelope{Input: save.TurnInput{Kind: save.InputOpening}, Text: "请按开场指引开始故事。", Pace: playSettings.Pace}
 	// 初始记忆 = 作品 memory/ 模板（与 save.Create 一致）
 	var memory save.MemoryIndex
 	for _, p := range set.Paths() {
@@ -172,7 +178,7 @@ func workPrompt(args []string) error {
 		env.Text += "\n\n" + body
 	}
 	built, err := contextx.NewBuilder(tmpl.New(), nil).Build(context.Background(), contextx.BuildInput{
-		SaveID: "preview", Work: m, Features: features, Model: model, Settings: settings,
+		SaveID: "preview", Work: m, Features: features, Model: model, Settings: playSettings,
 		InitialState: initState, InitialStateHash: "preview", Epoch: contextx.RenderEpoch0(features, m.State, initState, memory),
 		Tools: tools.NewRegistry().Specs(features, m), Turn: env.Message(features),
 	})

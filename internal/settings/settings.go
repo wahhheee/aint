@@ -99,7 +99,7 @@ func Defaults() Settings {
 			Indent: "work", Typewriter: "normal", ReduceMotion: "system", StageIntensity: 0.6, ToolHints: true,
 		},
 		Audio:   Audio{Master: 0.6, BGM: 1, SFX: 1},
-		Play:    Play{Pace: "medium", Reasoning: "low", CacheTTL: "short", TitleOnExit: "off", AutoDebug: true},
+		Play:    Play{Pace: "medium", Reasoning: "medium", CacheTTL: "short", TitleOnExit: "off", AutoDebug: true},
 		Context: Context{Budget: 256_000, KeepRecent: 24_000, Mode: "inline"},
 		Models:  ModelRoles{},
 	}

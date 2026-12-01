@@ -13,6 +13,7 @@ import { modelLabel } from '@/lib/modelLabel'
 import { AdvancedPlaySettings } from './AdvancedPlaySettings'
 import { OpeningSelect } from './OpeningSelect'
 import { confirmAction } from '@/components/common/confirm'
+import { ReasoningControl } from '@/components/common/ReasoningControl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -23,7 +24,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const PACES: Pace[] = ['short', 'medium', 'long']
-const REASONING: Reasoning[] = ['off', 'low', 'medium', 'high']
 
 interface Props {
   work: Pick<WorkDetail, 'id' | 'title' | 'requires' | 'openings' | 'narrator' | 'new_game'>
@@ -48,7 +48,8 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
   const [openingId, setOpeningId] = useState(work.openings[0]?.id ?? '')
   const [form, setForm] = useState<Record<string, unknown>>(() => Object.fromEntries(fields.map((f) => [f.key, f.default ?? emptyOf(f)])))
   const [pace, setPace] = useState<Pace>(work.narrator.length || 'medium')
-  const [reasoning, setReasoning] = useState<Reasoning>(work.narrator.reasoning ?? settings.data?.play.reasoning ?? 'low')
+  const [selectedReasoning, setReasoning] = useState<Reasoning>()
+  const reasoning = selectedReasoning ?? work.narrator.reasoning ?? settings.data?.play.reasoning
 
   const model = models.data?.find((m) => m.id === (modelId || settings.data?.models.narrator)) ?? models.data?.[0]
   const system = useSystemInfo()
@@ -164,19 +165,7 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
                   </span>
                 )}
               </Label>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                size="sm"
-                value={reasoning}
-                onValueChange={(v) => v && setReasoning(v as Reasoning)}
-              >
-                {REASONING.map((r) => (
-                  <ToggleGroupItem key={r} value={r}>
-                    {t(`reasoning.${r}`)}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+              <ReasoningControl label={t('newGame.reasoning')} value={reasoning ?? 'medium'} onChange={setReasoning} />
             </div>
             <label className="flex items-center justify-between text-sm">
               <span>{t('background.helpers')}</span>
