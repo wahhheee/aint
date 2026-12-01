@@ -204,6 +204,9 @@
 .editor-status svg {
   margin: 0;
 }
+.aint-code {
+  --editor-selection: color-mix(in srgb, var(--gold) 44%, var(--paper));
+}
 .aint-code .cm-editor {
   height: 100%;
   background: var(--paper);
@@ -247,9 +250,21 @@
   color: var(--ink);
   border: 1px solid var(--rule-strong);
 }
-.aint-code .cm-selectionBackground,
-.aint-code .cm-focused .cm-selectionBackground {
-  background: var(--gold-soft) !important;
+.aint-code .cm-selectionBackground {
+  background-color: var(--editor-selection) !important;
+}
+.aint-code .cm-selectedText,
+.aint-code .cm-line::selection,
+.aint-code .cm-line ::selection {
+  background-color: var(--editor-selection);
+}
+.aint-code .cm-selectedText {
+  color: color-mix(in srgb, currentColor 50%, var(--ink));
+}
+.aint-code .cm-editor .cm-selectionMatch {
+  background-color: transparent;
+  text-decoration: underline var(--gold);
+  text-underline-offset: 0.18em;
 }
 .editor-issues,
 .guide-panel {

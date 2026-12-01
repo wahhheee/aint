@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { EditorView, keymap } from '@codemirror/view'
+import { Decoration, EditorView, keymap } from '@codemirror/view'
 import { Compartment, EditorState, Prec, Text } from '@codemirror/state'
 import { basicSetup } from 'codemirror'
 import { yaml } from '@codemirror/lang-yaml'
@@ -15,6 +15,14 @@ import { tags } from '@lezer/highlight'
 import { completions } from './guide'
 import type { DraftSession, OpenFile } from './session'
 import type { Entry, Inspection } from './api'
+
+// 选区标记位于语法标记内层，以便混合当前语法字色与主题墨色。
+const selectedText = Decoration.mark({ class: 'cm-selectedText' })
+const selectionTextColor = Prec.highest(
+  EditorView.decorations.compute(['selection'], (state) =>
+    Decoration.set(state.selection.ranges.filter((range) => !range.empty).map((range) => selectedText.range(range.from, range.to))),
+  ),
+)
 
 function languageFor(path: string) {
   return path.endsWith('.md')
@@ -70,6 +78,7 @@ export function CodePane({
     const extensions = [
       EditorState.lineSeparator.of(separator),
       basicSetup,
+      selectionTextColor,
       language.current.of([]),
       config.current.of([]),
       lintGutter(),
