@@ -71,18 +71,22 @@ func (s *Blobs) PutJSON(ctx context.Context, q Querier, v any) (string, error) {
 	return s.Put(ctx, q, b, "application/json")
 }
 
-// Get 读取 blob 内容。
+// Get 读取 blob 内容。空内容返回非 nil 的零长度切片。
 func (s *Blobs) Get(ctx context.Context, q Querier, hash string) ([]byte, error) {
 	var inline []byte
-	var size int64
-	err := q.QueryRowContext(ctx, `SELECT inline, size FROM blobs WHERE hash = ?`, hash).Scan(&inline, &size)
+	var external bool
+	// SQLite 驱动会把零长度 BLOB 也读成 nil，存储位置由 SQL 中的 NULL 标记决定。
+	err := q.QueryRowContext(ctx, `SELECT inline, inline IS NULL FROM blobs WHERE hash = ?`, hash).Scan(&inline, &external)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: %s", ErrBlobNotFound, hash)
 	}
 	if err != nil {
 		return nil, err
 	}
-	if inline != nil {
+	if !external {
+		if inline == nil {
+			return []byte{}, nil
+		}
 		return inline, nil
 	}
 	data, err := os.ReadFile(s.filePath(hash))

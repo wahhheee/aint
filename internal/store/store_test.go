@@ -77,36 +77,44 @@ func TestReadPoolIsQueryOnly(t *testing.T) {
 }
 
 func TestBlobsInlineAndFile(t *testing.T) {
-	db, dir := openTest(t)
-	ctx := context.Background()
-	blobs := NewBlobs(filepath.Join(dir, "blobs"))
-
-	small := []byte("雾港来信")
-	large := bytes.Repeat([]byte("a"), InlineMax+1)
-
-	var hs, hl string
-	err := db.Tx(ctx, func(tx *sql.Tx) error {
-		var err error
-		if hs, err = blobs.Put(ctx, tx, small, "text/plain"); err != nil {
-			return err
-		}
-		hl, err = blobs.Put(ctx, tx, large, "")
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range []struct {
-		hash string
-		want []byte
-	}{{hs, small}, {hl, large}} {
-		got, err := blobs.Get(ctx, db.Read(), c.hash)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !bytes.Equal(got, c.want) {
-			t.Fatalf("blob %s 内容不一致", c.hash)
-		}
+	for _, tc := range []struct {
+		name       string
+		data       []byte
+		inlineType string
+	}{
+		{"nil 输入", nil, "blob"},
+		{"空切片", []byte{}, "blob"},
+		{"短文本", []byte("雾港来信"), "blob"},
+		{"内联上限", bytes.Repeat([]byte("a"), InlineMax), "blob"},
+		{"外部文件", bytes.Repeat([]byte("a"), InlineMax+1), "null"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db, dir := openTest(t)
+			ctx := t.Context()
+			blobs := NewBlobs(filepath.Join(dir, "blobs"))
+			var hash string
+			if err := db.Tx(ctx, func(tx *sql.Tx) error {
+				var err error
+				hash, err = blobs.Put(ctx, tx, tc.data, "")
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			var inlineType string
+			if err := db.Read().QueryRowContext(ctx, `SELECT typeof(inline) FROM blobs WHERE hash = ?`, hash).Scan(&inlineType); err != nil {
+				t.Fatal(err)
+			}
+			if inlineType != tc.inlineType {
+				t.Fatalf("inline 类型为 %s，期望 %s", inlineType, tc.inlineType)
+			}
+			got, err := blobs.Get(ctx, db.Read(), hash)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got == nil || !bytes.Equal(got, tc.data) {
+				t.Fatalf("blob %s 未返回已存入的字节内容", hash)
+			}
+		})
 	}
 }
 
