@@ -1,20 +1,6 @@
-/**
- * 作品封面：没有封面图的作品以"线装书"的样子呈现（《04-交互与界面设计》4：用标题生成排版封面）。
- *
- *   ┌───────────────┬┐
- *   │ ┌──┐          ││   ← 右侧装订：一道书脊线 + 四眼订线
- *   │ │题│          ├┤
- *   │ │签│          ││
- *   │ │竖│          ├┤
- *   │ │排│          ││
- *   │ └──┘          ├┤
- *   └───────────────┴┘
- *
- * 封面颜色取自传统染色，按作品 ID 稳定选取：同一部作品在任何地方都是同一种颜色。
- * 这是整个界面唯一的"记忆点"，其余元素保持克制。
- *
- * 作品提供封面图（work.yaml 的 cover）时，图片铺满书面，仍保留右侧装订线，与排版封面同一形制。
- */
+/** 作品有封面图时可直接展示原图；线装书样式在右侧绘制装订线，无图时按作品 ID 配色并添加竖排题签。 */
+import { useTranslation } from 'react-i18next'
+
 import { cn } from '@/lib/utils'
 
 import { coverColor } from './coverColor'
@@ -23,15 +9,22 @@ interface Props {
   id: string
   title: string
   className?: string
-  /** 开发目录中的作品：右下角一枚小印"开发" */
+  /** 开发目录中的作品：线装封面右下角显示开发标记 */
   dev?: boolean
   /** 缩略图（继续阅读的书签条）：题签留白，不写字 */
   compact?: boolean
   /** 封面图地址（作品的 cover 素材） */
   image?: string
+  preferOriginal?: boolean
 }
 
-export function WorkCover({ id, title, className, dev, compact, image }: Props) {
+export function WorkCover({ id, title, className, dev, compact, image, preferOriginal = true }: Props) {
+  const { t } = useTranslation()
+  const src = image && `${image}?w=${compact ? 120 : 480}`
+  if (src && preferOriginal) {
+    return <img src={src} alt={title} loading="lazy" className={cn('block aspect-[5/7] w-full rounded-[4px] object-cover', className)} />
+  }
+
   // 题签高度固定，标题越长字越小（容器查询单位 cqw 随封面宽度缩放）
   const len = Math.max(2, Array.from(title).length)
   return (
@@ -46,8 +39,8 @@ export function WorkCover({ id, title, className, dev, compact, image }: Props) 
       aria-label={title}
       role="img"
     >
-      {image ? (
-        <img src={`${image}?w=480`} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+      {src ? (
+        <img src={src} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
       ) : (
         /* 布面纹理：极淡的经纬线 */
         <div
@@ -92,7 +85,7 @@ export function WorkCover({ id, title, className, dev, compact, image }: Props) 
 
       {dev && !compact && (
         <span className="absolute right-[16%] bottom-[5%] rounded-[2px] border border-[#ece6d6]/60 px-[1.6cqw] py-[0.6cqw] font-serif text-[max(9px,5.5cqw)] leading-none text-[#ece6d6]/80">
-          开发
+          {t('library.dev')}
         </span>
       )}
     </div>

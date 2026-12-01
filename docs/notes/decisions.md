@@ -49,7 +49,7 @@
 | D-35 | 设定正文作为常驻资料进入上下文或由 `read` 读取时，`[[id]]` 均附上目标文档路径。作品文件保留原文，校验器检查目标 ID | `internal/work/links.go` |
 | D-36 | 作者模板中的 `turn` 是对象，`turn.no` 为回合序号 | `internal/panel`、`internal/runtime/turn.go` |
 | D-37 | 开发版本是"树哈希即版本身份"的例外：每部作品至多一个，原地更新，不参与去重 | `store/migrations/0001_init.sql`（部分唯一索引） |
-| D-38 | 视觉语言取材线装书：宣纸白、墨、磁青、泥金；书架以线装书封面呈现 | `web/src/styles/globals.css`、`features/library/WorkCover.tsx` |
+| D-38 | 视觉语言取材线装书：宣纸白、墨、磁青、泥金；作品自带封面图时默认显示原图，可在阅读与外观设置中启用线装效果。无封面图时按书名生成线装书封面 | `web/src/styles/globals.css`、`features/library/WorkCover.tsx` |
 | D-39 | `GET /events`、`GET /saves?limit=`、`GET /saves/{id}` 返回呈现信息；回合 ID 即节点 ID；前端自动提交生成式开场；第 0 阶段块与执笔指令即时渲染；内置常用图标子集；TypeScript 6.0 | 见 `docs/architecture.md` |
 | D-40 | 运行时代码、文档与技能 Apache-2.0；《倒悬的街角》和测试作品《雾港来信》CC-BY-NC-4.0，《第一个故事》Apache-2.0 | `LICENSE` |
 

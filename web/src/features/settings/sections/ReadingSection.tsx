@@ -120,6 +120,13 @@ export function ReadingSection() {
             aria-label={t('settings.reading.useWorkTheme')}
           />
         </SettingRow>
+        <SettingRow label={t('settings.reading.preferOriginalCover')} hint={t('settings.reading.preferOriginalCoverHint')}>
+          <Switch
+            checked={data.prefer_original_cover}
+            onCheckedChange={(v) => update.mutate({ prefer_original_cover: v })}
+            aria-label={t('settings.reading.preferOriginalCover')}
+          />
+        </SettingRow>
       </SettingGroup>
 
       <SettingGroup title={t('settings.reading.groupText')}>

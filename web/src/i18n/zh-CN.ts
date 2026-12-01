@@ -798,6 +798,8 @@ const zhCN = {
       motion: '减少动画',
       motions: { system: '跟随系统', on: '开启', off: '关闭' },
       useWorkTheme: '使用作品自带的主题',
+      preferOriginalCover: '直接显示作品封面原图',
+      preferOriginalCoverHint: '关闭后，AINT 会在封面图上叠加书脊、装订线和光泽。无封面图的作品始终使用线装书样式。',
       toolHints: '显示“翻阅了几份资料”的提示',
       preview: '预览',
       groupText: '正文排版',

@@ -8,7 +8,7 @@ import { NameDialog } from '@/features/editor/NameDialog'
 import { http } from '@/api/client'
 import { qk } from '@/api/queries'
 import { useQueryClient } from '@tanstack/react-query'
-import { useRecentSaves, useWorks } from '@/api/queries'
+import { useRecentSaves, useSettings, useWorks } from '@/api/queries'
 import type { Save, WorkSummary } from '@/api/types'
 import { LoadError } from '@/components/common/LoadError'
 import { PageHeader, SectionHeading } from '@/components/common/PageHeader'
@@ -40,6 +40,8 @@ function slipVisibility(i: number) {
 export function LibraryPage() {
   const { t } = useTranslation()
   const works = useWorks()
+  const { data: settings } = useSettings()
+  const preferOriginal = settings?.prefer_original_cover !== false
   const qc = useQueryClient()
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
@@ -80,7 +82,7 @@ export function LibraryPage() {
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {recent.data.map((s, i) => (
               <li key={s.id} className={slipVisibility(i)}>
-                <SaveSlip save={s} />
+                <SaveSlip save={s} image={works.data?.find((w) => w.id === s.work_id)?.cover_url} preferOriginal={preferOriginal} />
               </li>
             ))}
           </ul>
@@ -99,7 +101,7 @@ export function LibraryPage() {
           <ul className={SHELF_GRID}>
             {works.data.map((w) => (
               <li key={w.id}>
-                <ShelfBook work={w} />
+                <ShelfBook work={w} preferOriginal={preferOriginal} />
               </li>
             ))}
           </ul>
@@ -138,7 +140,8 @@ function DropOverlay() {
 }
 
 /** 书架上的一本书：封面 + 书名 + 一行副标题 + 存档数。 */
-function ShelfBook({ work }: { work: WorkSummary }) {
+function ShelfBook({ work, preferOriginal }: { work: WorkSummary; preferOriginal: boolean }) {
+  const originalCover = preferOriginal && !!work.cover_url
   const { t } = useTranslation()
   return (
     <>
@@ -148,11 +151,19 @@ function ShelfBook({ work }: { work: WorkSummary }) {
           title={work.title}
           dev={work.latest?.is_dev}
           image={work.cover_url}
-          className="transition-[translate,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-lift"
+          preferOriginal={preferOriginal}
+          className={
+            originalCover
+              ? undefined
+              : 'transition-[translate,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-lift'
+          }
         />
         <p className="mt-4 truncate font-serif text-[15px] leading-6 font-semibold tracking-[0.04em] text-ink">{work.title}</p>
         <p className="truncate text-xs leading-5 text-ink-muted">{work.latest ? work.subtitle || ' ' : t('editor.draft')}</p>
-        <p className="mt-1 text-xs leading-5 text-ink-faint">{work.latest && t('library.saveCount', { count: work.save_count })}</p>
+        <p className="mt-1 text-xs leading-5 text-ink-faint">
+          {work.latest && t('library.saveCount', { count: work.save_count })}
+          {originalCover && work.latest?.is_dev && <span className="ml-2">{t('library.dev')}</span>}
+        </p>
       </Link>
       {work.has_draft && (
         <Link className="text-xs text-gold-text hover:underline" to={'/edit/' + encodeURIComponent(work.id)}>
@@ -164,14 +175,21 @@ function ShelfBook({ work }: { work: WorkSummary }) {
 }
 
 /** 继续阅读：一册微缩封面 + 存档名 + 回合与时间，点击直接回到阅读页。 */
-function SaveSlip({ save }: { save: Save }) {
+function SaveSlip({ save, image, preferOriginal }: { save: Save; image?: string; preferOriginal: boolean }) {
   const { t } = useTranslation()
   return (
     <Link
       to={`/play/${save.id}`}
       className="group flex h-full items-stretch gap-4 rounded-xl border border-rule bg-paper-raised p-3 pr-4 transition-colors hover:border-rule-strong hover:bg-hover"
     >
-      <WorkCover id={save.work_id} title={save.work_title} compact className="w-12 shrink-0" />
+      <WorkCover
+        id={save.work_id}
+        title={save.work_title}
+        image={image}
+        preferOriginal={preferOriginal}
+        compact
+        className="w-12 shrink-0"
+      />
       <span className="flex min-w-0 flex-1 flex-col justify-between">
         <span className="min-w-0">
           <span className="block truncate text-xs leading-5 text-ink-faint">{save.work_title}</span>

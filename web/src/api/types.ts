@@ -36,6 +36,7 @@ export interface Settings {
   listen?: string
   theme: ThemePreference
   use_work_theme: boolean
+  prefer_original_cover: boolean
   reading: ReadingSettings
   audio: { master: number; bgm: number; sfx: number; muted: boolean }
   models: { narrator: string; light: string }

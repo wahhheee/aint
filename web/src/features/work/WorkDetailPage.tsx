@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
-import { useWork, useWorkSaves } from '@/api/queries'
+import { useSettings, useWork, useWorkSaves } from '@/api/queries'
 import type { WorkDetail } from '@/api/types'
 import { LoadError } from '@/components/common/LoadError'
 import { SafeHTML } from '@/components/common/SafeHTML'
@@ -32,6 +32,7 @@ export function WorkDetailPage() {
   const { workId = '' } = useParams()
   const { t } = useTranslation()
   const work = useWork(workId)
+  const { data: settings } = useSettings()
   const saves = useWorkSaves(workId)
   const [starting, setStarting] = useState(false)
 
@@ -45,6 +46,7 @@ export function WorkDetailPage() {
   }
   if (!work.data) return <DetailSkeleton />
   const w = work.data
+  const originalCover = !!w.cover_url && settings?.prefer_original_cover !== false
   const lastSave = saves.data?.[0]
 
   return (
@@ -52,12 +54,23 @@ export function WorkDetailPage() {
       <Breadcrumb title={w.title} />
 
       <div className="grid gap-8 sm:grid-cols-[176px_minmax(0,1fr)] md:grid-cols-[208px_minmax(0,1fr)] md:gap-12">
-        <WorkCover id={w.id} title={w.title} dev={w.latest?.is_dev} image={w.cover_url} className="w-40 sm:w-full" />
+        <WorkCover
+          id={w.id}
+          title={w.title}
+          dev={w.latest?.is_dev}
+          image={w.cover_url}
+          preferOriginal={originalCover}
+          className="w-40 sm:w-full"
+        />
         <div className="min-w-0">
           <h1 className="title-book text-[32px] leading-[1.25] tracking-[0.1em] md:text-[36px]">{w.title}</h1>
           {w.subtitle && <p className="mt-2 font-serif text-base leading-7 text-ink-muted">{w.subtitle}</p>}
           {w.description && <p className="mt-5 max-w-[60ch] text-[15px] leading-7 text-ink">{w.description}</p>}
-          {w.latest ? <Meta work={w} /> : <p className="mt-4 text-sm text-ink-muted">{t('editor.noVersionHint')}</p>}
+          {w.latest ? (
+            <Meta work={w} showDev={originalCover && w.latest.is_dev} />
+          ) : (
+            <p className="mt-4 text-sm text-ink-muted">{t('editor.noVersionHint')}</p>
+          )}
           {w.tags.length > 0 && (
             <ul className="mt-5 flex flex-wrap gap-1.5">
               {w.tags.map((tag) => (
@@ -143,11 +156,11 @@ function Breadcrumb({ title }: { title?: string }) {
 }
 
 /** 作者、版本、许可、分级：小号标签在上、值在下，等宽排成一行。 */
-function Meta({ work }: { work: WorkDetail }) {
+function Meta({ work, showDev }: { work: WorkDetail; showDev: boolean }) {
   const { t } = useTranslation()
   const items: [string, string][] = []
   if (work.authors.length) items.push([t('work.by'), work.authors.map((a) => a.name).join('、')])
-  if (work.latest) items.push([t('work.version'), work.latest.version])
+  if (work.latest) items.push([t('work.version'), showDev ? `${work.latest.version} · ${t('library.dev')}` : work.latest.version])
   if (work.license) items.push([t('work.license'), work.license])
   if (work.content_rating) items.push([t('work.ratingLabel'), t(`work.rating.${work.content_rating}`)])
   return (
