@@ -31,7 +31,10 @@ func (s *Server) serveEvents(w http.ResponseWriter, r *http.Request, topic strin
 	var sub *event.Subscription
 	var replay []event.Event
 	var resync bool
+	heartbeatFrame := ": ping\n\n"
 	if saveID, ok := strings.CutPrefix(topic, "save:"); ok {
+		// 存档心跳直接写入连接，省略 id，保留客户端的业务事件游标。
+		heartbeatFrame = "event: heartbeat\ndata: {}\n\n"
 		sub, replay, resync = s.d.Runtime.SubscribeEvents(saveID, lastID)
 	} else {
 		sub, replay, resync = s.d.Bus.Subscribe(topic, lastID)
@@ -87,7 +90,7 @@ func (s *Server) serveEvents(w http.ResponseWriter, r *http.Request, topic strin
 				}
 			}
 		case <-ticker.C:
-			err = writeRaw(w, ": ping\n\n")
+			err = writeRaw(w, heartbeatFrame)
 		}
 		if err != nil || rc.Flush() != nil {
 			return nil // 客户端已断开

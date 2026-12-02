@@ -25,6 +25,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+function deliver(event: AnyEvent) {
+  act(() => {
+    stream.handlers!.onEvent(event)
+  })
+}
+
 it('等待首次快照再开放输入，重同步恢复空闲并刷新已提交数据', async () => {
   const qc = new QueryClient()
   const invalidate = vi.spyOn(qc, 'invalidateQueries')
@@ -33,31 +39,42 @@ it('等待首次快照再开放输入，重同步恢复空闲并刷新已提交�
       <QueryClientProvider client={qc}>{children}</QueryClientProvider>
     ),
   })
+  const activeSnapshot = (seq: number, markup: string): AnyEvent => ({
+    id: seq + 5,
+    type: 'session.snapshot',
+    data: {
+      compacting: false,
+      turn: {
+        turn_id: 't',
+        parent_id: 'p',
+        input: { kind: 'free', text: '推门' },
+        started: true,
+        items: [{ t: 'text', markup }],
+        seq,
+        tools_running: 0,
+      },
+    },
+  })
+  const text = (seq: number, delta: string): AnyEvent => ({
+    id: seq + 5,
+    type: 'turn.text',
+    data: { turn_id: 't', seq, delta },
+  })
   act(() => stream.handlers!.onStatus!('open'))
   expect(useReader.getState().connection).toBe('connecting')
-  act(() =>
-    stream.handlers!.onEvent({
-      id: 9,
-      type: 'session.snapshot',
-      data: {
-        compacting: false,
-        turn: {
-          turn_id: 't',
-          parent_id: 'p',
-          input: { kind: 'free', text: '推门' },
-          started: true,
-          items: [{ t: 'text', markup: '雾' }],
-          seq: 4,
-          tools_running: 0,
-        },
-      },
-    }),
-  )
+  deliver(activeSnapshot(4, '雾'))
   expect(useReader.getState().connection).toBe('open')
   expect(selectBusy(useReader.getState())).toBe(true)
+  expect(stream.handlers!.onEvent(text(6, '。'))).toBeTruthy()
+  expect(useReader.getState().draft?.items).toEqual([{ t: 'text', markup: '雾' }])
   act(() => stream.handlers!.onResync!())
+  act(() => stream.handlers!.onStatus!('open'))
   expect(useReader.getState().connection).toBe('reconnecting')
-  act(() => stream.handlers!.onEvent({ id: 20, type: 'session.snapshot', data: { turn: null, compacting: false } }))
+  deliver(activeSnapshot(6, '雾起。'))
+  deliver(text(6, '。'))
+  deliver(text(7, '灯亮了。'))
+  expect(useReader.getState().draft?.items).toEqual([{ t: 'text', markup: '雾起。灯亮了。' }])
+  deliver({ id: 20, type: 'session.snapshot', data: { turn: null, compacting: false } })
   expect(selectBusy(useReader.getState())).toBe(false)
   expect(useReader.getState().connection).toBe('open')
   await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['saves', 's'] }))
@@ -127,7 +144,7 @@ it.each([snapshot, committed])('$type 在首次查询期间到达时读取新时
   const { result } = readerTimeline()
   expect(fetch).toHaveBeenCalledTimes(1)
 
-  act(() => stream.handlers!.onEvent(event))
+  deliver(event)
   await waitFor(() => expect(result.current.data?.head_id).toBe('new'))
   await act(async () => {
     first.resolve({ ...timeline('root'), nodes: [] })
@@ -146,9 +163,9 @@ it('连续提交事件分别刷新时间线，先前响应晚到时保留最新�
     .mockResolvedValue(timeline('latest'))
   const { result } = readerTimeline()
 
-  act(() => stream.handlers!.onEvent(committed))
+  deliver(committed)
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
-  act(() => stream.handlers!.onEvent({ ...committed, id: 3 }))
+  deliver({ ...committed, id: 3 })
   await waitFor(() => expect(result.current.data?.head_id).toBe('latest'))
   await act(async () => {
     second.resolve(timeline('new'))
@@ -170,9 +187,7 @@ it('切换开场后清空旧分页，只显示新开场的时间线', async () =
   })
   await waitFor(() => expect(result.current.data?.nodes.map((node) => node.id)).toEqual(['earlier', 'recent']))
 
-  act(() =>
-    stream.handlers!.onEvent({ id: 3, type: 'timeline.changed', data: { head_id: 'opening', reason: 'opening' } }),
-  )
+  deliver({ id: 3, type: 'timeline.changed', data: { head_id: 'opening', reason: 'opening' } })
   await waitFor(() => expect(result.current.data?.nodes.map((node) => node.id)).toEqual(['opening']))
   expect(result.current.hasNextPage).toBe(false)
 })

@@ -34,12 +34,21 @@ export function useReaderSession(saveId: string) {
     }
 
     return openEventStream(`/saves/${saveId}/events`, {
-      onStatus: (status) => setConnection(status === 'open' && !initialized ? 'connecting' : status),
+      watchHeartbeat: true,
+      onStatus: (status) => {
+        if (status !== 'open' || initialized) setConnection(status)
+      },
       onResync: () => {
         initialized = false
         setConnection('reconnecting')
       },
       onEvent: (ev) => {
+        if (ev.type === 'turn.text') {
+          const { draft } = useReader.getState()
+          // 正文依赖开始事件和前一段。保留当前草稿，等快照一次补齐缺失的部分。
+          if (draft?.turnId !== ev.data.turn_id) return '缺少当前回合草稿'
+          if (ev.data.seq > draft.seq + 1) return `正文序号从 ${draft.seq} 跳至 ${ev.data.seq}`
+        }
         dispatch(ev)
         switch (ev.type) {
           case 'session.snapshot':
