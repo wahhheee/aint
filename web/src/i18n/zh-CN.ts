@@ -550,8 +550,8 @@ const zhCN = {
     disconnected: '连接已断开，正在重连……',
     opening: '故事即将开始',
     usage: {
-      context: '上下文',
-      turn: '本回合',
+      context: '当前上下文',
+      turn: '本回合累计',
       save: '本存档',
       contextValue: '{{used}} / {{threshold}}（整理阈值）',
       input: '输入 {{total}}',
@@ -565,7 +565,8 @@ const zhCN = {
       compactCost: '其中整理{{cost}}',
       noCalls: '还没有模型调用',
     },
-    contextHint: '达到阈值时会自动整理：要紧的事记入记忆，再写一份交接摘要。',
+    contextHint:
+      '本回合用量按每次模型调用累加，缓存读取已包含在输入中。当前上下文达到阈值时会自动整理：要紧的事记入记忆，再写一份交接摘要。',
     compactions_zero: '还没有整理过',
     compactions_other: '已整理 {{count}} 次',
     compacting: '正在整理记忆',
