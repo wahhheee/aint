@@ -62,6 +62,7 @@ export type Pace = 'short' | 'medium' | 'long' | (string & {})
 export type Reasoning = 'off' | 'low' | 'medium' | 'high'
 
 export interface ReadingSettings {
+  turn_navigation: boolean
   timed_choices: boolean
   font_family: 'work' | 'serif' | 'sans'
   font_size: number

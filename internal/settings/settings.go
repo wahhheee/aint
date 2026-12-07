@@ -42,6 +42,7 @@ type DismissedWarnings struct {
 
 // Reading 是阅读设置（SET-02）。
 type Reading struct {
+	TurnNavigation   bool    `json:"turn_navigation"` // 显示正文侧边的回合导航按钮
 	TimedChoices     bool    `json:"timed_choices"`
 	FontFamily       string  `json:"font_family"` // work | serif | sans
 	FontSize         int     `json:"font_size"`   // 14–24 px
@@ -97,7 +98,7 @@ func Defaults() Settings {
 		UseWorkTheme:        true,
 		PreferOriginalCover: true,
 		Reading: Reading{
-			TimedChoices: true, FontFamily: "work", FontSize: 18, LineHeight: 1.9, ParagraphSpacing: 0.9, MaxWidth: 40,
+			TurnNavigation: true, TimedChoices: true, FontFamily: "work", FontSize: 18, LineHeight: 1.9, ParagraphSpacing: 0.9, MaxWidth: 40,
 			Indent: "work", Typewriter: "normal", ReduceMotion: "system", StageIntensity: 0.6, ToolHints: true,
 		},
 		Audio:   Audio{Master: 0.6, BGM: 1, SFX: 1},

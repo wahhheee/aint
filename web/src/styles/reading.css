@@ -20,16 +20,120 @@
 .reader-rail {
   container-type: inline-size;
   --reader-gutter: 24px;
+  --reader-column-width: min(var(--reading-width), calc(100cqw - 2 * var(--reader-gutter)));
 }
 
 .reader-column {
-  width: min(var(--reading-width), calc(100cqw - 2 * var(--reader-gutter)));
+  width: var(--reader-column-width);
   margin-inline: auto;
   font-size: var(--reading-size);
 }
 
 .reader-scroll {
   scrollbar-gutter: stable both-edges;
+}
+
+/* 正文和右侧留白共用同一版心宽度及字号，作品主题中的 em 也按正文计算。 */
+.turn-navigation-margin {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: calc((100% - var(--reader-column-width)) / 2);
+  font-size: var(--reading-size);
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* 浮层围绕中间的收起键伸缩。收起柄连同点击区域都留在正文最窄的 16px 页边内。 */
+.turn-navigation {
+  --fold-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: absolute;
+  pointer-events: auto;
+  top: 50%;
+  left: calc(100% - 8px - 40px);
+  translate: 0 -50%;
+  width: 40px;
+  height: 120px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background:
+    linear-gradient(120deg, rgb(255 255 255 / 0.12), transparent 65%),
+    color-mix(in srgb, var(--paper-overlay) 64%, transparent);
+  backdrop-filter: blur(16px) saturate(125%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 3px 12px rgb(0 0 0 / 0.08);
+  transition:
+    width 300ms var(--fold-ease),
+    height 340ms var(--fold-ease),
+    left 300ms var(--fold-ease),
+    border-radius 300ms var(--fold-ease),
+    box-shadow 260ms ease;
+}
+
+.turn-navigation[data-open='false'] {
+  left: calc(100% - 14px);
+  width: 14px;
+  height: 48px;
+  border-radius: 9px 0 0 9px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.turn-navigation[data-beside='true'] {
+  left: 16px;
+}
+
+.turn-navigation[data-beside='true'][data-open='false'] {
+  border-radius: 9px;
+}
+
+.turn-navigation button {
+  position: absolute;
+  width: 100%;
+  height: 33.33%;
+  border-radius: inherit;
+}
+
+.turn-navigation button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+}
+
+.turn-navigation .turn-step {
+  transition:
+    opacity 160ms ease,
+    background-color 150ms ease;
+}
+
+.turn-navigation[data-open='false'] .turn-step {
+  opacity: 0;
+}
+
+.turn-navigation .turn-navigation-toggle {
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--ink-muted);
+}
+
+.turn-navigation[data-open='false'] .turn-navigation-toggle {
+  height: 100%;
+}
+
+.turn-navigation-toggle svg {
+  rotate: 0deg;
+  transition:
+    rotate 300ms var(--fold-ease),
+    scale 300ms var(--fold-ease);
+}
+
+/* 靠近正文时向左收起，贴右页边时向右收起。 */
+.turn-navigation[data-beside='true'][data-open='true'] .turn-navigation-toggle svg,
+.turn-navigation[data-beside='false'][data-open='false'] .turn-navigation-toggle svg {
+  rotate: 180deg;
+}
+
+.turn-navigation[data-open='false'] .turn-navigation-toggle svg {
+  scale: 0.7;
 }
 
 /* 两侧栏共用时长与曲线，版心随可用宽度连续移动。 */

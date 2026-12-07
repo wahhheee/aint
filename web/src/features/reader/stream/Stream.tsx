@@ -11,7 +11,16 @@
  */
 import { useReducedMotion } from 'motion/react'
 import { ArrowDown, RotateCcw } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { DisplayItem, Timeline, TimelineNode, TurnInput } from '@/api/types'
@@ -20,6 +29,7 @@ import { cn } from '@/lib/utils'
 import { useReader, type DraftTurn } from '@/stores/reader'
 
 import { useReaderContext } from '../ReaderContext'
+import { TurnNavigation } from '../chrome/TurnNavigation'
 import { TurnIndex } from '../chrome/TurnIndex'
 import { useTypewriter } from '../useTypewriter'
 import { cutAfter } from './cutAfter'
@@ -30,6 +40,8 @@ import { TurnView } from './TurnView'
 import { OperationNotices } from './OperationNotices'
 
 const FOLLOW_THRESHOLD = 80
+// 回合开头停在顶部渐隐区下方，保留与阅读版心相同的上边距。
+const TURN_INSET = 40
 
 interface Props {
   topbar: ReactNode
@@ -64,6 +76,7 @@ export function Stream({
 }: Props) {
   const { t } = useTranslation()
   const hasDraft = useReader((s) => s.draft !== null)
+  const draftingChoices = useReader((s) => s.draft?.operation?.kind === 'choices')
   const committedId = useReader((s) => s.draft?.nodeId)
   const parent = useReader((s) =>
     s.draft?.operation?.kind === 'choices' ? null : (s.draft?.parentId ?? s.pendingParent),
@@ -77,7 +90,6 @@ export function Stream({
   const systemReduce = useReducedMotion()
   const reduce = reading?.reduce_motion === 'on' || (reading?.reduce_motion !== 'off' && systemReduce)
 
-  const anchor = useRef<{ height: number; top: number } | null>(null)
   const visible = useMemo(() => {
     const nodes = timeline?.nodes ?? []
     // 提交事件可能先于时间线刷新到达。草稿显示完之前，同一回合只渲染一次。
@@ -91,15 +103,25 @@ export function Stream({
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const following = useRef(true)
+  const target = useRef<HTMLElement | null>(null)
+  const anchor = useRef<{ height: number; top: number; firstId?: string; stepsUp: number } | null>(null)
   const [showJump, setShowJump] = useState(false)
 
   const onScroll = () => {
     const el = scrollRef.current!
+    if (anchor.current) anchor.current.top = el.scrollTop
+    if (target.current?.isConnected) return
     following.current = el.scrollHeight - el.scrollTop - el.clientHeight < FOLLOW_THRESHOLD
     if (following.current) setShowJump(false)
   }
+  const resumeManualScroll = () => {
+    target.current = null
+    if (anchor.current) anchor.current.stepsUp = 0
+  }
   const jumpToLatest = () => {
+    resumeManualScroll()
     const el = scrollRef.current!
+    el.style.paddingBottom = ''
     el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'instant' : 'smooth' })
     following.current = true
     setShowJump(false)
@@ -109,8 +131,10 @@ export function Stream({
     const content = contentRef.current
     if (!el || !content) return
     const ro = new ResizeObserver(() => {
-      if (following.current) el.scrollTop = el.scrollHeight
-      else setShowJump(true)
+      if (following.current) {
+        el.style.paddingBottom = ''
+        el.scrollTop = el.scrollHeight
+      } else setShowJump(true)
     })
     ro.observe(content)
     return () => ro.disconnect()
@@ -120,24 +144,71 @@ export function Stream({
     if (timeline && scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
   }, [timeline?.save_id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const earlier = () => {
+  const earlier = (stepsUp = 0) => {
     const el = scrollRef.current
-    if (el) anchor.current = { height: el.scrollHeight, top: el.scrollTop }
+    if (anchor.current) {
+      anchor.current.stepsUp += stepsUp
+      return
+    }
+    if (!el || loadingEarlier) return
+    anchor.current = { height: el.scrollHeight, top: el.scrollTop, firstId: timeline?.nodes[0]?.id, stepsUp }
     following.current = false
     loadEarlier()
   }
-  useLayoutEffect(() => {
-    const el = scrollRef.current
-    if (anchor.current && el && !loadingEarlier) {
-      el.scrollTop = anchor.current.top + el.scrollHeight - anchor.current.height
-      anchor.current = null
-    }
-  }, [timeline?.nodes, loadingEarlier])
-  const jump = (id: string) => {
+  const jump = (turn: HTMLElement) => {
+    const el = scrollRef.current!
+    const top = el.scrollTop + turn.getBoundingClientRect().top - el.getBoundingClientRect().top - TURN_INSET
+    // 最后几个短回合下方可能没有足够内容可滚动。只在定位需要时补足空白。
+    const contentHeight = contentRef.current!.offsetHeight
+    const extra = Math.ceil(top + el.clientHeight - contentHeight)
+    if (extra > (parseFloat(el.style.paddingBottom) || 0)) el.style.paddingBottom = `${extra}px`
+    if (anchor.current) anchor.current.stepsUp = 0
     following.current = false
-    contentRef.current?.querySelector<HTMLElement>(`[data-node="${id}"]`)?.scrollIntoView({ block: 'start' })
+    target.current = turn
+    el.scrollTo({ top, behavior: reduce ? 'instant' : 'smooth' })
     setShowJump(true)
   }
+  const onScrollEnd = () => {
+    const el = scrollRef.current!
+    const turn = target.current
+    if (turn && Math.abs(turn.getBoundingClientRect().top - el.getBoundingClientRect().top - TURN_INSET) <= 1) {
+      target.current = null
+    }
+    if (!target.current && el.scrollTop + el.clientHeight <= contentRef.current!.offsetHeight + 1) {
+      el.style.paddingBottom = ''
+    }
+  }
+  const step = (direction: -1 | 1) => {
+    // 翻页请求尚未返回时也记录连按次数；反向按键可抵消排队的跳转。
+    if (anchor.current && anchor.current.stepsUp > 0) {
+      anchor.current.stepsUp -= direction
+      return
+    }
+    const turns = Array.from(contentRef.current!.querySelectorAll<HTMLElement>(':scope > [data-turn-start]'))
+    const current = target.current ? turns.indexOf(target.current) : -1
+    const line = scrollRef.current!.getBoundingClientRect().top + TURN_INSET
+    // 连按期间以已选目标为准；手动滚动后从当前视口重新寻找。1px 容差吸收亚像素舍入。
+    const next =
+      current >= 0
+        ? turns[current + direction]
+        : direction < 0
+          ? turns.findLast((turn) => turn.getBoundingClientRect().top < line - 1)
+          : turns.find((turn) => turn.getBoundingClientRect().top > line + 1)
+    if (next) jump(next)
+    else if (direction < 0 && timeline?.has_more) earlier(1)
+  }
+  const stepAfterLoad = useEffectEvent((count: number) => {
+    for (let i = 0; i < count; i++) step(-1)
+  })
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    const saved = anchor.current
+    if (!saved || !el || loadingEarlier) return
+    const added = el.scrollHeight - saved.height
+    el.scrollTop = saved.top + added
+    anchor.current = null
+    if (saved.firstId !== timeline?.nodes[0]?.id) stepAfterLoad(saved.stepsUp)
+  }, [timeline?.nodes, loadingEarlier])
   return (
     <div className="relative flex min-h-0 flex-1">
       <TurnIndex
@@ -146,10 +217,13 @@ export function Stream({
         desktop={desktop}
         onOpenChange={onIndexOpenChange}
         triggerRef={indexTriggerRef}
-        onJump={jump}
+        onJump={(id) => {
+          const turn = contentRef.current?.querySelector<HTMLElement>(`[data-node="${id}"]`)
+          if (turn) jump(turn)
+        }}
         hasMore={timeline?.has_more}
         loadingEarlier={loadingEarlier}
-        loadEarlier={earlier}
+        loadEarlier={() => earlier()}
       />
       <div className="reader-rail relative flex min-w-0 flex-1 flex-col">
         {topbar}
@@ -158,13 +232,17 @@ export function Stream({
           <div
             ref={scrollRef}
             onScroll={onScroll}
+            onScrollEnd={onScrollEnd}
+            onWheel={resumeManualScroll}
+            onPointerDown={resumeManualScroll}
+            onKeyDown={resumeManualScroll}
             className="reader-scroll scroll-stable absolute inset-0 overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%-36px),transparent)]"
           >
             <div ref={contentRef} className="reader-column pt-10 pb-14">
               {opening}
               {timeline?.has_more && (
                 <div className="mb-6 text-center">
-                  <Button variant="ghost" size="sm" disabled={loadingEarlier} onClick={earlier}>
+                  <Button variant="ghost" size="sm" disabled={loadingEarlier} onClick={() => earlier()}>
                     {t('reader.loadEarlier')}
                   </Button>
                 </div>
@@ -235,7 +313,7 @@ export function Stream({
 
               {/* 已提交输入、等待回合开始：先显示玩家的输入与等待态（整理期间排队） */}
               {pending && !hasDraft && (
-                <section className="mt-[2.4em]">
+                <section data-turn-start={pendingOperation?.kind !== 'choices' || undefined} className="mt-[2.4em]">
                   {pendingOperation?.kind !== 'choices' && (
                     <TurnView items={inputItems(pending, latestTurn?.display)} />
                   )}
@@ -252,7 +330,10 @@ export function Stream({
               )}
 
               {hasDraft && (
-                <section className={visible.length > 0 ? 'mt-[2.4em]' : undefined}>
+                <section
+                  data-turn-start={!draftingChoices || undefined}
+                  className={visible.length > 0 ? 'mt-[2.4em]' : undefined}
+                >
                   <DraftStream
                     typewriter={reduce ? 'instant' : (reading?.typewriter ?? 'normal')}
                     onRevealed={() => draftCommittedInTimeline && clearDraft()}
@@ -266,6 +347,7 @@ export function Stream({
             </div>
           </div>
 
+          {reading?.turn_navigation && <TurnNavigation onStep={step} />}
           {showJump && (
             <Button
               size="sm"
@@ -451,6 +533,7 @@ function TurnFrame({
       className={cn('group/turn', spaced && 'mt-[2.4em]')}
       data-node={node.id}
       data-turn={node.turn_no}
+      data-turn-start
       onPointerDown={(e) => {
         if (e.pointerType !== 'touch' || (e.target as HTMLElement).closest('button,a,input,textarea')) return
         clear()

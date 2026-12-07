@@ -1,5 +1,6 @@
 import {
   AlignJustify,
+  ArrowUpDown,
   BookImage,
   CaseSensitive,
   Columns2,
@@ -179,6 +180,17 @@ export function ReadingSection() {
       </SettingGroup>
 
       <SettingGroup title={t('settings.reading.groupMotion')}>
+        <SettingRow
+          icon={ArrowUpDown}
+          label={t('reader.turnNavigation')}
+          hint={t('settings.reading.turnNavigationHint')}
+        >
+          <Switch
+            aria-label={t('reader.turnNavigation')}
+            checked={local.turn_navigation}
+            onCheckedChange={(v) => patch({ turn_navigation: v })}
+          />
+        </SettingRow>
         <SettingRow icon={Timer} label={t('reader.timedChoices')} hint={t('reader.timedSettingHint')}>
           <Switch
             aria-label={t('reader.timedChoices')}
