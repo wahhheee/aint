@@ -13,6 +13,7 @@ import (
 
 	"github.com/goccy/go-yaml"
 
+	"github.com/wahhheee/aint/internal/markup"
 	"github.com/wahhheee/aint/internal/media"
 	"github.com/wahhheee/aint/internal/state"
 	"github.com/wahhheee/aint/internal/store"
@@ -34,10 +35,11 @@ var (
 // 编译是纯函数：不读写数据库与磁盘，便于测试与 `aint work validate`。
 func Compile(fs *FileSet) (*Model, *Report) {
 	c := &compiler{
-		fs:     fs,
-		r:      &Report{Issues: []Issue{}},
-		m:      &Model{Files: map[string]FileRef{}, State: &state.Schema{Fields: map[string]*state.Field{}}},
-		uiUses: map[string][]string{},
+		fs:            fs,
+		r:             &Report{Issues: []Issue{}},
+		m:             &Model{Files: map[string]FileRef{}, State: &state.Schema{Fields: map[string]*state.Field{}}},
+		uiUses:        map[string][]string{},
+		retiredAssets: map[string]bool{},
 	}
 	for _, p := range fs.Paths() {
 		data, _ := fs.Get(p)
@@ -75,6 +77,7 @@ type compiler struct {
 	m  *Model
 	r  *Report
 
+	retiredAssets  map[string]bool     // 旧音频的 ID 与路径，仅用于忽略 custom.css 中已有的引用。
 	stateReady     bool                // 状态定义可用于检查开场覆盖和表单引用。
 	darkBackground string              // 主题的深色背景（样式标签的深色颜色据此计算）；没有时为平台的纯黑
 	uiUses         map[string][]string // 只给界面用的素材路径 → 引用处（如 work.yaml 的 cover），用于 W-UI-ASSET
@@ -184,10 +187,10 @@ func (c *compiler) manifest() bool {
 		c.r.Errorf(CodeManifest, file, 0, "", "缺少 title")
 	}
 	if mf.Engine != "" {
-		ok, err := engineSatisfies(mf.Engine, EngineVersion)
+		ok, err := acceptsEngine(mf.Engine)
 		switch {
 		case err != nil:
-			c.r.Errorf(CodeEngine, file, 0, `写法如 ">=2.0 <3.0" 或 "^2.0"`, "engine 范围不合法：%v", err)
+			c.r.Errorf(CodeEngine, file, 0, `写法如 ">=3.0 <4.0" 或 "^3.0"`, "engine 范围不合法：%v", err)
 		case !ok:
 			c.r.Errorf(CodeEngine, file, 0, "请升级 AINT，或调整 engine 范围",
 				"作品需要的能力版本为 %s，当前程序为 %s", mf.Engine, EngineVersion)
@@ -353,6 +356,9 @@ func (c *compiler) markup() {
 		case !reTagName.MatchString(name):
 			c.r.Errorf(CodeName, file, 0, "小写字母开头，可含数字与连字符", "标签名不合法：%q", name)
 			continue
+		case markup.RetiredTag(name):
+			c.r.Errorf(CodeName, file, 0, "换一个名字", "标签 <%s> 已停用，此名称保留给历史正文", name)
+			continue
 		case slices.Contains(BuiltinTags, name):
 			c.r.Errorf(CodeName, file, 0, "换一个名字", "标签 <%s> 与内置标签重名", name)
 			continue
@@ -410,7 +416,7 @@ func (c *compiler) layout() {
 // assetKinds 是支持的素材格式。
 var assetKinds = map[string]string{
 	".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", ".gif": "image",
-	".mp3": "audio", ".ogg": "audio", ".m4a": "audio", ".woff2": "font",
+	".woff2": "font",
 }
 
 // memoryTemplates 检查记忆初始模板（memory/，复制到每个新存档的 /memory）：与 AI 写记忆的约束相同（E-NAME），
@@ -436,21 +442,6 @@ func (c *compiler) memoryTemplates() {
 	}
 }
 
-// matchesMagic 按文件头判断音频与字体的格式是否与扩展名一致（图片由 media.Probe 解码检查）。
-func matchesMagic(ext string, b []byte) bool {
-	switch ext {
-	case ".mp3": // ID3 标签或 MPEG 帧同步
-		return bytes.HasPrefix(b, []byte("ID3")) || len(b) > 1 && b[0] == 0xFF && b[1]&0xE0 == 0xE0
-	case ".ogg":
-		return bytes.HasPrefix(b, []byte("OggS"))
-	case ".m4a":
-		return len(b) > 8 && string(b[4:8]) == "ftyp"
-	case ".woff2":
-		return bytes.HasPrefix(b, []byte("wOF2"))
-	}
-	return true
-}
-
 func (c *compiler) assets() {
 	byPath := map[string]meta{}
 	if data, ok := c.fs.Get("assets.yaml"); ok {
@@ -471,12 +462,25 @@ func (c *compiler) assets() {
 			continue
 		}
 		ext := strings.ToLower(path.Ext(p))
-		kind, ok := assetKinds[ext]
-		if !ok {
-			c.r.Warnf(CodeAsset, p, 0, "支持 png、jpg、webp、gif、mp3、ogg、m4a、woff2", "不支持的素材格式，已忽略")
+		m := byPath[p]
+		if m.ID == "" {
+			m.ID = strings.ToLower(strings.TrimSuffix(path.Base(p), path.Ext(p)))
+		}
+		switch ext {
+		case ".mp3", ".ogg", ".m4a":
+			c.retiredAssets[p], c.retiredAssets[m.ID] = true, true
+			c.r.Warnf(CodeRetiredAsset, p, 0, "可以从作品目录和 assets.yaml 中移除此素材", "音频播放已停用，原文件只随作品保存和导出")
 			continue
 		}
-		m := byPath[p]
+		kind, ok := assetKinds[ext]
+		if !ok {
+			c.r.Warnf(CodeAsset, p, 0, "支持 png、jpg、webp、gif、woff2", "不支持的素材格式，已忽略")
+			continue
+		}
+		if m.Role == "bgm" || m.Role == "sfx" {
+			c.r.Warnf(CodeRetiredAsset, p, 0, "在 assets.yaml 中更新 role", "已停用素材角色 %s，按文件类型使用默认角色", m.Role)
+			m.Role = ""
+		}
 		a := Asset{ID: m.ID, Path: p, Kind: kind, Role: m.Role, Description: m.Description, Pin: m.Pin, Blob: c.m.Files[p].Blob}
 		data, _ := c.fs.Get(p)
 		switch {
@@ -489,15 +493,12 @@ func (c *compiler) assets() {
 				continue
 			}
 			a.Width, a.Height = info.Width, info.Height
-		case !matchesMagic(ext, data):
-			c.r.Errorf(CodeAsset, p, 0, "确认文件完整、扩展名与实际格式一致（音频支持 mp3、ogg、m4a，字体支持 woff2）", "文件内容与扩展名 %s 不符", ext)
+		case kind == "font" && !bytes.HasPrefix(data, []byte("wOF2")):
+			c.r.Errorf(CodeAsset, p, 0, "确认文件完整、扩展名与实际格式一致（字体支持 woff2）", "文件内容与扩展名 %s 不符", ext)
 			continue
 		}
-		if a.ID == "" {
-			a.ID = strings.ToLower(strings.TrimSuffix(path.Base(p), path.Ext(p)))
-		}
 		if a.Role == "" {
-			a.Role = map[string]string{"image": "reference", "audio": "bgm", "font": "font"}[kind]
+			a.Role = map[string]string{"image": "reference", "font": "font"}[kind]
 		}
 		if prev, dup := seen[a.ID]; dup {
 			c.r.Errorf(CodeName, p, 0, "在 assets.yaml 中为其中一个指定 id", "素材 ID %q 与 %s 重复", a.ID, prev)

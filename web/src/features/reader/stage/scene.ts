@@ -1,29 +1,25 @@
+import { parseMarkup, type Attrs, type Block, type Inline } from '@/markup/parse'
 import type { DisplayItem } from '@/api/types'
-import { parseMarkup, type Block, type Inline } from '@/markup/parse'
 
-export interface StageCue {
-  kind: string
-  attrs: Record<string, string>
-  key: string
+function lastScene(nodes: (Block | Inline)[]): Attrs | undefined {
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const node = nodes[i]
+    if ((node.type === 'scene' || (node.type === 'tag' && node.name === 'scene')) && node.attrs.bg) return node.attrs
+    if ('children' in node) {
+      const scene = lastScene(node.children)
+      if (scene) return scene
+    }
+  }
 }
 
-/** 与正文共用解析器，转义或尚未完整到达的标记不会触发演出。 */
-export function stageCues(turns: { id: string; items: DisplayItem[] }[], tags: string[]): StageCue[] {
-  const out: StageCue[] = []
-  const enabled = new Set(tags)
-  if (!['scene', 'bgm', 'sfx'].some((tag) => enabled.has(tag))) return out
-  for (const turn of turns) {
-    let index = 0
-    const walk = (nodes: (Block | Inline)[]) => {
-      for (const n of nodes) {
-        const kind = n.type === 'tag' ? n.name : n.type
-        if (['scene', 'bgm', 'sfx'].includes(kind) && 'attrs' in n)
-          out.push({ kind, attrs: n.attrs, key: `${turn.id}:${index++}` })
-        if ('children' in n) walk(n.children)
-      }
+/** 从最近的正文向前找背景，完整的场景标记才会生效。 */
+export function sceneBackground(items: DisplayItem[], tags: Set<string>): Attrs | undefined {
+  if (!tags.has('scene')) return
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i]
+    if (item.t === 'text') {
+      const scene = lastScene(parseMarkup(item.markup, { tags, drafting: true }))
+      if (scene) return scene
     }
-    for (const item of turn.items)
-      if (item.t === 'text') walk(parseMarkup(item.markup, { tags: enabled, drafting: true }))
   }
-  return out
 }

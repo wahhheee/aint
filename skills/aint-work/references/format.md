@@ -1,4 +1,4 @@
-# 作品格式参考（format 1，作品能力 2.0）
+# 作品格式参考（format 1，作品能力 3.0）
 
 本文是作品与运行时之间的契约：字段、取值、默认值与校验规则。代码片段只示意语法，占位内容按作品替换。
 
@@ -24,7 +24,7 @@
 │   ├── theme.yaml         可选：主题
 │   └── custom.css         可选：自定义样式（由 theme.yaml 引用）
 ├── memory/                可选：记忆初始模板，复制到每个新存档的 /memory
-├── assets/                可选：图片、音频、字体
+├── assets/                可选：图片、字体
 ├── assets.yaml            可选：素材元数据
 └── .aintignore            可选：导入与打包时忽略的文件（gitignore 语法）
 ```
@@ -37,7 +37,7 @@
 - 文档、素材、开场 ID：`^[a-z0-9][a-z0-9_-]{0,63}$`；文档与素材省略时取文件名（去扩展名、转小写），中文文件名需在 frontmatter / `assets.yaml` 中写 `id`。
 - 命令名取文件名：字母（含中文）、数字、`_`、`-`，1–24 字符。
 - 样式标签名：`^[a-z][a-z0-9-]*$`。
-- 保留名：命令 `ooc` `continue` `compact` `help` `rewrite` `choices`；标签 `scene` `cg` `say` `bgm` `sfx` `pause` `fx` `aside` `act` `ooc`（另有内置的 `<br/>`）。
+- 保留名：命令 `ooc` `continue` `compact` `help` `rewrite` `choices`；标签 `scene` `cg` `say` `pause` `fx` `aside` `act` `ooc`（另有内置的 `<br/>`）。旧标签名 `bgm`、`sfx` 保留，正文解析时跳过。
 - YAML 中含 `: `、`#` 或以特殊字符开头的字符串加引号；`engine` 的范围写成带引号的字符串。以半角引号开头、引号之后还有文字的值（如 `desc: "我"的名字`）会解析失败：整段加引号，或在中文里改用全角引号 `“”`。
 
 ## work.yaml
@@ -49,7 +49,7 @@
 | `version` | ✓ | | semver，如 `0.1.0` |
 | `title` | ✓ | | 标题 |
 | `openings` | ✓ | | 开场列表，至少一项（见下） |
-| `engine` | | | 需要的作品能力版本范围，写 `">=2.0 <3.0"` |
+| `engine` | | | 需要的作品能力版本范围，写 `">=3.0 <4.0"`。支持 2.0 的旧作品也可以加载，音频演出会被忽略 |
 | `subtitle` / `description` / `tags` | | | 副标题、一句话简介、标签（书架与详情页展示） |
 | `authors` | | | `[{name, url?}]`；用户没给出作者名时省略 |
 | `language` | | `zh-CN` | 正文语言 |
@@ -85,7 +85,7 @@ id: <作者>.<作品名>
 version: 0.1.0
 title: <标题>
 description: <一句话简介>
-engine: ">=2.0 <3.0"
+engine: ">=3.0 <4.0"
 narrator:
   length: medium
 openings:
@@ -259,7 +259,7 @@ fields:
 - 没有标题、列表、表格与代码块：`#`、`- ` 开头的行按原文显示。
 - 反斜杠转义 `\\ \* \< \> \-` 得到字符本身，如 `\---` 显示一行短横线。中文破折号 `——` 不受影响。
 - 标签写在一行之内：`<name attr="值">内容</name>` 或 `<name attr="值"/>`，属性值用双引号；忘写结束标签时到段末自动结束；`<br/>` 是段内换行。
-- 未声明或未启用的标签按原文显示（尖括号可见），开场里只用作品已启用的标签。
+- 开场里只用作品已启用的标签。解析器跳过退役标记 `bgm`、`sfx`，其他未声明或未启用的标签会显示尖括号。
 
 内置标签（按作品情况自动启用，未启用的不出现在执笔者的提示词里）：
 
@@ -268,7 +268,6 @@ fields:
 | `<scene bg="素材ID" title="" transition="fade\|cut\|blur"/>` | 切换舞台背景，`title` 显示标题卡；写在段首 | `presentation.stage` 且有 `role: background` 的图片 |
 | `<cg src="素材ID" caption=""/>` | 正文插图卡片，可点开大图；写在段首 | 有非背景、非封面的图片素材 |
 | `<say who="人物">台词</say>` | 带说话人名字与颜色的台词 | `presentation.dialogue: tagged` |
-| `<bgm src="素材ID"/>`、`<bgm stop="true"/>`、`<sfx src="素材ID"/>` | 音乐与音效（可带 `volume="0–1"`） | 有音频素材 |
 | `<pause ms="800"/>`、`<fx type="shake\|glitch\|fade\|whisper\|flicker\|blur-reveal">…</fx>`、`<aside>…</aside>` | 停顿、文字特效、旁白 | `presentation.text_effects` |
 | `<act cmd="/命令 参数">文字</act>` | 可点击词，点击执行作品命令 | 有执笔者可见的命令 |
 | `<ooc>…</ooc>` | 执笔者的场外回应，浅色块显示，不计入故事原文 | `features.ooc` |
@@ -379,7 +378,6 @@ custom_css: ui/custom.css
 | 类型 | 格式 | 建议 |
 | --- | --- | --- |
 | 图片 | png、jpg、webp、gif（取首帧给执笔者） | 长边 ≤ 2048 px，背景图用 webp |
-| 音频 | mp3、ogg、m4a | BGM 可循环，单文件 ≤ 10 MB |
 | 字体 | woff2 | 子集化，确认许可 |
 
 只有 `assets/` 下的文件是素材。`assets.yaml`（可选）补充元数据：
@@ -388,11 +386,11 @@ custom_css: ui/custom.css
 - path: assets/<路径>
   id: <素材ID>              # 省略时取文件名
   description: <给执笔者：画面里有什么、什么时候用>
-  role: background | cg | avatar | bgm | sfx | font | reference
+  role: background | cg | avatar | font | reference
   pin: false                # 常驻上下文（模型能看图时每回合发送）
 ```
 
-- 未列出的文件也可使用；图片默认 `role: reference`，音频默认 `bgm`。
+- 未列出的文件也可使用；图片默认 `role: reference`，字体默认 `role: font`。
 - 背景图必须写 `role: background`，才会出现在 `<scene bg>` 可用的背景列表中；背景图只用于 `<scene>`。其他图片可用于 `<cg>`，也可供执笔者 read 查看；`cg`、`avatar`、`reference` 在运行时效果相同，按用途填写即可。
 - `description` 进入执笔者的素材索引，是它决定何时看图、何时插图、何时换背景的依据；模型不能看图时，这是它对画面的全部了解。写画面里有什么、适合什么时候用；使用频率等约定写进执笔指令，不写使用记录（"已经用过"之类开场后就不再成立）。
 - 常驻图片（`pin: true` 或文档 `pin_images: true`）建议 ≤ 3 张、长边 ≤ 1568 px（`W-PIN-IMAGE`）。
@@ -406,7 +404,7 @@ custom_css: ui/custom.css
 | `openings[].file`、`layout.yaml` 的 `template`、`theme.yaml` 的 `custom_css`、`narrator.instructions` | 相对作品根的文件路径 |
 | `{% render %}` | `ui/` 下的模板，可省略 `ui/` 与 `.liquid` |
 | 面板 `<ui-image src>`、`{{ '<ID>' \| asset }}`、`custom.css` 的 `url(asset:<ID>)` | 素材 ID |
-| 正文 `<scene bg>`、`<cg src>`、`<bgm src>`、`<sfx src>` | 素材 ID（执笔者在素材索引中看到的 ID） |
+| 正文 `<scene bg>`、`<cg src>` | 素材 ID（执笔者在素材索引中看到的 ID） |
 | `<say who>` | 人物文档的 ID、标题或别名 |
 | `<act cmd>`、选项（含静态开场选项）的 `command` | 以 `/` 开头的完整命令：`/命令 参数` |
 | `<ui-button command args>` | 命令名（可带 `/`），参数另写在 `args` |
@@ -425,7 +423,7 @@ custom_css: ui/custom.css
 - `## 命令`：执笔者可见的命令签名与 `description`、输入模式
 - `## 状态说明`：每个字段的路径、类型与 `desc`
 - `## 设定索引`：`index` 文档按 `kind` 分组列出路径、标题、别名与摘要
-- `## 素材索引`：背景 ID、图片 ID 与路径、音频 ID，各带 `description`
+- `## 素材索引`：背景 ID、图片 ID 与路径，各带 `description`
 - `## 记忆约定`：`memory.md`
 
 首条消息带 `always` 文档全文、常驻图片、开局状态与初始记忆目录。之后每回合，玩家输入在 `<input>` 中（命令已展开为文字，输入模式带 `mode`），系统注记在 `<notes>` 中，末尾附 `<pace>` 篇幅。`aint work prompt` 可以看到全部内容。
@@ -455,6 +453,7 @@ custom_css: ui/custom.css
 | `E-NAME` | 命名不合法、重名或与保留名冲突；记忆模板不合规 |
 | `E-STATE` | 状态定义的类型或默认值不合法 |
 | `E-ASSET` | 素材无法解码或与扩展名不符 |
+| `W-RETIRED-ASSET` | 音频文件或旧音频角色已停用，可从作品中清理 |
 | `E-THEME` | 主题取值或 `custom.css` 写法不支持 |
 | `E-LFS` | Git LFS 指针文件 |
 | `W-NO-DESC` | 命令、状态字段或样式标签缺少说明 |

@@ -13,11 +13,10 @@ import (
 var mediaKinds = map[string]struct{ kind, mime string }{
 	".png": {"图片", "image/png"}, ".jpg": {"图片", "image/jpeg"}, ".jpeg": {"图片", "image/jpeg"},
 	".webp": {"图片", "image/webp"}, ".gif": {"图片", "image/gif"},
-	".mp3": {"音频文件", ""}, ".ogg": {"音频文件", ""}, ".m4a": {"音频文件", ""},
 	".woff2": {"字体文件", ""},
 }
 
-// mediaOf 返回文件的媒体类别（图片 / 音频文件 / 字体文件）与 MIME；文本或未知类型返回空。
+// mediaOf 返回文件的媒体类别（图片 / 字体文件）与 MIME；文本或未知类型返回空。
 func mediaOf(p string) (kind, mime string) {
 	m := mediaKinds[strings.ToLower(path.Ext(p))]
 	return m.kind, m.mime

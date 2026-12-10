@@ -123,8 +123,6 @@ function renderTag(n: Extract<Inline, { type: 'tag' }>, ctx: MarkupContextValue)
     case 'act':
       return <ActionWord command={n.attrs.cmd}>{children}</ActionWord>
     case 'pause': // 打字机停顿由 useTypewriter 处理
-    case 'bgm': // 音频由舞台层处理
-    case 'sfx':
       return null
     case 'cg': // 段落中间的插图按说明文字显示（段首的插图已提升为块级卡片）
     case 'scene':

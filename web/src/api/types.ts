@@ -38,7 +38,6 @@ export interface Settings {
   use_work_theme: boolean
   prefer_original_cover: boolean
   reading: ReadingSettings
-  audio: { master: number; bgm: number; sfx: number; muted: boolean }
   models: { narrator: string; light: string }
   play: {
     pace: Pace
@@ -533,8 +532,8 @@ export interface Upload {
 export interface AssetRef {
   id: string
   path: string
-  kind: 'image' | 'audio' | 'font'
-  role: 'background' | 'cg' | 'avatar' | 'bgm' | 'sfx' | 'font' | 'reference'
+  kind: 'image' | 'font'
+  role: 'background' | 'cg' | 'avatar' | 'font' | 'reference'
   url: string
   description?: string
 }

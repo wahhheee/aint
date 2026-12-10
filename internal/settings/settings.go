@@ -23,7 +23,6 @@ type Settings struct {
 	UseWorkTheme        bool              `json:"use_work_theme"` // 关闭则使用平台主题（样式标签仍生效）
 	PreferOriginalCover bool              `json:"prefer_original_cover"`
 	Reading             Reading           `json:"reading"`
-	Audio               Audio             `json:"audio"`
 	Models              ModelRoles        `json:"models"`
 	Play                Play              `json:"play"`
 	Context             Context           `json:"context"`
@@ -54,14 +53,6 @@ type Reading struct {
 	ReduceMotion     string  `json:"reduce_motion"`   // system | on | off
 	StageIntensity   float64 `json:"stage_intensity"` // 舞台背景强度 0–1
 	ToolHints        bool    `json:"tool_hints"`      // 显示"翻阅了 N 份资料"
-}
-
-// Audio 是音频设置（SET-04，P1）。
-type Audio struct {
-	Master float64 `json:"master"`
-	BGM    float64 `json:"bgm"`
-	SFX    float64 `json:"sfx"`
-	Muted  bool    `json:"muted"`
 }
 
 // ModelRoles 是模型角色（PRV-06）：值为 models.id。
@@ -101,7 +92,6 @@ func Defaults() Settings {
 			TurnNavigation: true, TimedChoices: true, FontFamily: "work", FontSize: 18, LineHeight: 1.9, ParagraphSpacing: 0.9, MaxWidth: 40,
 			Indent: "work", Typewriter: "normal", ReduceMotion: "system", StageIntensity: 0.6, ToolHints: true,
 		},
-		Audio:   Audio{Master: 0.6, BGM: 1, SFX: 1},
 		Play:    Play{Pace: "medium", Reasoning: "medium", CacheTTL: "short", TitleOnExit: "off", AutoDebug: true},
 		Context: Context{Budget: 256_000, KeepRecent: 24_000, Mode: "inline"},
 		Models:  ModelRoles{},

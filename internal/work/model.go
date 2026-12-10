@@ -44,8 +44,8 @@ type FileRef struct {
 type Asset struct {
 	ID          string `json:"id"`
 	Path        string `json:"path"` // 相对作品根，如 assets/bg/harbor-night.webp
-	Kind        string `json:"kind"` // image | audio | font
-	Role        string `json:"role"` // background | cg | avatar | bgm | sfx | font | reference
+	Kind        string `json:"kind"` // image | font
+	Role        string `json:"role"` // background | cg | avatar | font | reference
 	Description string `json:"description,omitzero"`
 	Pin         bool   `json:"pin,omitzero"` // 常驻 AI 上下文（多模态，模型能看图时进入 L3）
 	Blob        string `json:"blob"`
@@ -230,5 +230,5 @@ type PanelDef struct {
 // 保留名。
 var (
 	BuiltinCommands = []string{"ooc", "continue", "compact", "help", "rewrite", "choices"}
-	BuiltinTags     = []string{"scene", "cg", "say", "bgm", "sfx", "pause", "fx", "aside", "act", "ooc"}
+	BuiltinTags     = []string{"scene", "cg", "say", "pause", "fx", "aside", "act", "ooc"}
 )

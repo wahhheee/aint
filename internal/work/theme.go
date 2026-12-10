@@ -138,7 +138,7 @@ func (c *compiler) theme() {
 		src, ok := c.fs.Get(p)
 		if !ok {
 			c.r.Errorf(CodeRef, file, 0, "", "custom_css 指向的文件不存在：%s", p)
-		} else if scoped, issues := ScopeCSS(string(src), c.m.cssAsset); len(issues) > 0 {
+		} else if scoped, issues := ScopeCSS(string(src), c.cssAsset); len(issues) > 0 {
 			for _, is := range issues {
 				c.r.Errorf(CodeTheme, p, is.Line, "custom.css 的作用域限于阅读页，不能引入外部资源", "%s", is.Msg)
 			}
@@ -196,10 +196,10 @@ func (c *compiler) themeColors(css *strings.Builder, file, scheme, selector stri
 }
 
 // cssAsset 把 custom.css 中 url(asset:…) 的素材引用解析为地址。
-func (m *Model) cssAsset(ref string) (string, bool) {
-	a, ok := m.Asset(ref)
-	if !ok {
-		return "", false
+func (c *compiler) cssAsset(ref string) (string, bool) {
+	if a, ok := c.m.Asset(ref); ok {
+		return AssetURL(a), true
 	}
-	return AssetURL(a), true
+	// 旧音频引用生成空 URL，浏览器忽略该资源，其余样式仍然生效。
+	return "", c.retiredAssets[ref]
 }

@@ -15,7 +15,7 @@ import (
 //
 //   - 只提供作品文件引用过的 blob（不能借此读取存档消息等其他内容）；
 //   - 内容寻址，可以永久缓存；
-//   - 作品内容不可信：只按嗅探到的媒体类型（图片、音频、字体）提供，其余一律当作二进制下载，
+//   - 作品内容不可信：只按嗅探到的媒体类型（图片、字体）提供，其余一律当作二进制下载，
 //     并加 CSP sandbox——伪装成图片的 HTML 不能在本站源下执行脚本；
 //   - ?w= 返回长边不超过 w 的缩略图（图片才有，缓存在 cache/derived/），用于书架封面等小图。
 func (s *Server) asset(w http.ResponseWriter, r *http.Request) error {
@@ -93,11 +93,11 @@ func blobHash(h string) string {
 	return h
 }
 
-// assetContentType 嗅探素材的媒体类型；不是图片、音频、字体的内容按二进制提供（不会被浏览器渲染）。
+// assetContentType 嗅探素材的媒体类型；不是图片、字体的内容按二进制提供（不会被浏览器渲染）。
 // http.DetectContentType 不会把 SVG 判为图片（它可以带脚本），所以 SVG 也按二进制提供。
 func assetContentType(data []byte) string {
 	ct := http.DetectContentType(data)
-	for _, prefix := range []string{"image/", "audio/", "video/", "font/", "application/ogg"} {
+	for _, prefix := range []string{"image/", "font/"} {
 		if strings.HasPrefix(ct, prefix) {
 			return ct
 		}

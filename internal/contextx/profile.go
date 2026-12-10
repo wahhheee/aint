@@ -54,16 +54,14 @@ func Profile(m *work.Model, st save.Settings, caps llm.Caps, helpersAvailable bo
 		fs[prompts.FAssets] = true
 		set(prompts.FAssetsBG, a.Kind == "image" && a.Role == "background")
 		set(prompts.FAssetsImage, a.Kind == "image" && a.Role != "background")
-		set(prompts.FAssetsAudio, a.Kind == "audio")
 		set(prompts.FPins, a.Pin)
 	}
 	set(prompts.FTagScene, mf.Presentation.Stage && fs.Has(prompts.FAssetsBG))
 	set(prompts.FTagCG, fs.Has(prompts.FAssetsImage))
 	set(prompts.FTagSay, mf.Presentation.Dialogue == "tagged")
-	set(prompts.FTagAudio, fs.Has(prompts.FAssetsAudio))
 	set(prompts.FTagEffects, mf.Presentation.TextEffects)
 	set(prompts.FWorkTags, len(m.Tags) > 0)
-	for _, f := range []prompts.Feature{prompts.FTagScene, prompts.FTagCG, prompts.FTagSay, prompts.FTagAudio, prompts.FTagEffects, prompts.FWorkTags} {
+	for _, f := range []prompts.Feature{prompts.FTagScene, prompts.FTagCG, prompts.FTagSay, prompts.FTagEffects, prompts.FWorkTags} {
 		set(prompts.FTags, fs.Has(f))
 	}
 
@@ -90,7 +88,6 @@ func EnabledBuiltinTags(fs prompts.FeatureSet) []string {
 	add(prompts.FTagScene, "scene")
 	add(prompts.FTagCG, "cg")
 	add(prompts.FTagSay, "say")
-	add(prompts.FTagAudio, "bgm", "sfx")
 	add(prompts.FTagEffects, "pause", "fx", "aside")
 	add(prompts.FOOC, "ooc") // AI 的场外回应（D-30）；在"消息格式"中说明，不计入 tags 特征
 	add(prompts.FCommands, "act")

@@ -11,7 +11,7 @@ tags: [悬疑, 群像, 推理]
 content_rating: teen
 license: CC-BY-NC-4.0
 cover: assets/cover.webp
-engine: ">=2.0 <3.0"
+engine: ">=3.0 <4.0"
 requires:
   vision: preferred
 narrator:
@@ -53,4 +53,4 @@ presentation:
   stage: true
   text_effects: true  # 开场与演示中用到 <aside>（特效默认关闭，D-23）
 changelog: |
-  0.1.0：内置示例的第一个版本：两张场景背景、封面、地图、信件扫描件与人物剪影（暂无音频）。
+  0.1.0：内置示例的第一个版本：两张场景背景、封面、地图、信件扫描件与人物剪影。

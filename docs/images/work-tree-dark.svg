@@ -37,7 +37,7 @@
   <g><use href="#file" transform="translate(78 523) scale(.88)" class="icon gold"/><text x="108" y="540" class="leaf">theme.yaml</text><text x="284" y="540" class="note">作品主题</text></g>
   <g><use href="#file" transform="translate(78 554) scale(.88)" class="icon gold"/><text x="108" y="571" class="leaf">custom.css</text><text x="284" y="571" class="note">由主题引用的样式表</text></g>
   <g><use href="#folder" transform="translate(50 585) scale(.88)" class="icon green"/><text x="80" y="602" class="path">memory/</text><text x="284" y="602" class="note">可选 · 开局时复制到存档的笔记</text></g>
-  <g><use href="#folder" transform="translate(50 616) scale(.88)" class="icon gold"/><text x="80" y="633" class="path">assets/</text><text x="284" y="633" class="note">图片、音频和字体</text></g>
+  <g><use href="#folder" transform="translate(50 616) scale(.88)" class="icon gold"/><text x="80" y="633" class="path">assets/</text><text x="284" y="633" class="note">图片和字体</text></g>
   <g><use href="#file" transform="translate(50 647) scale(.88)" class="icon gold"/><text x="80" y="664" class="leaf">assets.yaml</text><text x="284" y="664" class="note">素材清单</text></g>
   <g><use href="#file" transform="translate(50 678) scale(.88)" class="icon gold"/><text x="80" y="695" class="leaf">.aintignore</text><text x="284" y="695" class="note">导入或打包时要忽略的文件</text></g>
 </svg>

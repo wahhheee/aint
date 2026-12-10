@@ -108,7 +108,6 @@ func renderMarkup(m *work.Model, fs prompts.FeatureSet) string {
 	add(prompts.FTagScene, `- <scene bg="背景素材ID" title="可选"/>：切换场景背景`)
 	add(prompts.FTagCG, `- <cg src="图片素材ID" caption="可选"/>：插图`)
 	add(prompts.FTagSay, `- <say who="人物ID">台词</say>：本作品用它标注台词的说话人`)
-	add(prompts.FTagAudio, `- <bgm src="音乐ID"/>、<sfx src="音效ID"/>：音乐与音效`)
 	add(prompts.FTagEffects, `- <pause ms="800"/>：停顿；<fx type="shake|glitch|fade|whisper|flicker|blur-reveal">文字</fx>：文字特效；<aside>…</aside>：旁白`)
 	for _, t := range m.Tags {
 		lines = append(lines, fmt.Sprintf("- <%s>…</%s>：%s", t.Name, t.Name, t.Description))
@@ -116,7 +115,7 @@ func renderMarkup(m *work.Model, fs prompts.FeatureSet) string {
 	return strings.Join(lines, "\n")
 }
 
-// renderAssets 列出素材：背景按 ID 列出（供 <scene bg>），其他图片写 ID 与路径（<cg src> 用 ID，read 用路径），音频按 ID。
+// renderAssets 列出素材：背景按 ID 列出（供 <scene bg>），其他图片写 ID 与路径（<cg src> 用 ID，read 用路径）。
 // 常驻图片已在上下文中，注明以免重复查看。
 func renderAssets(m *work.Model, fs prompts.FeatureSet) string {
 	pinned := map[string]bool{}
@@ -125,7 +124,7 @@ func renderAssets(m *work.Model, fs prompts.FeatureSet) string {
 			pinned[a.Path] = true
 		}
 	}
-	var bg, images, audio []string
+	var bg, images []string
 	for _, a := range m.Assets {
 		if m.UIOnly(a) {
 			continue
@@ -146,8 +145,6 @@ func renderAssets(m *work.Model, fs prompts.FeatureSet) string {
 				line += "（常驻，已在上下文中）"
 			}
 			images = append(images, line)
-		case a.Kind == "audio":
-			audio = append(audio, a.ID+desc)
 		}
 	}
 	var lines []string
@@ -160,9 +157,6 @@ func renderAssets(m *work.Model, fs prompts.FeatureSet) string {
 			hint = "（可 read 查看）"
 		}
 		lines = append(lines, "- 图片"+hint+"："+nl+"  - "+strings.Join(images, nl+"  - "))
-	}
-	if len(audio) > 0 && fs.Has(prompts.FTagAudio) {
-		lines = append(lines, "- 音乐与音效："+strings.Join(audio, "、"))
 	}
 	return strings.Join(lines, nl)
 }

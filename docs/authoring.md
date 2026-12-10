@@ -18,7 +18,7 @@ aint work prompt my-story
 
 ```yaml
 format: 1
-engine: ">=2.0 <3.0"
+engine: ">=3.0 <4.0"
 id: local.my-story
 version: 0.1.0
 title: 山间旅店
@@ -49,7 +49,7 @@ openings:
 | 显示状态 | `ui/layout.yaml` 与 Liquid 面板模板 |
 | 特殊文字样式 | `ui/markup.yaml`，说明标签含义和使用位置 |
 | 颜色、字体、背景和版式 | `ui/theme.yaml`、`custom.css` 和素材 |
-| 插图、音频或常驻图片 | `assets/` 与 `assets.yaml` |
+| 插图、字体或常驻图片 | `assets/` 与 `assets.yaml` |
 | 正文结束后补选项 | `features.force_choices: true`，见[选项行为](../skills/aint-work/references/format.md#正文结束后交还选项) |
 
 《第一个故事（示例）》展示最小结构；[《倒悬的街角（示例）》](../examples/works/inverted-stars/)由项目提供的 `aint-work` skill 生成，包含多个开场、状态、面板和命令。两部作品的简介开头均有引用块说明示例用途。测试作品[《雾港来信》](../testdata/works/misty-harbor/)提供图片、标签和掷骰等格式示例。

@@ -6,7 +6,7 @@
  * 改语法时三处一起改：本文件、internal/markup、测试向量。
  *
  * 要点：每个非空行是一个段落（D-26）；--- 场景分隔、> 引用、*强调*、**加重**；白名单标签
- * <name attr="值">…</name> 与 <name attr="值"/>，白名单外与未启用的标签按原文显示（D-21）；
+ * <name attr="值">…</name> 与 <name attr="值"/>，退役标记略过，其余白名单外的标签按原文显示（D-21）；
  * 行首的 <ooc> 开始可以跨行的场外块（D-30）；反斜杠转义 \\ \* \< \> \-。
  *
  * 增量解析（MarkupParser）：流式正文每帧变长。解析按"单元"推进——以换行结束的一行，或从行首 <ooc> 到
@@ -241,7 +241,7 @@ function isDivider(line: string): boolean {
 
 const MAX_DEPTH = 4 // 行内元素最多嵌套 4 层
 /** 空元素：没有内容，不写 "/" 也按自闭合处理，结束标签忽略 */
-const VOID_TAGS: ReadonlySet<string> = new Set(['scene', 'cg', 'bgm', 'sfx', 'pause', 'br'])
+const VOID_TAGS: ReadonlySet<string> = new Set(['scene', 'cg', 'pause', 'br'])
 const SPECIAL = /[\\<*]/g
 
 type Container = Extract<Inline, { children: Inline[] }>
@@ -348,6 +348,8 @@ class InlineParser {
   }
 
   private tag(t: TagToken, raw: string) {
+    // 退役标记可能出现在旧开场与历史正文中，保留标记之间的文字。
+    if (t.name === 'bgm' || t.name === 'sfx') return
     if (!this.p.has(t.name)) {
       this.emit({ type: 'raw', text: raw })
       return

@@ -31,6 +31,11 @@ func TestCompileEngineRange(t *testing.T) {
 		name, expr string
 		invalid    bool
 	}{
+		{name: "当前能力版本", expr: "^3.0"},
+		{name: "旧能力精确版本", expr: "2.0"},
+		{name: "高于当前能力", expr: ">=3.1", invalid: true},
+		{name: "仅支持未发布的二代版本", expr: ">=2.1 <3.0", invalid: true},
+		{name: "非法范围", expr: "bad", invalid: true},
 		{name: "多开场能力", expr: ">=2.0 <3.0"},
 		{name: "不支持的能力范围", expr: ">=1.0 <2.0", invalid: true},
 	} {

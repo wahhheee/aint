@@ -243,7 +243,7 @@ function ReaderView({
             <div aria-hidden className="work-backdrop pointer-events-none absolute inset-0 bg-cover bg-center" />
           )}
           {/* 舞台背景铺满整页（侧栏是半透明的磨砂面，背景从下面透出来） */}
-          <ReaderStage timeline={timeline} openingId={save.opening_id} />
+          <ReaderStage timeline={timeline} />
 
           <div className="relative flex min-w-0 flex-1 flex-col">
             {connection === 'reconnecting' && (

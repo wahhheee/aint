@@ -86,7 +86,7 @@ func TestReadFile(t *testing.T) {
 	if err != nil || string(data) != "# 林舟\r\n\r\n雾港的邮差。\r\n" {
 		t.Fatalf("完整内容（去掉 BOM）= %q %v", data, err)
 	}
-	_, err = tb.ReadFile(ctx, "/work/assets/bgm/rain.ogg")
+	_, err = tb.ReadFile(ctx, "/work/assets/fonts/book.woff2")
 	_ = pathErr(t, err, ErrBinary)
 }
 

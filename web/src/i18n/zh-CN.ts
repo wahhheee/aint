@@ -163,15 +163,6 @@ const zhCN = {
     migration: '状态迁移记录',
     migrationHint: '这些旧值已保留供查阅，不参与当前模型状态。',
   },
-  audio: {
-    playback: '播放控制',
-    mix: '分轨音量',
-    intro: '作品中的背景音乐与音效在首次交互后启用。',
-    muted: '静音',
-    master: '总音量',
-    bgm: '背景音乐',
-    sfx: '音效',
-  },
   background: {
     group: '自动任务',
     chooseModel: '前往模型设置',
@@ -676,7 +667,6 @@ const zhCN = {
     chooseSection: '切换设置分区，当前为{{section}}',
     sections: {
       access: '访问与分发',
-      audio: '音频',
       background: '后台任务',
       providers: '模型',
       context: '上下文',

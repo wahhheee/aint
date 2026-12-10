@@ -5,48 +5,38 @@ import { useReader } from '@/stores/reader'
 
 import { useReaderContext } from '../ReaderContext'
 import { cutAfter } from '../stream/cutAfter'
-import { stageCues } from './scene'
-import { StageAudio } from './StageAudio'
+import { sceneBackground } from './scene'
 import { StageBackground } from './StageBackground'
 
-export function ReaderStage({ timeline, openingId }: { timeline?: Timeline; openingId?: string }) {
+export function ReaderStage({ timeline }: { timeline?: Timeline }) {
   const { ui, reading } = useReaderContext()
   const draft = useReader((s) => s.draft)
   const pendingParent = useReader((s) => s.pendingParent)
   const parent = draft?.operation?.kind === 'choices' ? null : (draft?.parentId ?? pendingParent)
   const draftId = draft?.turnId
   const items = draft?.items
-  const tags = ui.builtin_tags
+  const tags = useMemo(() => new Set(ui.builtin_tags), [ui.builtin_tags])
 
   // 历史回合只随分支、分页或标签配置变化；流式片段只需解析当前草稿。
   const history = useMemo(() => {
-    const nodes = timeline?.nodes.filter((n) => n.id !== draftId) ?? []
-    return stageCues(
-      cutAfter(nodes, parent).map((n) => ({ id: n.id, items: n.display })),
-      tags,
-    )
+    if (!tags.has('scene')) return
+    const nodes = cutAfter(timeline?.nodes.filter((n) => n.id !== draftId) ?? [], parent)
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const scene = sceneBackground(nodes[i].display, tags)
+      if (scene) return scene
+    }
   }, [timeline?.nodes, draftId, parent, tags])
-  const cues = useMemo(
-    () => (draftId && items ? history.concat(stageCues([{ id: draftId, items }], tags)) : history),
-    [history, draftId, items, tags],
-  )
-  const scene = cues.findLast((cue) => cue.kind === 'scene' && cue.attrs.bg)
-  const bg = scene?.attrs.bg
-  const asset = tags.includes('scene')
-    ? ui.assets.find((a) => a.kind === 'image' && (a.id === bg || a.path === bg))
-    : undefined
+  const scene = useMemo(() => (items && sceneBackground(items, tags)) ?? history, [items, tags, history])
+  const asset = scene && ui.assets.find((a) => a.kind === 'image' && (a.id === scene.bg || a.path === scene.bg))
   return (
-    <>
-      <StageBackground
-        asset={asset}
-        intensity={reading?.stage_intensity}
-        transition={scene?.attrs.transition}
-        reduce={
-          reading?.reduce_motion === 'on' ||
-          (reading?.reduce_motion !== 'off' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-        }
-      />
-      <StageAudio key={openingId} cues={cues} draftId={draftId} assets={ui.assets} />
-    </>
+    <StageBackground
+      asset={asset}
+      intensity={reading?.stage_intensity}
+      transition={scene?.transition}
+      reduce={
+        reading?.reduce_motion === 'on' ||
+        (reading?.reduce_motion !== 'off' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      }
+    />
   )
 }

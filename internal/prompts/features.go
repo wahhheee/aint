@@ -18,7 +18,7 @@ import (
 )
 
 // Version 是平台提示词版本，记录在节点 meta 中，便于把模型行为与提示词版本对应起来。
-const Version = "2026.11.27-1"
+const Version = "2026.12.10-1"
 
 // Feature 是能力画像中的一个特征。
 type Feature string
@@ -34,13 +34,11 @@ const (
 	FTagScene     Feature = "tags.scene"
 	FTagCG        Feature = "tags.cg"
 	FTagSay       Feature = "tags.say"
-	FTagAudio     Feature = "tags.audio"
 	FTagEffects   Feature = "tags.text_effects"
 	FWorkTags     Feature = "tags.work" // 作品自定义了样式标签
 	FAssets       Feature = "assets"
 	FAssetsImage  Feature = "assets.image"
 	FAssetsBG     Feature = "assets.background"
-	FAssetsAudio  Feature = "assets.audio"
 	FPins         Feature = "pins" // 存在常驻图片
 	FDice         Feature = "dice"
 	FFreeInput    Feature = "free_input"

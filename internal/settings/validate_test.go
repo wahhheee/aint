@@ -7,7 +7,7 @@ func TestValidate(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, change := range []func(*Settings){
-		func(s *Settings) { s.Reading.FontSize = 0 }, func(s *Settings) { s.Audio.Master = 2 },
+		func(s *Settings) { s.Reading.FontSize = 0 },
 		func(s *Settings) { s.Play.Reasoning = "unknown" }, func(s *Settings) { s.Play.Helpers = true },
 		func(s *Settings) { s.Play.TitleOnExit = "auto" },
 	} {

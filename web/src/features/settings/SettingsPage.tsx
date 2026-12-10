@@ -7,7 +7,6 @@ import {
   Layers,
   ListChecks,
   Shield,
-  Volume2,
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
@@ -19,7 +18,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { PageHeader } from '@/components/common/PageHeader'
 import { cn } from '@/lib/utils'
 
-import { AudioSection } from './sections/AudioSection'
 import { BackgroundSection } from './sections/BackgroundSection'
 import { AboutSection } from './sections/AboutSection'
 import { ContextSection } from './sections/ContextSection'
@@ -29,24 +27,13 @@ import { ReadingSection } from './sections/ReadingSection'
 import { StorageSection } from './sections/StorageSection'
 import { AccessSection } from './sections/AccessSection'
 
-const SECTIONS = [
-  'providers',
-  'background',
-  'audio',
-  'context',
-  'reading',
-  'storage',
-  'access',
-  'developer',
-  'about',
-] as const
+const SECTIONS = ['providers', 'background', 'context', 'reading', 'storage', 'access', 'developer', 'about'] as const
 type Section = (typeof SECTIONS)[number]
 
 const ICONS: Record<Section, LucideIcon> = {
   access: Shield,
   providers: Cpu,
   background: ListChecks,
-  audio: Volume2,
   context: Layers,
   reading: BookOpen,
   storage: HardDrive,
@@ -133,7 +120,6 @@ export function SettingsPage() {
         </nav>
         <div className="@container min-w-0">
           {current === 'providers' && <ProvidersSection />}
-          {current === 'audio' && <AudioSection />}
           {current === 'background' && <BackgroundSection />}
           {current === 'context' && <ContextSection />}
           {current === 'reading' && <ReadingSection />}

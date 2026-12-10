@@ -1,6 +1,6 @@
 {
   "description": "标签：全部内置标签与作品样式标签；段首 <scene/>、<cg/> 提升为块级，整段 <aside> 为旁白段落；空元素；嵌套与自动闭合；白名单外与未启用的标签按原文显示（D-21）",
-  "tags": ["scene", "cg", "say", "bgm", "sfx", "pause", "fx", "aside", "act", "gold", "hypo", "red-truth"],
+  "tags": ["scene", "cg", "say", "pause", "fx", "aside", "act", "gold", "hypo", "red-truth"],
   "cases": [
     {
       "name": "段首的场景切换提升为块级",
@@ -37,16 +37,22 @@
       "ast": [["scene", {"bg": "a"}], ["p", "序章"]]
     },
     {
-      "name": "音乐、音效与停顿是行内的空元素",
+      "name": "退役标记忽略，停顿仍然生效",
       "input": "<bgm src=\"rain\" volume=\"0.6\"/>雨声渐密。<sfx src=\"thunder\"/><pause ms=\"800\"/>他开口了。",
-      "ast": [["p", ["<bgm>", {"src": "rain", "volume": "0.6"}], "雨声渐密。", ["<sfx>", {"src": "thunder"}], ["<pause>", {"ms": "800"}], "他开口了。"]],
+      "ast": [["p", "雨声渐密。", ["<pause>", {"ms": "800"}], "他开口了。"]],
       "plain": "雨声渐密。他开口了。"
     },
     {
-      "name": "停止音乐",
+      "name": "只有退役标记的一行不留下空段",
       "input": "<bgm stop=\"true\"/>",
-      "ast": [["p", ["<bgm>", {"stop": "true"}]]],
+      "ast": [],
       "plain": ""
+    },
+    {
+      "name": "旧标记省略斜线或带结束标签时保留文字与样式，转义示例按原文显示",
+      "input": "前<bgm src=\"a\">中</bgm><sfx><red-truth>红</red-truth></sfx>后\\<sfx/>",
+      "ast": [["p", "前中", ["<red-truth>", "红"], "后<sfx/>"]],
+      "plain": "前中红后<sfx/>"
     },
     {
       "name": "台词",

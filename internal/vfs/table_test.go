@@ -36,7 +36,7 @@ func testTable() *Table {
 			{Path: "/work/lore/long.md"},
 			{Path: "/work/lore/many.md"},
 			{Path: "/work/assets/bg/harbor.webp", Blob: "sha256:img", Size: 10, Summary: "夜里的港口"},
-			{Path: "/work/assets/bgm/rain.ogg", Summary: "雨声"},
+			{Path: "/work/assets/fonts/book.woff2", Summary: "正文字体"},
 		},
 		data: map[string][]byte{
 			"/work/lore/characters/lin.md": []byte("\ufeff# 林舟\r\n\r\n雾港的邮差。\r\n"),
@@ -136,7 +136,7 @@ func TestRead(t *testing.T) {
 	if err != nil || img.Image == nil || img.Image.MIME != "image/webp" || img.Summary != "夜里的港口" {
 		t.Fatalf("图片 = %+v %v", img, err)
 	}
-	_, err = tb.Read(ctx, "/work/assets/bgm/rain.ogg", 0, 0)
+	_, err = tb.Read(ctx, "/work/assets/fonts/book.woff2", 0, 0)
 	_ = pathErr(t, err, ErrBinary)
 
 	_, err = tb.Read(ctx, "/work/lore", 0, 0)

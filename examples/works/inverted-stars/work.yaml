@@ -1,6 +1,6 @@
 format: 1
 id: aint.inverted-stars
-version: 0.1.0
+version: 0.1.1
 title: 倒悬的街角（示例）
 authors:
   - name: wahhheee
@@ -14,7 +14,7 @@ tags:
   - 动态世界
 language: zh-CN
 content_rating: teen
-engine: ">=2.0 <3.0"
+engine: ">=2.0 <4.0"
 
 narrator:
   instructions: prompts/narrator.md

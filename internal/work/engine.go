@@ -10,7 +10,19 @@ import (
 //
 // 只在作品可用的能力增加时递增次版本（例如新增 <act> 标签 → 1.1），出现不兼容变化时递增主版本；
 // 与程序的发布版本无关——程序修 bug、改界面不需要改它。作品在 work.yaml 的 engine 中声明所需范围。
-const EngineVersion = "2.0"
+const EngineVersion = "3.0"
+
+// acceptsEngine 也接受明确支持 2.0 的作品。旧作品及其存档以静音方式加载，原文件和版本绑定照常使用。
+func acceptsEngine(expr string) (bool, error) {
+	ok, err := engineSatisfies(expr, EngineVersion)
+	if ok {
+		return true, nil
+	}
+	if legacy, _ := engineSatisfies(expr, "2.0"); legacy {
+		return true, nil
+	}
+	return false, err
+}
 
 // engineSatisfies 判断 version 是否满足范围表达式。
 //

@@ -21,9 +21,10 @@ const (
 	CodeState        = "E-STATE"
 	CodeLFS          = "E-LFS"
 	CodeAsset        = "E-ASSET"
-	CodeTheme        = "E-THEME"    // ui/theme.yaml 取值或 custom.css 不合法
-	CodeEncoding     = "W-ENCODING" // 文本文件带 BOM 或不是 UTF-8
-	CodeParse        = "E-PARSE"    // YAML / frontmatter 语法错误
+	CodeRetiredAsset = "W-RETIRED-ASSET" // 能随旧作品保存、在当前引擎中停用的素材或角色。
+	CodeTheme        = "E-THEME"         // ui/theme.yaml 取值或 custom.css 不合法
+	CodeEncoding     = "W-ENCODING"      // 文本文件带 BOM 或不是 UTF-8
+	CodeParse        = "E-PARSE"         // YAML / frontmatter 语法错误
 	CodeUnknownField = "W-UNKNOWN-FIELD"
 	CodeUIAsset      = "W-UI-ASSET" // 封面或主题背景图同时被故事引用，但不会进入 AI 的素材索引
 	CodePrefixLarge  = "W-PREFIX-LARGE"

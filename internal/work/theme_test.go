@@ -65,6 +65,40 @@ func TestScopeCSSRejects(t *testing.T) {
 	}
 }
 
+func TestRetiredAudioReferences(t *testing.T) {
+	set := NewFileSet()
+	files := map[string]string{
+		"work.yaml":        "engine: ^2.0\n" + minimalManifest,
+		"assets/rain.ogg":  "OggS",
+		"assets/bell.mp3":  "ID3",
+		"assets/music.m4a": "\x00\x00\x00\x18ftypM4A ",
+		"assets.yaml":      "- {path: assets/rain.ogg, role: bgm, id: weather}\n- {path: assets/bell.mp3, role: sfx}",
+		"ui/theme.yaml":    "custom_css: ui/custom.css",
+		"ui/custom.css":    ".test { background: url(asset:weather), url(asset:assets/bell.mp3), url(asset:music); color: red; }",
+	}
+	for path, contents := range files {
+		if err := set.Add(path, []byte(contents)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m, report := Compile(set)
+	if report.HasErrors() || len(m.Assets) != 0 || len(m.Files) != len(files) || m.TreeHash != set.TreeHash() {
+		t.Fatalf("原文件应完整保留，运行时忽略音频：%+v", report.Issues)
+	}
+	if strings.Count(m.Theme.CSS, `url("")`) != 3 || !strings.Contains(m.Theme.CSS, "color: red;") {
+		t.Fatalf("应仅忽略旧音频引用：%s", m.Theme.CSS)
+	}
+	var warnings int
+	for _, issue := range report.Issues {
+		if issue.Level == LevelWarning && issue.Code == CodeRetiredAsset {
+			warnings++
+		}
+	}
+	if warnings != 3 {
+		t.Fatalf("应提示三个已停用的素材：%+v", report.Issues)
+	}
+}
+
 func TestCompileTheme(t *testing.T) {
 	set := NewFileSet()
 	_ = set.Add("work.yaml", []byte("format: 1\nopenings:\n  - {id: default, title: 故事开场, mode: generate}\nid: test.theme\nversion: 0.1.0\ntitle: 主题\n"))

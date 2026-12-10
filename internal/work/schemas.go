@@ -51,7 +51,7 @@ func JSONSchemas() map[string]schemaObject {
 	assets := schemaOf(reflect.TypeFor[[]meta]())
 	asset := assets["items"].(schemaObject)
 	asset["required"] = []string{"path"}
-	enum(prop(asset, "role"), "background", "cg", "avatar", "bgm", "sfx", "font", "reference")
+	enum(prop(asset, "role"), "background", "cg", "avatar", "font", "reference")
 	tag := schemaOf(reflect.TypeFor[tagRaw]())
 	enum(prop(tag, "style", "weight"), "normal", "bold")
 	enum(prop(tag, "style", "underline"), "none", "solid", "dotted", "wavy")

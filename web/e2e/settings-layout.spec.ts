@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test'
 const sections = {
   providers: '模型',
   background: '后台任务',
-  audio: '音频',
   context: '上下文',
   reading: '阅读与外观',
   storage: '存储',
@@ -87,24 +86,4 @@ test('切换所有设置分区，长名称、路径与自定义预算均在内�
   })
   await page.getByRole('button', { name: '复制运行信息' }).click()
   await expect.poll(() => copied).toContain(`提示词版本：${info.prompt_version}`)
-})
-
-test('调整总音量时同步显示百分比，刷新后保留音量', async ({ page, request }) => {
-  const original = await (await request.get('/api/v1/settings')).json()
-  try {
-    await request.patch('/api/v1/settings', { data: { onboarded: true, audio: { master: 0.5 } } })
-    await page.goto('/settings/audio')
-    const slider = page.getByRole('slider', { name: '总音量' })
-    await expect(slider).toHaveAttribute('aria-valuetext', '50%')
-    const saved = page.waitForResponse(
-      (r) => r.url().endsWith('/api/v1/settings') && r.request().method() === 'PATCH' && r.ok(),
-    )
-    await slider.press('ArrowRight')
-    await saved
-    await expect(page.getByText('55%', { exact: true })).toBeVisible()
-    await page.reload()
-    await expect(slider).toHaveAttribute('aria-valuetext', '55%')
-  } finally {
-    await request.patch('/api/v1/settings', { data: { audio: original.audio, onboarded: original.onboarded } })
-  }
 })
