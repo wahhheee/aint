@@ -58,6 +58,8 @@ public partial class MainWindow
         {
             CaptionHeight = 38,
             ResizeBorderThickness = new Thickness(6),
+            // 由系统先命中三条边，避免 WebView2 的子窗口截走窗口缩放手势。
+            NonClientFrameEdges = NonClientFrameEdges.Left | NonClientFrameEdges.Right | NonClientFrameEdges.Bottom,
             // 保留系统边框和 DWM 合成。厚度全为零会让 WPF 设置矩形窗口区域，失去系统圆角。
             GlassFrameThickness = new Thickness(1),
             UseAeroCaptionButtons = false
@@ -89,6 +91,9 @@ public partial class MainWindow
     // 原生 HTMAXBUTTON 命中测试让系统显示贴靠布局，拖动、双击标题栏和边缘缩放交给 WindowChrome。
     private nint HandleCaption(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
     {
+        const int windowPosChanged = 0x47;
+        if (msg == windowPosChanged && WindowState == WindowState.Maximized)
+            Layout.Margin = WindowFrame.MaximizedInsets(hwnd);
         const int hitTest = 0x84, ncMove = 0xA0, ncDown = 0xA1, ncUp = 0xA2, ncLeave = 0x2A2, max = 9;
         if (msg == hitTest && MaximizeButton.IsLoaded)
         {
@@ -127,7 +132,9 @@ public partial class MainWindow
         bool maximized = WindowState == WindowState.Maximized;
         MaximizeButton.Content = maximized ? "\uE923" : "\uE922";
         AutomationProperties.SetName(MaximizeButton, maximized ? "还原" : "最大化");
-        Layout.Margin = maximized ? SystemParameters.WindowResizeBorderThickness : default;
+        var border = SystemParameters.WindowResizeBorderThickness;
+        Layout.Margin = maximized ? WindowFrame.MaximizedInsets(new WindowInteropHelper(this).Handle)
+            : new Thickness(border.Left, 0, border.Right, border.Bottom);
     }
 
     private void ToggleMaximize(object sender, RoutedEventArgs e)
