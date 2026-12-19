@@ -14,6 +14,7 @@ import (
 	"os"
 
 	"github.com/wahhheee/aint/internal/app"
+	"github.com/wahhheee/aint/internal/cli"
 	"github.com/wahhheee/aint/internal/tmpl"
 )
 
@@ -36,7 +37,7 @@ func main() {
 	case "work":
 		err = runWork(args)
 	case "data":
-		err = runData(args)
+		err = cli.Data(args)
 	case "password":
 		err = runPassword(args)
 	case "version":

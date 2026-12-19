@@ -1,4 +1,5 @@
-package main
+// Package cli 提供桌面命令行与旧移动端迁移入口共用的离线命令。
+package cli
 
 import (
 	"context"
@@ -13,8 +14,8 @@ import (
 	"github.com/wahhheee/aint/internal/transfer"
 )
 
-// runData 供旧版目录和无图形界面的环境迁移数据。与 password 命令一样，需要本机文件访问权。
-func runData(args []string) error {
+// Data 供旧版目录和无图形界面的环境迁移数据。与 password 命令一样，需要本机文件访问权。
+func Data(args []string) error {
 	if len(args) == 0 || args[0] != "export" && args[0] != "import" && args[0] != "inspect" {
 		return errors.New("用法：aint-cli data export|import|inspect [--data 目录] [--replace] 文件.aint.zip")
 	}
@@ -45,7 +46,7 @@ func runData(args []string) error {
 		if !strings.HasSuffix(strings.ToLower(path), ".aint.zip") {
 			return errors.New("导出文件名应以 .aint.zip 结尾")
 		}
-		if _, err := os.Lstat(path); err == nil && !*replace { //nolint:gosec // 本地命令行用户明确指定导出目标，允许绝对路径
+		if _, err := os.Lstat(path); err == nil && !*replace {
 			return errors.New("目标文件已存在，覆盖请加 --replace")
 		} else if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err

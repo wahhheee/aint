@@ -11,6 +11,7 @@ import (
 	"strconv"
 
 	"github.com/wahhheee/aint/internal/app"
+	"github.com/wahhheee/aint/internal/cli"
 	"github.com/wahhheee/aint/internal/hostpipe"
 	"github.com/wahhheee/aint/internal/tmpl"
 )
@@ -25,6 +26,10 @@ func main() {
 func run(args []string) error {
 	if len(args) == 1 && args[0] == app.TemplateWorkerCommand {
 		return tmpl.ServeWorker(os.Stdin, os.Stdout)
+	}
+	// 旧版用户可以在 Termux 的私有目录直接运行 APK 内的核心来导出，不必向新应用授予目录访问权。
+	if len(args) >= 2 && args[0] == "data" && args[1] == "export" {
+		return cli.Data(args[1:])
 	}
 	if len(args) != 3 {
 		return errors.New("启动参数无效")
