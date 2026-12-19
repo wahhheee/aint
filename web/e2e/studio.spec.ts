@@ -1,5 +1,39 @@
 import { expect, test } from '@playwright/test'
 
+test('从文件名拖入目录后，已打开的标签和未保存内容一起跟随文件', async ({ page, request, isMobile }) => {
+  test.skip(isMobile, '触屏使用操作菜单，保留手指滚动')
+  await request.patch('/api/v1/settings', { data: { onboarded: true } })
+  const { id } = await (await request.post('/api/v1/drafts', { data: { title: '临时手稿' } })).json()
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  try {
+    await page.goto(`/edit/${id}`)
+    await button('新建文件').click()
+    const input = page.getByRole('textbox', { name: '文件名' })
+    await input.fill('note.md')
+    await input.press('Enter')
+    await expect(page.getByRole('tab', { name: 'note.md', exact: true })).toHaveAttribute('aria-selected', 'true')
+    const editor = page.getByRole('main').getByRole('textbox')
+    await editor.click()
+    await page.keyboard.insertText('留一封信')
+    const file = button('note.md').getByText('note.md')
+    await file.dragTo(button('prompts'))
+    await expect(page.getByRole('tab', { name: 'prompts/note.md', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await button('保存').click()
+    await expect
+      .poll(async () => {
+        const result = await request.get(`/api/v1/drafts/${id}/file`, { params: { path: 'prompts/note.md' } })
+        return (await result.json()).text
+      })
+      .toContain('留一封信')
+  } finally {
+    await page.close()
+    await request.delete(`/api/v1/works/${id}`)
+  }
+})
+
 test('编辑中生成书架版本时保存当前内容，随后开局绑定该版本', async ({ page, request }) => {
   const title = '灯塔值夜人'
   await request.patch('/api/v1/settings', { data: { onboarded: true } })
