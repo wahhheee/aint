@@ -39,11 +39,24 @@ type attempts struct {
 
 type Service struct {
 	mu       sync.Mutex
+	local    bool
 	secrets  Secrets
 	data     record
 	attempts map[string]attempts
 	global   attempts
 	changed  chan struct{}
+}
+
+// NewLocal 保留数据目录的访问密码，但本机窗口的登录只在本次运行期间有效。
+// 不加载旧服务的浏览器会话，反复冷启动也不消耗其设备名额。
+func NewLocal(secrets Secrets) (*Service, error) {
+	s, err := New(secrets)
+	if err != nil {
+		return nil, err
+	}
+	s.local = true
+	s.data.Sessions = nil
+	return s, nil
 }
 
 func New(secrets Secrets) (*Service, error) {
@@ -104,23 +117,36 @@ func (s *Service) save(data record) error {
 	if err := s.secrets.Set(secretKey, string(b)); err != nil {
 		return err
 	}
+	s.publish(data)
+	return nil
+}
+
+func (s *Service) publish(data record) {
 	s.data = data
 	close(s.changed)
 	s.changed = make(chan struct{})
-	return nil
 }
 
 // Changed 在密码或设备会话变化时关闭，长连接可据此重新核验权限。
 func (s *Service) Changed() <-chan struct{} { s.mu.Lock(); defer s.mu.Unlock(); return s.changed }
 
-// Login 同一来源每分钟最多五次，全局最多二十次；来源只使用实际连接地址。
-func (s *Service) Login(ip, password string) (string, error) {
+// VerifyLocal 仅为手机的原生备份对话框验证密码。遵守登录限流，不创建或替换界面会话。
+func (s *Service) VerifyLocal(password string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.data.Hash == "" {
-		return "", errs.Invalid("当前没有设置访问密码")
+	if !s.local {
+		return errs.Invalid("仅支持本机操作")
 	}
-	now := time.Now()
+	if s.data.Hash == "" {
+		return nil
+	}
+	return s.authenticate("127.0.0.1", password, time.Now())
+}
+
+func (s *Service) authenticate(ip, password string, now time.Time) error {
+	if s.data.Hash == "" {
+		return errs.Invalid("当前没有设置访问密码")
+	}
 	for key, a := range s.attempts {
 		if now.After(a.until) {
 			delete(s.attempts, key)
@@ -134,15 +160,33 @@ func (s *Service) Login(ip, password string) (string, error) {
 		s.global = attempts{until: now.Add(time.Minute)}
 	}
 	if a.count >= 5 || s.global.count >= 20 || len(s.attempts) >= 1024 {
-		return "", errs.New(errs.CodeRateLimited, "登录尝试过多，请一分钟后重试")
+		return errs.New(errs.CodeRateLimited, "登录尝试过多，请一分钟后重试")
 	}
 	a.count++
 	s.global.count++
 	s.attempts[ip] = a
 	if !verify(s.data, password) {
-		return "", errs.New(errs.CodeUnauthorized, "访问密码不正确")
+		return errs.New(errs.CodeUnauthorized, "访问密码不正确")
+	}
+	delete(s.attempts, ip)
+	return nil
+}
+
+// Login 同一来源每分钟最多五次，全局最多二十次；来源只使用实际连接地址。
+func (s *Service) Login(ip, password string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+	if err := s.authenticate(ip, password, now); err != nil {
+		return "", err
 	}
 	data := s.data
+	if s.local {
+		token := rand.Text()
+		data.Sessions = map[string]int64{hashToken(token): now.Add(SessionLifetime).Unix()}
+		s.publish(data)
+		return token, nil
+	}
 	data.Sessions = maps.Clone(data.Sessions)
 	if data.Sessions == nil {
 		data.Sessions = map[string]int64{}
@@ -160,7 +204,6 @@ func (s *Service) Login(ip, password string) (string, error) {
 	if err := s.save(data); err != nil {
 		return "", err
 	}
-	delete(s.attempts, ip)
 	return token, nil
 }
 
@@ -170,6 +213,10 @@ func (s *Service) Logout(token string) error {
 	data := s.data
 	data.Sessions = maps.Clone(data.Sessions)
 	delete(data.Sessions, hashToken(token))
+	if s.local {
+		s.publish(data)
+		return nil
+	}
 	return s.save(data)
 }
 

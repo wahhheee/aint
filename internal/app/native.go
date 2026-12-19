@@ -33,9 +33,11 @@ type Native struct {
 	streams   sync.WaitGroup
 	documents sync.Mutex
 	pending   string
+	permit    backupPermit
 }
 
 func OpenNative(ctx context.Context, opts Options) (*Native, error) {
+	opts.local = true
 	dirs, err := ResolveDirs(opts.DataDir)
 	if err != nil {
 		return nil, err
@@ -125,6 +127,7 @@ func (n *Native) Background() {
 }
 
 func (n *Native) stop() error {
+	n.permit = backupPermit{}
 	if n.svc == nil {
 		return nil
 	}

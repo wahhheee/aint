@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/wahhheee/aint/internal/pkg/fsx"
 	"github.com/wahhheee/aint/internal/pkg/ids"
@@ -28,6 +29,26 @@ type Document struct {
 type preview struct {
 	Token   string           `json:"token"`
 	Summary transfer.Summary `json:"summary"`
+}
+
+// 手机备份在打开文档选择器之前验证密码。选择文件期间只保留单次凭证，
+// 切换资料库、修改密码或离开太久后需要重新验证。
+type backupPermit struct {
+	token   string
+	until   time.Time
+	changed <-chan struct{}
+}
+
+func (p backupPermit) valid(value string) bool {
+	if p.token == "" || p.token != value || !time.Now().Before(p.until) {
+		return false
+	}
+	select {
+	case <-p.changed:
+		return false
+	default:
+		return true
+	}
 }
 
 func (n *Native) stagingPath() string { return filepath.Join(n.Dirs.Tmp, "pending.aint.zip") }
@@ -71,19 +92,37 @@ func (n *Native) Document(r *http.Request, d Document) (string, error) {
 	}
 
 	// 文件选择和预览不影响读取。导入和导出独占业务请求，避免稿件与数据库来自两个时刻。
-	if d.Action == "restore" || d.Action == "backup" {
+	rescue := d.Action == "rescue" || d.Action == "prepareRescue"
+	if d.Action == "restore" || d.Action == "backup" || rescue {
 		n.gate.Lock()
 		defer n.gate.Unlock()
 	} else {
 		n.gate.RLock()
 		defer n.gate.RUnlock()
 	}
-	if !n.authorized(r) {
+	if rescue {
+		// 仅限手机原生备份页的单次导出。即便界面已登录，此入口也要独立验证。
+		if !n.opts.Sandboxed || n.svc == nil {
+			return "", errors.New("不支持此备份方式")
+		}
+		permit := n.permit
+		n.permit = backupPermit{}
+		if d.Action == "prepareRescue" {
+			if err := n.svc.access.VerifyLocal(d.Value); err != nil {
+				return "", err
+			}
+			n.permit = backupPermit{token: ids.New(), until: time.Now().Add(5 * time.Minute), changed: n.svc.access.Changed()}
+			return n.permit.token, nil
+		}
+		if !permit.valid(d.Value) {
+			return "", errors.New("备份确认已失效，请重新验证")
+		}
+	} else if !n.authorized(r) {
 		return "", errors.New("请先解锁 AINT")
 	}
 	lib := transfer.New(n.db)
 	switch d.Action {
-	case "backup":
+	case "backup", "rescue":
 		if d.Output == nil {
 			return "", errors.New("未选择导出位置")
 		}

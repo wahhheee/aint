@@ -11,6 +11,7 @@ import (
 
 	"github.com/wahhheee/aint/internal/app"
 	"github.com/wahhheee/aint/internal/native"
+	"github.com/wahhheee/aint/internal/pkg/errs"
 	"github.com/wahhheee/aint/internal/pkg/jsonx"
 )
 
@@ -188,7 +189,9 @@ func (p *pipe) handle(ctx context.Context, h header, input *io.PipeReader) {
 		}
 	case "document":
 		v, err := p.document(ctx, h, input)
-		if err != nil {
+		if detail, ok := errs.As(err); ok {
+			reply.Error = detail.Message
+		} else if err != nil {
 			reply.Error = err.Error()
 		} else {
 			reply.Value = v

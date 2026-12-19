@@ -43,6 +43,7 @@ import (
 
 // Options 是命令行服务和原生宿主传入的启动参数。
 type Options struct {
+	local     bool   // 宿主模式只在当前进程中保留登录凭据。
 	DataDir   string // --data：数据目录（默认程序旁的 aint-data/）
 	Listen    string // --listen：监听地址（默认 127.0.0.1）
 	Port      int    // --port：端口（0 = 从 7860 起自动选择空闲端口）
@@ -204,7 +205,11 @@ func wire(ctx context.Context, db *store.DB, dirs Dirs, opts Options, info serve
 	if err != nil {
 		return nil, err
 	}
-	accessSvc, err := access.New(secrets)
+	newAccess := access.New
+	if opts.local {
+		newAccess = access.NewLocal
+	}
+	accessSvc, err := newAccess(secrets)
 	if err != nil {
 		return nil, err
 	}

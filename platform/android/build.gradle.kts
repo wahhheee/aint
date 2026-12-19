@@ -9,14 +9,15 @@ require(arches.keys.containsAll(abis)) { "仅支持 arm64-v8a 和 x86_64" }
 val appVersion = providers.gradleProperty("appVersion").getOrElse("dev")
 val commit = providers.gradleProperty("commit").getOrElse("unknown")
 val demo = providers.gradleProperty("demo").orNull == "true"
+val packageName = "io.github.wahhheee.aint"
 
 android {
-    namespace = "io.github.wahhheee.aint"
+    namespace = packageName
     compileSdk = 37
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = "io.github.wahhheee.aint"
+        applicationId = packageName
         minSdk = 31
         targetSdk = 37
         versionCode = providers.gradleProperty("versionCode").getOrElse("1").toInt()
@@ -31,13 +32,18 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = if (demo) ".demo" else ".debug"
+            resValue("string", "app_name", if (demo) "AINT 演示" else "AINT 调试")
             buildConfigField("boolean", "DEMO", demo.toString())
         }
         release {
+            resValue("string", "app_name", "AINT")
             buildConfigField("boolean", "DEMO", "false")
         }
     }
-    buildFeatures { buildConfig = true }
+    buildFeatures {
+        buildConfig = true
+        resValues = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -45,6 +51,27 @@ android {
     // 核心和模板进程从安装器管理的只读目录启动，不能在可写私有目录释放可执行文件。
     packaging.jniLibs.useLegacyPackaging = true
     abis.forEach { sourceSets["main"].jniLibs.directories.add("build/engine/$it") }
+}
+
+// 系统会把静态快捷方式的 targetPackage 当作字面值。按变体生成，避免调试包唤起正式版。
+abstract class GenerateShortcut : DefaultTask() {
+    @get:Input abstract val appId: Property<String>
+    @get:InputFile @get:PathSensitive(PathSensitivity.RELATIVE) abstract val template: RegularFileProperty
+    @get:OutputDirectory abstract val output: DirectoryProperty
+
+    @TaskAction fun writeResource() {
+        val file = output.file("xml/shortcuts.xml").get().asFile
+        file.parentFile.mkdirs()
+        file.writeText(template.get().asFile.readText().replace("${'$'}{applicationId}", appId.get()))
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val generate = tasks.register<GenerateShortcut>("generate${variant.name.replaceFirstChar { it.uppercase() }}Shortcut") {
+        appId.set(variant.applicationId)
+        template.set(layout.projectDirectory.file("src/main/shortcuts.xml"))
+    }
+    variant.sources.res?.addGeneratedSourceDirectory(generate, GenerateShortcut::output)
 }
 
 dependencies {

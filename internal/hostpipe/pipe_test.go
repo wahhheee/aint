@@ -90,6 +90,29 @@ func TestMobileDocumentStream(t *testing.T) {
 	if h, _ := read(); h.Error != "" || h.Value != "ok" {
 		t.Fatal(h)
 	}
+	// 独立备份页的授权不建立全局会话，也不能为第二个文件重复使用。
+	send(header{Kind: "document", Action: "prepareRescue", ID: 6}, nil)
+	h, _ = read()
+	if h.Error != "" || h.Value == "" {
+		t.Fatal(h)
+	}
+	permit := h.Value
+	send(header{Kind: "document", Action: "rescue", Value: permit, ID: 7}, nil)
+	var size int
+	for {
+		h, body := read()
+		if h.Error != "" || h.ID != 7 {
+			t.Fatal(h)
+		}
+		if h.Kind == "document" {
+			break
+		}
+		size += len(body)
+	}
+	send(header{Kind: "document", Action: "rescue", Value: permit, ID: 8}, nil)
+	if h, _ := read(); size == 0 || h.Kind != "document" || h.Error == "" {
+		t.Fatal("备份授权必须只生效一次", h)
+	}
 }
 
 // 保持事件订阅的同时进行备份与切换。能捕获等待旧订阅退出、读写交错和页面代际错误。

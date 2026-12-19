@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="backup"
+        android:icon="@drawable/ic_export"
+        android:shortcutShortLabel="@string/backup_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="${applicationId}"
+            android:targetClass="io.github.wahhheee.aint.BackupActivity" />
+    </shortcut>
+</shortcuts>

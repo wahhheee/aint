@@ -81,7 +81,7 @@ func TestAccessRevokesOpenStream(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &Server{d: Deps{Access: gate}}
+	s := New(Deps{Access: gate, Web: fstest.MapFS{}})
 	started := make(chan struct{})
 	ts := httptest.NewServer(s.auth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")

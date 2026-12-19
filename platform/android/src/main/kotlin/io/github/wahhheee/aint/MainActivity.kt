@@ -1,15 +1,16 @@
 package io.github.wahhheee.aint
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.AlertDialog
+import android.app.ApplicationExitInfo
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
-import android.system.Os
-import android.system.OsConstants
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -65,7 +66,29 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) {
             if (client?.back() != true) moveTaskToBack(true)
         }
-        start()
+        lifecycleScope.launch {
+            val previous = withContext(Dispatchers.IO) {
+                runCatching {
+                    getSystemService(ActivityManager::class.java)
+                        .getHistoricalProcessExitReasons(packageName, 0, 5)
+                        .firstOrNull { it.processName == packageName }
+                }.getOrNull()
+            }
+            if (previous?.reason == ApplicationExitInfo.REASON_CRASH_NATIVE &&
+                previous.timestamp > preferences.getLong("lastCrash", 0)) {
+                preferences.edit { putLong("lastCrash", previous.timestamp) }
+                AlertDialog.Builder(this@MainActivity).setTitle(R.string.crash_title)
+                    .setMessage(R.string.crash_hint)
+                    .setPositiveButton(R.string.continue_open) { _, _ -> start() }
+                    .setNegativeButton(R.string.backup_title) { _, _ -> backup() }
+                    .setOnCancelListener { finish() }.show()
+            } else start()
+        }
+    }
+
+    private fun backup() {
+        startActivity(Intent(this, BackupActivity::class.java))
+        finish()
     }
 
     private fun applyTheme(dark: Boolean) {
@@ -97,6 +120,7 @@ class MainActivity : ComponentActivity() {
         AlertDialog.Builder(this).setTitle(R.string.startup_failure)
             .setMessage(reason).setCancelable(false)
             .setPositiveButton(R.string.retry) { _, _ -> start() }
+            .setNeutralButton(R.string.backup_title) { _, _ -> backup() }
             .setNegativeButton(R.string.exit) { _, _ -> finish() }.show()
     }
 
@@ -112,11 +136,6 @@ class MainActivity : ComponentActivity() {
         if (chromium != null && chromium < 111) {
             showFailure(getString(R.string.webview_obsolete, chromium))
             return
-        }
-        // Android 15 的部分 16 KB 镜像在 Chromium 124 内偶发原生崩溃。允许仍可使用的
-        // 旧系统导出数据，更新内核后不再提示。
-        if (chromium != null && chromium <= 124 && Os.sysconf(OsConstants._SC_PAGESIZE) >= 16384) {
-            Toast.makeText(this, R.string.webview_large_pages, Toast.LENGTH_LONG).show()
         }
         view.background = frame.background?.constantState?.newDrawable()
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)

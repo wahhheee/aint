@@ -13,6 +13,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+internal fun backupName(): String {
+    val now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+    return "AINT-$now.aint.zip"
+}
+
 /** 文档只在本次操作中打开，核心不接收文件路径。页面重建后不把旧选择交给新页面。 */
 internal class Documents(
     private val activity: ComponentActivity,
@@ -36,10 +41,7 @@ internal class Documents(
         pending = request
         try {
             when (request.action) {
-                "backup" -> {
-                    val now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-                    create.launch("AINT-$now.aint.zip")
-                }
+                "backup" -> create.launch(backupName())
                 "download" -> {
                     val name = request.value.substringBefore('/').takeIf { it.matches(Regex("[A-Za-z0-9._-]{1,120}")) }
                     create.launch((name ?: "AINT") + ".zip")
