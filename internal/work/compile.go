@@ -442,6 +442,13 @@ func (c *compiler) memoryTemplates() {
 	}
 }
 
+func assetID(p, declared string) string {
+	if declared != "" {
+		return declared
+	}
+	return strings.ToLower(strings.TrimSuffix(path.Base(p), path.Ext(p)))
+}
+
 func (c *compiler) assets() {
 	byPath := map[string]meta{}
 	if data, ok := c.fs.Get("assets.yaml"); ok {
@@ -463,9 +470,7 @@ func (c *compiler) assets() {
 		}
 		ext := strings.ToLower(path.Ext(p))
 		m := byPath[p]
-		if m.ID == "" {
-			m.ID = strings.ToLower(strings.TrimSuffix(path.Base(p), path.Ext(p)))
-		}
+		m.ID = assetID(p, m.ID)
 		switch ext {
 		case ".mp3", ".ogg", ".m4a":
 			c.retiredAssets[p], c.retiredAssets[m.ID] = true, true

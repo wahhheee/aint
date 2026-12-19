@@ -1,7 +1,6 @@
 package work
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -11,8 +10,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-
-	"github.com/yuin/goldmark"
 
 	"github.com/wahhheee/aint/internal/pkg/errs"
 	"github.com/wahhheee/aint/internal/pkg/ids"
@@ -45,13 +42,17 @@ type Service struct {
 	draftMu    sync.Mutex // 串行化编辑器对创作目录的读改写。
 	mu         sync.Mutex // 串行化冷加载和可变版本替换，避免旧编译结果覆盖新版本。
 	cache      *lru.Cache[string, *Model]
+	covers     *lru.Cache[coverKey, string]
 }
 
 // SetAnalyzer 设置编译后补充报告的分析器（app.wire 中设置为 contextx.Analyze）。在开始导入之前调用。
 func (s *Service) SetAnalyzer(a Analyzer) { s.analyze = a }
 
 // Trim 在系统内存不足时释放未使用的编译结果。已在运行的回合持有自己的模型引用。
-func (s *Service) Trim() { s.cache.Clear() }
+func (s *Service) Trim() {
+	s.cache.Clear()
+	s.covers.Clear()
+}
 
 // compile 编译文件集并补充报告：导入（预览与入库）使用；加载已入库的版本只需要 Compile。
 func (s *Service) compile(set *FileSet) (*Model, *Report) {
@@ -64,7 +65,7 @@ func (s *Service) compile(set *FileSet) (*Model, *Report) {
 
 // NewService 创建作品服务。
 func NewService(db *store.DB, blobs *store.Blobs) *Service {
-	return &Service{db: db, blobs: blobs, cache: lru.New[string, *Model](16)}
+	return &Service{db: db, blobs: blobs, cache: lru.New[string, *Model](16), covers: lru.New[coverKey, string](512)}
 }
 
 // ImportResult 是导入结果。
@@ -181,150 +182,6 @@ func (s *Service) EnsureBuiltins(ctx context.Context, fsys fs.FS) {
 			}
 		}
 	}
-}
-
-// ---------------------------------------------------------------------------
-// 查询（API 输出结构直接使用下列类型，带 json 标签）
-
-// VersionInfo 是版本摘要。
-type VersionInfo struct {
-	ID         string `json:"id"`
-	Version    string `json:"version"`
-	Changelog  string `json:"changelog,omitzero"`
-	Source     Source `json:"source"`
-	IsDev      bool   `json:"is_dev"`
-	ImportedAt int64  `json:"imported_at"`
-	Errors     int    `json:"errors"`
-	Warnings   int    `json:"warnings"`
-}
-
-// Summary 是书架上的作品卡片。
-type Summary struct {
-	ID            string       `json:"id"`
-	Title         string       `json:"title"`
-	Subtitle      string       `json:"subtitle,omitzero"`
-	Description   string       `json:"description,omitzero"`
-	Tags          []string     `json:"tags"`
-	ContentRating string       `json:"content_rating,omitzero"`
-	Authors       []Author     `json:"authors"`
-	HasDraft      bool         `json:"has_draft"`
-	Latest        *VersionInfo `json:"latest"`
-	SaveCount     int          `json:"save_count"`
-	UpdatedAt     int64        `json:"updated_at"`
-	CoverURL      string       `json:"cover_url,omitzero"` // 作品提供封面图时（work.yaml 的 cover）；没有时前端用标题生成排版封面
-}
-
-// Detail 是作品详情页。
-type Detail struct {
-	Summary
-	License    string           `json:"license,omitzero"`
-	Requires   Requires         `json:"requires"`
-	Narrator   NarratorConf     `json:"narrator"`
-	NewGame    NewGame          `json:"new_game"`
-	Openings   []OpeningSummary `json:"openings"`
-	Changelog  string           `json:"changelog,omitzero"`
-	ReadmeHTML string           `json:"readme_html,omitzero"`
-	Versions   []VersionInfo    `json:"versions"`
-	Report     *Report          `json:"report"`
-}
-
-func versionInfo(v versionRow) VersionInfo {
-	e, w := v.Report.Count()
-	return VersionInfo{ID: v.ID, Version: v.Version, Changelog: v.Manifest.Changelog, Source: v.Source, IsDev: v.IsDev, ImportedAt: v.ImportedAt, Errors: e, Warnings: w}
-}
-
-func summaryOf(w workRow, v versionRow) Summary {
-	mf := v.Manifest
-	var latest *VersionInfo
-	if v.ID != "" {
-		info := versionInfo(v)
-		latest = &info
-	}
-	return Summary{
-		ID: w.ID, Title: w.Title, Subtitle: mf.Subtitle, Description: mf.Description,
-		Tags: nonNil(mf.Tags), ContentRating: mf.ContentRating, Authors: nonNil(mf.Authors),
-		Latest: latest, HasDraft: w.DraftPath != "" || w.DevPath != "", SaveCount: w.SaveCount, UpdatedAt: w.UpdatedAt,
-	}
-}
-
-// List 返回全部作品（按更新时间倒序）。
-func (s *Service) List(ctx context.Context) ([]Summary, error) {
-	rows, err := listWorks(ctx, s.db.Read())
-	if err != nil {
-		return nil, err
-	}
-	out := make([]Summary, 0, len(rows))
-	for _, w := range rows {
-		if w.LatestVersionID == "" {
-			out = append(out, summaryOf(w, versionRow{}))
-			continue
-		}
-		v, err := getVersion(ctx, s.db.Read(), w.LatestVersionID)
-		if err != nil {
-			return nil, fmt.Errorf("读取作品 %s 的最新版本失败: %w", w.ID, err)
-		}
-		sum := summaryOf(w, v)
-		sum.CoverURL = s.coverURL(ctx, v)
-		out = append(out, sum)
-	}
-	return out, nil
-}
-
-// coverURL 返回版本的封面图地址（素材引用需要编译后的素材索引才能解析）；没有封面或无法加载时为空。
-func (s *Service) coverURL(ctx context.Context, v versionRow) string {
-	if v.Manifest.Cover == "" {
-		return ""
-	}
-	m, err := s.Model(ctx, v.ID)
-	if err != nil {
-		return ""
-	}
-	if a, ok := m.Asset(v.Manifest.Cover); ok && a.Kind == "image" {
-		return AssetURL(a)
-	}
-	return ""
-}
-
-// Get 返回作品详情。
-func (s *Service) Get(ctx context.Context, workID string) (*Detail, error) {
-	w, err := getWork(ctx, s.db.Read(), workID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errs.NotFound("作品不存在：%s", workID)
-	}
-	if err != nil {
-		return nil, err
-	}
-	versions, err := listVersions(ctx, s.db.Read(), workID)
-	if err != nil {
-		return nil, err
-	}
-	var latest versionRow
-	d := &Detail{Versions: []VersionInfo{}}
-	for _, v := range versions {
-		d.Versions = append(d.Versions, versionInfo(v))
-		if v.ID == w.LatestVersionID {
-			latest = v
-		}
-	}
-	d.Summary = summaryOf(w, latest)
-	d.CoverURL = s.coverURL(ctx, latest)
-	mf := latest.Manifest
-	d.License, d.Requires, d.Narrator, d.NewGame, d.Changelog = mf.License, mf.Requires, mf.Narrator, mf.NewGame, mf.Changelog
-	d.Openings = mf.OpeningSummaries()
-	d.Report = &latest.Report
-
-	if latest.ID == "" {
-		d.Report = &Report{Issues: []Issue{}}
-		return d, nil
-	}
-	if m, err := s.Model(ctx, latest.ID); err == nil && m.Readme != "" {
-		var buf bytes.Buffer
-		// goldmark 默认不输出原始 HTML（安全）；前端展示前仍会经 DOMPurify 净化。
-		if err := goldmark.Convert([]byte(m.Readme), &buf); err == nil {
-			d.ReadmeHTML = buf.String()
-		}
-	}
-	return d, nil
 }
 
 // Report 返回作品版本入库时的校验报告。

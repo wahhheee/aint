@@ -78,6 +78,10 @@ func scanVersion(sc interface{ Scan(...any) error }) (versionRow, error) {
 	if err := sc.Scan(&v.ID, &v.WorkID, &v.Version, &v.TreeHash, &v.IsDev, &src, &mf, &rep, &v.ImportedAt); err != nil {
 		return v, err
 	}
+	return decodeVersion(v, src, mf, rep)
+}
+
+func decodeVersion(v versionRow, src, mf, rep string) (versionRow, error) {
 	if err := jsonx.Unmarshal([]byte(src), &v.Source); err != nil {
 		return v, err
 	}
@@ -119,22 +123,45 @@ type workRow struct {
 	UpdatedAt                 int64
 }
 
-func listWorks(ctx context.Context, q store.Querier) ([]workRow, error) {
-	rows, err := q.QueryContext(ctx, `
-		SELECT w.id, w.title, COALESCE((SELECT path FROM work_drafts WHERE work_id=w.id), ''), COALESCE(w.dev_path, ''), COALESCE(w.latest_version_id, ''), w.updated_at,
-		       (SELECT COUNT(*) FROM saves s WHERE s.work_id = w.id AND NOT EXISTS (SELECT 1 FROM trial_saves WHERE save_id=s.id))
-		FROM works w ORDER BY w.updated_at DESC`)
+const workColumns = `w.id, w.title, COALESCE((SELECT path FROM work_drafts WHERE work_id=w.id), ''), COALESCE(w.dev_path, ''), COALESCE(w.latest_version_id, ''), w.updated_at,
+       (SELECT COUNT(*) FROM saves s WHERE s.work_id = w.id AND NOT EXISTS (SELECT 1 FROM trial_saves WHERE save_id=s.id))`
+
+type shelfRow struct {
+	work      workRow
+	latest    versionRow
+	coverHash string
+}
+
+// 一次读取书架、最新版本和按路径声明的封面。无书架版本的稿件也必须保留。
+func listWorks(ctx context.Context, q store.Querier) ([]shelfRow, error) {
+	rows, err := q.QueryContext(ctx, `SELECT `+workColumns+`,
+           COALESCE(v.version,''), COALESCE(v.tree_hash,''), COALESCE(v.is_dev,0),
+           COALESCE(v.source,''), COALESCE(v.manifest,''), COALESCE(v.report,'{}'),
+           COALESCE(v.imported_at,0), COALESCE(f.blob_hash,'')
+        FROM works w LEFT JOIN work_versions v ON v.id=w.latest_version_id AND v.work_id=w.id
+        LEFT JOIN work_files f ON f.version_id=v.id AND f.path=json_extract(v.manifest,'$.cover')
+        ORDER BY w.updated_at DESC, w.id`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []workRow
+	var out []shelfRow
 	for rows.Next() {
-		var r workRow
-		if err := rows.Scan(&r.ID, &r.Title, &r.DraftPath, &r.DevPath, &r.LatestVersionID, &r.UpdatedAt, &r.SaveCount); err != nil {
+		var w workRow
+		var v versionRow
+		var src, mf, rep, cover string
+		if err := rows.Scan(&w.ID, &w.Title, &w.DraftPath, &w.DevPath, &w.LatestVersionID, &w.UpdatedAt, &w.SaveCount,
+			&v.Version, &v.TreeHash, &v.IsDev, &src, &mf, &rep, &v.ImportedAt, &cover); err != nil {
 			return nil, err
 		}
-		out = append(out, r)
+		if w.LatestVersionID != "" {
+			v.ID, v.WorkID = w.LatestVersionID, w.ID
+			v, err = decodeVersion(v, src, mf, rep)
+			if err != nil {
+				return nil, err
+			}
+		}
+		out = append(out, shelfRow{work: w, latest: v, coverHash: cover})
 	}
 	return out, rows.Err()
 }
@@ -153,10 +180,7 @@ func deleteWorkWithSaves(ctx context.Context, tx *sql.Tx, id string) error {
 
 func getWork(ctx context.Context, q store.Querier, id string) (workRow, error) {
 	var r workRow
-	err := q.QueryRowContext(ctx, `
-		SELECT w.id, w.title, COALESCE((SELECT path FROM work_drafts WHERE work_id=w.id), ''), COALESCE(w.dev_path, ''), COALESCE(w.latest_version_id, ''), w.updated_at,
-		       (SELECT COUNT(*) FROM saves s WHERE s.work_id = w.id AND NOT EXISTS (SELECT 1 FROM trial_saves WHERE save_id=s.id))
-		FROM works w WHERE w.id = ?`, id).Scan(&r.ID, &r.Title, &r.DraftPath, &r.DevPath, &r.LatestVersionID, &r.UpdatedAt, &r.SaveCount)
+	err := q.QueryRowContext(ctx, `SELECT `+workColumns+` FROM works w WHERE w.id = ?`, id).Scan(&r.ID, &r.Title, &r.DraftPath, &r.DevPath, &r.LatestVersionID, &r.UpdatedAt, &r.SaveCount)
 	return r, err
 }
 
@@ -166,7 +190,15 @@ type fileRow struct {
 }
 
 func versionFiles(ctx context.Context, q store.Querier, versionID string) ([]fileRow, error) {
-	rows, err := q.QueryContext(ctx, `SELECT path, blob_hash FROM work_files WHERE version_id = ? ORDER BY path`, versionID)
+	return scanFiles(q.QueryContext(ctx, `SELECT path, blob_hash FROM work_files WHERE version_id = ? ORDER BY path`, versionID))
+}
+
+func assetFiles(ctx context.Context, q store.Querier, versionID string) ([]fileRow, error) {
+	return scanFiles(q.QueryContext(ctx, `SELECT path, blob_hash FROM work_files
+      WHERE version_id=? AND (path='assets.yaml' OR path GLOB 'assets/*') ORDER BY path`, versionID))
+}
+
+func scanFiles(rows *sql.Rows, err error) ([]fileRow, error) {
 	if err != nil {
 		return nil, err
 	}
@@ -180,4 +212,13 @@ func versionFiles(ctx context.Context, q store.Querier, versionID string) ([]fil
 		out = append(out, f)
 	}
 	return out, rows.Err()
+}
+
+func workFileHash(ctx context.Context, q store.Querier, versionID, path string) (string, error) {
+	var hash string
+	err := q.QueryRowContext(ctx, `SELECT blob_hash FROM work_files WHERE version_id=? AND path=?`, versionID, path).Scan(&hash)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return hash, err
 }

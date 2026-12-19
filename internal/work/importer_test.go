@@ -14,7 +14,7 @@ import (
 )
 
 // newTestImporter 创建使用临时数据库的作品服务与导入器。
-func newTestImporter(t *testing.T) (*Service, *Importer) {
+func newTestImporter(t testing.TB) (*Service, *Importer) {
 	t.Helper()
 	ctx := context.Background()
 	dir := t.TempDir()
