@@ -32,13 +32,21 @@ func New(db *store.DB) *Library {
 
 // Export 由调用方暂停编辑和存储清理。整个数据库共用一个 WAL 快照，输出先落同目录临时文件。
 func (l *Library) Export(ctx context.Context, path string) error {
+	return l.export(ctx, path, nil)
+}
+
+func (l *Library) export(ctx context.Context, path string, dirs map[string]string) error {
 	return fsx.WriteAtomic(path, fsx.PrivateFilePerm, func(w io.Writer) error {
-		return l.Write(ctx, w)
+		return l.write(ctx, w, dirs)
 	})
 }
 
 // Write 直接写到宿主提供的流，Android 文档提供方可能只提供一条不可寻址的管道。
 func (l *Library) Write(ctx context.Context, w io.Writer) error {
+	return l.write(ctx, w, nil)
+}
+
+func (l *Library) write(ctx context.Context, w io.Writer, dirs map[string]string) error {
 	tx, err := l.db.Read().BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -55,7 +63,7 @@ func (l *Library) Write(ctx context.Context, w io.Writer) error {
 	if err := out.blobs(ctx, tx, l.blobs); err != nil {
 		return err
 	}
-	if err := out.drafts(ctx, tx); err != nil {
+	if err := out.drafts(ctx, tx, l.root, dirs); err != nil {
 		return err
 	}
 	data, err := jsonx.Marshal(out.meta)
@@ -182,7 +190,7 @@ func (e *exporter) blobs(ctx context.Context, tx *sql.Tx, blobs *store.Blobs) er
 	return rows.Err()
 }
 
-func (e *exporter) drafts(ctx context.Context, tx *sql.Tx) error {
+func (e *exporter) drafts(ctx context.Context, tx *sql.Tx, root string, dirs map[string]string) error {
 	rows, err := tx.QueryContext(ctx, "SELECT work_id,path FROM work_drafts ORDER BY work_id")
 	if err != nil {
 		return err
@@ -193,8 +201,15 @@ func (e *exporter) drafts(ctx context.Context, tx *sql.Tx) error {
 		if err := rows.Scan(&id, &path); err != nil {
 			return err
 		}
-		if err := e.draft(ctx, id, path); err != nil {
+		dir, err := work.ManagedDraftDir(root, path)
+		if err != nil {
+			return err
+		}
+		if err := e.draft(ctx, id, dir); err != nil {
 			return fmt.Errorf("导出稿件 %s 失败：%w", id, err)
+		}
+		if dirs != nil {
+			dirs[id] = dir
 		}
 	}
 	return rows.Err()

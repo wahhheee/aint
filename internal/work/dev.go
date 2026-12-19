@@ -134,6 +134,12 @@ func (s *Service) devLinks(ctx context.Context) ([]devLink, error) {
 		if err := jsonx.Unmarshal([]byte(report), &link.report); err != nil {
 			return nil, err
 		}
+		if link.version == "" {
+			link.path, err = ManagedDraftDir(filepath.Dir(s.db.Path()), link.path)
+			if err != nil {
+				return nil, err
+			}
+		}
 		links = append(links, link)
 	}
 	return links, rows.Err()

@@ -77,7 +77,10 @@ func (s *Service) CopyBuiltinDraft(ctx context.Context, source, id string) error
 
 // 已有稿件的副本包含作者在 .aintignore 中排除的工作文件和空目录。
 func (s *Service) copyDraftFiles(ctx context.Context, row workRow, dir string) error {
-	source := draftDirectory(row)
+	source, err := s.draftDirectory(row)
+	if err != nil {
+		return err
+	}
 	if source == "" {
 		set, err := s.FileSet(ctx, row.ID, row.LatestVersionID)
 		if err != nil {

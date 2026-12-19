@@ -55,13 +55,22 @@ func (l *Library) Replace(ctx context.Context, path string) error {
 		return err
 	}
 	backup := filepath.Join(l.backupDir(), ids.New()+".aint.zip")
-	if err := l.Export(ctx, backup); err != nil {
+	dirs := make(map[string]string)
+	if err := l.export(ctx, backup, dirs); err != nil {
 		return fmt.Errorf("无法备份当前数据，已取消导入：%w", err)
 	}
+	snapshot, err := openArchive(backup)
+	if err != nil {
+		_ = os.Remove(backup)
+		return fmt.Errorf("无法重新读取本机备份，已取消导入：%w", err)
+	}
 	if err := l.restore(ctx, path); err != nil {
+		_ = snapshot.Close()
 		_ = os.Remove(backup)
 		return err
 	}
+	snapshot.retireDrafts(ctx, dirs)
+	_ = snapshot.Close()
 	for _, name := range old {
 		if err := os.Remove(name); err != nil {
 			slog.Warn("无法轮换旧的导入备份", "err", err)

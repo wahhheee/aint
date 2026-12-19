@@ -70,11 +70,26 @@ func (s *Service) draftRow(ctx context.Context, id string) (workRow, error) {
 	return w, err
 }
 
-func draftDirectory(w workRow) string {
-	if w.DevPath != "" {
-		return w.DevPath
+// ManagedDraftDir 将旧版记下的绝对路径还原到当前数据目录。即使原件仍在，复制出来的
+// 便携版也只编辑自己的副本。外部开发目录由 works.dev_path 单独管理。
+func ManagedDraftDir(dataDir, stored string) (string, error) {
+	parts := strings.Split(strings.ReplaceAll(stored, "\\", "/"), "/")
+	base := parts[len(parts)-1]
+	id, ok := strings.CutPrefix(base, "work-")
+	if len(parts) < 2 || parts[len(parts)-2] != "drafts" || !ok || id == "" || strings.Trim(id, "0123456789") != "" {
+		return "", errs.Invalid("无法定位稿件目录，请检查数据目录中的 drafts 文件夹")
 	}
-	return w.DraftPath
+	return filepath.Join(dataDir, "drafts", base), nil
+}
+
+func (s *Service) draftDirectory(w workRow) (string, error) {
+	if w.DevPath != "" {
+		return w.DevPath, nil
+	}
+	if w.DraftPath == "" {
+		return "", nil
+	}
+	return ManagedDraftDir(filepath.Dir(s.db.Path()), w.DraftPath)
 }
 
 func (s *Service) openDraftRoot(ctx context.Context, id string) (*os.Root, error) {
@@ -85,7 +100,10 @@ func (s *Service) openDraftRoot(ctx context.Context, id string) (*os.Root, error
 	if err != nil {
 		return nil, err
 	}
-	dir := draftDirectory(w)
+	dir, err := s.draftDirectory(w)
+	if err != nil {
+		return nil, err
+	}
 	if dir == "" {
 		return nil, errs.NotFound("请先打开作品编辑器")
 	}
@@ -106,7 +124,10 @@ func (s *Service) OpenDraft(ctx context.Context, id string) (*Draft, error) {
 	if _, builtin := s.builtinIDs.Load(id); builtin {
 		return &Draft{ID: id, Title: w.Title, CopyRequired: true}, nil
 	}
-	dir := draftDirectory(w)
+	dir, err := s.draftDirectory(w)
+	if err != nil {
+		return nil, err
+	}
 	if dir == "" {
 		set, err := s.FileSet(ctx, id, w.LatestVersionID)
 		if err != nil {

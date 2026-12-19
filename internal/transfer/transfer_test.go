@@ -141,6 +141,42 @@ func TestMoveLibraryAndUndo(t *testing.T) {
 	if _, _, err := saves.ProgressLine(ctx, sv.ID); err != nil {
 		t.Fatal("重新恢复后无法读取存档", err)
 	}
+	dirs, err := os.ReadDir(filepath.Join(to.root, "drafts"))
+	check(t, err)
+	if len(dirs) != 1 {
+		t.Fatalf("来回恢复后残留了 %d 个额外的稿件目录", len(dirs)-1)
+	}
+}
+
+func TestPortableDraftAndUntrackedFiles(t *testing.T) {
+	ctx := t.Context()
+	lib := empty(t)
+	w, _ := services(t, lib)
+	id, err := w.CreateDraft(ctx, "可移动稿件")
+	check(t, err)
+	d, err := w.OpenDraft(ctx, id)
+	check(t, err)
+	// 模拟把旧 Windows 便携版连同数据库一起复制到其他路径。原目录可能仍在使用。
+	old := `D:\AINT\aint-data\drafts\` + filepath.Base(d.Directory)
+	check(t, lib.db.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, "UPDATE work_drafts SET path=? WHERE work_id=?", old, id)
+		return err
+	}))
+	got, err := w.OpenDraft(ctx, id)
+	check(t, err)
+	if got.Directory != d.Directory {
+		t.Fatal("移动数据目录后仍然访问原来的绝对路径")
+	}
+	hidden := filepath.Join(d.Directory, ".git")
+	check(t, os.WriteFile(hidden, []byte("gitdir: elsewhere"), 0o600))
+	pack := filepath.Join(t.TempDir(), "move.aint.zip")
+	check(t, lib.Export(ctx, pack))
+	check(t, lib.Replace(ctx, pack))
+	for _, name := range []string{hidden, filepath.Join(d.Directory, "work.yaml")} {
+		if _, err := os.Stat(name); err != nil {
+			t.Fatalf("目录含有未备份的内容，须保留整个旧稿件：%v", err)
+		}
+	}
 }
 
 // 在有正常 CRC 的新 ZIP 内篡改一处内容，检查导入是否在事务内拒绝损坏或越界的输入。
