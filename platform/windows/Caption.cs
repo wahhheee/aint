@@ -13,7 +13,9 @@ public partial class MainWindow
 {
     private bool dark, maxPressed;
     private string WindowFile => Path.Combine(data, "cache", "window.json");
-    private record Placement(double Left, double Top, double Width, double Height, bool Maximized, bool Dark);
+    private Rect workBounds = Rect.Empty;
+    private bool maximizeOnShow;
+    private record Placement(double Left, double Top, double Width, double Height, bool Maximized, bool Dark, bool Pixels = false);
 
     private void RestoreWindow()
     {
@@ -21,17 +23,28 @@ public partial class MainWindow
         {
             var p = JsonSerializer.Deserialize<Placement>(File.ReadAllBytes(WindowFile));
             if (p == null) return;
-            var bounds = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-                SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
-            if (bounds.Contains(new Point(p.Left + 80, p.Top + 18)))
+            if (p.Pixels)
             {
+                if (p.Width is < 1 or > 65535 || p.Height is < 1 or > 65535 ||
+                    Math.Abs(p.Left) > 65535 || Math.Abs(p.Top) > 65535) return;
+                workBounds = new Rect(p.Left, p.Top, p.Width, p.Height);
                 WindowStartupLocation = WindowStartupLocation.Manual;
-                Left = p.Left;
-                Top = p.Top;
             }
-            Width = Math.Clamp(p.Width, MinWidth, Math.Max(MinWidth, bounds.Width));
-            Height = Math.Clamp(p.Height, MinHeight, Math.Max(MinHeight, bounds.Height));
-            if (p.Maximized) WindowState = WindowState.Maximized;
+            else
+            {
+                // 升级前的缓存用设备无关单位，下一次关闭时自动转换。
+                var bounds = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+                    SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+                if (bounds.Contains(new Point(p.Left + 80, p.Top + 18)))
+                {
+                    WindowStartupLocation = WindowStartupLocation.Manual;
+                    Left = p.Left;
+                    Top = p.Top;
+                }
+                Width = Math.Clamp(p.Width, MinWidth, Math.Max(MinWidth, bounds.Width));
+                Height = Math.Clamp(p.Height, MinHeight, Math.Max(MinHeight, bounds.Height));
+            }
+            maximizeOnShow = p.Maximized;
             SetTheme(p.Dark);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or ArgumentException) { }
@@ -39,11 +52,11 @@ public partial class MainWindow
 
     private void SaveWindow()
     {
-        var r = RestoreBounds;
+        var r = WindowFrame.NormalBounds(new WindowInteropHelper(this).Handle);
         if (r.IsEmpty) return;
         try
         {
-            var p = new Placement(r.X, r.Y, r.Width, r.Height, WindowState == WindowState.Maximized, dark);
+            var p = new Placement(r.X, r.Y, r.Width, r.Height, WindowState == WindowState.Maximized, dark, true);
             File.WriteAllBytes(WindowFile, JsonSerializer.SerializeToUtf8Bytes(p));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -53,6 +66,8 @@ public partial class MainWindow
     {
         base.OnSourceInitialized(e);
         var source = (HwndSource)PresentationSource.FromVisual(this);
+        if (!workBounds.IsEmpty) WindowFrame.Restore(source.Handle, workBounds);
+        if (maximizeOnShow) WindowState = WindowState.Maximized;
         source.AddHook(HandleCaption);
         WindowChrome.SetWindowChrome(this, new WindowChrome
         {
