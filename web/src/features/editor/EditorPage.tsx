@@ -135,15 +135,17 @@ function Workspace({ id }: { id: string }) {
   }
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (guide) closeGuide()
-        else setTreeOpen(false)
-      }
+      // 输入法、补全列表或文件拖动已消费的 Escape 不应同时关掉侧栏。
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.repeat) return
+      if (treeOpen) setTreeOpen(false)
+      else if (guide) closeGuide()
+      else return
+      e.preventDefault()
     }
     window.addEventListener('keydown', esc)
 
     return () => window.removeEventListener('keydown', esc)
-  }, [guide, closeGuide])
+  }, [treeOpen, guide, closeGuide])
 
   async function run(fn: () => Promise<void>) {
     if (busy) return
@@ -311,17 +313,41 @@ function Workspace({ id }: { id: string }) {
         }}
       />
     )
-  const helpButton = (
-    <Button size="sm" variant="ghost" onMouseDown={(e) => e.preventDefault()} onClick={toggleGuide}>
-      <BookOpen />
-      {t('editor.help')}
-    </Button>
+  const desktop = platform === 'windows'
+  const iconOnly = desktop && mobile
+  const fileActions = (
+    <>
+      <Button
+        variant="ghost"
+        size={iconOnly ? 'icon-sm' : 'sm'}
+        disabled={!dirty || snapshot.saving || busy}
+        aria-label={t('editor.saveFile')}
+        title={iconOnly ? t('editor.saveFile') : undefined}
+        onClick={() => void session.save(snapshot.file?.path)}
+      >
+        <SaveIcon />
+        {!iconOnly && t('editor.saveFile')}
+      </Button>
+      <Button
+        variant="ghost"
+        size={iconOnly ? 'icon-sm' : 'sm'}
+        aria-label={t('editor.help')}
+        title={iconOnly ? t('editor.help') : undefined}
+        aria-pressed={guide !== null}
+        className="aria-pressed:bg-selected aria-pressed:text-ink"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={toggleGuide}
+      >
+        <BookOpen />
+        {!iconOnly && t('editor.help')}
+      </Button>
+    </>
   )
 
   return (
     <main className="editor-workspace" ref={workspace}>
       <header className="editor-top">
-        {platform !== 'windows' && (
+        {!desktop && (
           <>
             <Button
               variant="ghost"
@@ -338,9 +364,13 @@ function Workspace({ id }: { id: string }) {
             <b className="hidden font-serif text-xl sm:inline">AINT</b>
           </>
         )}
-        <h1 title={snapshot.draft?.directory} className="min-w-0 flex-1 truncate font-serif">
+        <h1
+          title={snapshot.draft?.directory}
+          className={desktop ? 'sr-only' : 'editor-title min-w-0 flex-1 truncate font-serif'}
+        >
           {snapshot.draft?.title}
         </h1>
+        {desktop && fileActions}
         <div className="editor-actions">
           <Button disabled={busy || !snapshot.draft} size="sm" onClick={() => void trial()}>
             <Play />
@@ -385,7 +415,7 @@ function Workspace({ id }: { id: string }) {
         </nav>
         <section className="flex min-w-0 flex-1 flex-col">
           <div className="editor-tools">
-            {platform !== 'windows' && (
+            {!desktop && (
               <Button className="md:hidden" size="sm" variant="ghost" onClick={() => setTreeOpen(true)}>
                 <FolderOpen />
                 {t('editor.menu')}
@@ -397,16 +427,7 @@ function Workspace({ id }: { id: string }) {
               onSelect={(p) => void choose(p)}
               onClose={(p) => void run(() => closeTab(p))}
             />
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!dirty || snapshot.saving || busy}
-              onClick={() => void session.save(snapshot.file?.path)}
-            >
-              <SaveIcon />
-              {t('editor.saveFile')}
-            </Button>
-            {helpButton}
+            {!desktop && fileActions}
           </div>
           {snapshot.error && (
             <p role="alert" className="px-4 py-1 text-danger">

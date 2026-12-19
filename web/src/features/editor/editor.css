@@ -25,13 +25,18 @@
   gap: 0.5rem;
   flex: none;
 }
-.editor-top h1 {
+.editor-title {
   border-left: 1px solid var(--rule-strong);
   padding-left: 0.85rem;
 }
-:root[data-platform='windows'] .editor-top h1 {
-  padding: 0;
-  border: 0;
+:root[data-platform='windows'] .editor-top {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+}
+:root[data-platform='windows'] .editor-actions {
+  flex: none;
+  margin-left: auto;
 }
 .editor-tree[hidden] {
   display: none;

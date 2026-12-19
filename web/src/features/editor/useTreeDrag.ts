@@ -116,7 +116,7 @@ export function useTreeDrag(
     window.addEventListener(
       'keydown',
       (event) => {
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' && !event.isComposing) {
           event.preventDefault()
           finish()
         }

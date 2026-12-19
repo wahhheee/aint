@@ -13,7 +13,8 @@ export function useDraftSession(id: string) {
   const session = useMemo(() => returningWorkspace(id) ?? new DraftSession(id), [id])
   const snapshot = useSyncExternalStore(session.subscribe, session.snapshot)
   const dirty = snapshot.tabs.some((file) => file.text !== file.savedText)
-  useWindowTitle(snapshot.draft?.title)
+  const title = snapshot.draft?.title
+  useWindowTitle(dirty && title ? '* ' + title : title)
   useEffect(() => {
     if (platform !== 'windows') return
     tellHost('dirty', dirty ? '1' : '0')
