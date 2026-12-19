@@ -48,8 +48,9 @@ export function LibraryPage({ studio = false }: { studio?: boolean }) {
     setSearching(false)
     setFilter('')
   }
-  const works = useWorks()
-  const available = studio ? works.data?.filter((w) => w.has_draft) : works.data
+  const works = useWorks(studio ? 'studio' : 'shelf')
+  const available = works.data
+  const searchLabel = t(studio ? 'library.searchDrafts' : 'library.search')
   const filtered = term
     ? available?.filter((w) =>
         [w.title, w.subtitle, ...(w.tags ?? []), ...(w.authors ?? []).map((a) => a.name)]
@@ -108,8 +109,8 @@ export function LibraryPage({ studio = false }: { studio?: boolean }) {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={t('library.search')}
-              title={t('library.search')}
+              aria-label={searchLabel}
+              title={searchLabel}
               aria-expanded={searching}
               onClick={() => (searching ? hideSearch() : search())}
             >
@@ -156,7 +157,7 @@ export function LibraryPage({ studio = false }: { studio?: boolean }) {
             value={filter}
             autoFocus
             placeholder={t('library.searchHint')}
-            aria-label={t('library.search')}
+            aria-label={searchLabel}
             className="px-10 [&::-webkit-search-cancel-button]:hidden"
             onChange={(e) => setFilter(e.currentTarget.value)}
             onKeyDown={(e) => {
@@ -286,11 +287,9 @@ function ShelfBook({ work, preferOriginal }: { work: WorkSummary; preferOriginal
         <p className="mt-4 truncate font-serif text-[15px] leading-6 font-semibold tracking-[0.04em] text-ink">
           {work.title}
         </p>
-        <p className="truncate text-xs leading-5 text-ink-muted">
-          {work.latest ? work.subtitle || ' ' : t('editor.draft')}
-        </p>
+        <p className="truncate text-xs leading-5 text-ink-muted">{work.subtitle || ' '}</p>
         <p className="mt-1 text-xs leading-5 text-ink-faint">
-          {work.latest && t('library.saveCount', { count: work.save_count })}
+          {t('library.saveCount', { count: work.save_count })}
           {originalCover && work.latest?.is_dev && <span className="ml-2">{t('library.dev')}</span>}
         </p>
       </Link>
@@ -403,10 +402,12 @@ function WorkRow({ work, studio, preferOriginal }: { work: WorkSummary; studio: 
           <span className="truncate font-medium group-hover:text-gold-text">{work.title}</span>
           <span className="truncate text-[13px] text-ink-muted">
             {studio
-              ? t('editor.resume')
+              ? work.latest
+                ? t('editor.resume')
+                : t('editor.draft')
               : work.subtitle ||
                 work.authors?.map((a) => a.name).join(' · ') ||
-                (work.latest ? t('library.saveCount', { count: work.save_count }) : t('editor.draft'))}
+                t('library.saveCount', { count: work.save_count })}
           </span>
         </span>
         {studio ? <PenLine className="size-4 text-gold-text" /> : <ChevronRight className="size-4 text-ink-faint" />}

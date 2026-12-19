@@ -53,7 +53,7 @@ export function WorkDetailPage() {
 
   return (
     <div>
-      <Breadcrumb title={w.title} />
+      <Breadcrumb title={w.title} draftOnly={!w.latest} />
 
       <div className="grid grid-cols-[30%_minmax(0,1fr)] gap-x-5 gap-y-5 sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-x-8 md:grid-cols-[208px_minmax(0,1fr)] md:gap-x-12">
         <WorkCover
@@ -150,16 +150,16 @@ export function WorkDetailPage() {
 }
 
 /** 面包屑：占据页面标题行（40px），与书架、设置的标题同一位置。 */
-function Breadcrumb({ title }: { title?: string }) {
+function Breadcrumb({ title, draftOnly }: { title?: string; draftOnly?: boolean }) {
   const { t } = useTranslation()
   return (
     <nav aria-label={t('nav.location')} className="mb-4 flex h-11 items-center gap-1.5 text-sm sm:mb-8 sm:text-[13px]">
       <Link
-        to="/"
+        to={draftOnly ? '/studio' : '/'}
         className="-ml-3 flex h-full items-center gap-2 rounded-lg px-3 text-ink-muted transition-colors hover:bg-hover hover:text-ink sm:mr-[-0.75rem]"
       >
         <ArrowLeft size={19} className="sm:hidden" />
-        {t('nav.library')}
+        {t(draftOnly ? 'nav.studio' : 'nav.library')}
       </Link>
       {title && (
         <>

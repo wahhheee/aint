@@ -13,7 +13,11 @@ func TestRescueRevokedWhilePickerOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer n.Close()
+	t.Cleanup(func() {
+		if err := n.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 	req := httptest.NewRequestWithContext(t.Context(), "POST", "/", nil)
 	prepare := func() string {
 		t.Helper()

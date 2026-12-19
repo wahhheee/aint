@@ -76,13 +76,10 @@ it('迁入的供应商必须在本机填写凭据，保存不触发连接测试'
   expect(mocks.update).not.toHaveBeenCalled()
   fireEvent.change(screen.getByLabelText('API Key'), { target: { value: 'new-local-only' } })
   fireEvent.click(save)
-  expect(mocks.update).toHaveBeenCalledWith(
-    {
-      id: 'imported',
-      input: expect.objectContaining({ base_url: destination, api_key: 'new-local-only' }),
-    },
-    expect.anything(),
-  )
+  expect(mocks.update.mock.calls[0]?.[0]).toMatchObject({
+    id: 'imported',
+    input: { base_url: destination, api_key: 'new-local-only' },
+  })
   expect(mocks.mutate).not.toHaveBeenCalled()
 })
 

@@ -27,7 +27,7 @@ export function useHostNavigation() {
       } else if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) {
         void navigate(-1)
       } else if (pathname !== '/') {
-        void navigate('/', { replace: true })
+        void navigate(pathname.startsWith('/edit/') ? '/studio' : '/', { replace: true })
       }
     }
     const command = (e: Event) => {

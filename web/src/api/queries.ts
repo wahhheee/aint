@@ -6,7 +6,7 @@ import { useEffect, useMemo } from 'react'
 
 import type { UploadOptions } from './client'
 import { api, type CreateSaveParams, type RemoteImportParams } from './endpoints'
-import type { DeepPartial, ModelInput, ProviderInput, Settings } from './types'
+import type { DeepPartial, ModelInput, ProviderInput, Settings, WorkSummary } from './types'
 
 /** 查询键工厂。 */
 export const qk = {
@@ -122,7 +122,13 @@ export function useUpdateSettings() {
   })
 }
 
-export const useWorks = () => useQuery({ queryKey: qk.works, queryFn: api.works.list })
+// 已经生成书架版本的稿件同时出现在两处。两个视图共用同一份查询缓存。
+const catalog = {
+  shelf: (all: WorkSummary[]) => all.filter((work) => work.latest),
+  studio: (all: WorkSummary[]) => all.filter((work) => work.has_draft),
+}
+export const useWorks = (view: keyof typeof catalog = 'shelf') =>
+  useQuery({ queryKey: qk.works, queryFn: api.works.list, select: catalog[view] })
 export const useWork = (id: string) => useQuery({ queryKey: qk.work(id), queryFn: () => api.works.get(id) })
 export const useWorkSaves = (id: string) => useQuery({ queryKey: qk.workSaves(id), queryFn: () => api.works.saves(id) })
 export const useRecentSaves = () => useQuery({ queryKey: qk.recentSaves, queryFn: () => api.saves.recent(6) })

@@ -315,10 +315,10 @@ function Workspace({ id }: { id: string }) {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={t('reader.backToLibrary')}
+          aria-label={t('editor.backToStudio')}
           onClick={() =>
             void run(async () => {
-              await navigate('/')
+              await navigate('/studio')
             })
           }
         >
