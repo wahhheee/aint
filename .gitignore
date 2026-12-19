@@ -13,6 +13,15 @@ aint-data/
 *.test
 *.out
 /coverage.*
+/platform/windows/bin/
+/platform/windows/obj/
+/platform/windows/*.user
+/platform/android/.gradle/
+/platform/android/.kotlin/
+/platform/android/build/
+/platform/android/local.properties
+*.jks
+*.keystore
 
 # 前端
 node_modules/
@@ -35,6 +44,3 @@ desktop.ini
 
 # 任务缓存
 .task/
-
-web/test-results/
-web/playwright-report/

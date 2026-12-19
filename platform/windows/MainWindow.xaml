@@ -1,0 +1,65 @@
+<Window x:Class="Aint.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+    Title="AINT" Icon="app.ico" Width="1180" Height="800" MinWidth="480" MinHeight="420"
+    WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+    Background="#FAFAF8" Foreground="#19191B" UseLayoutRounding="True"
+    FontFamily="Segoe UI Variable Text,Microsoft YaHei UI" FontSize="12"
+    Loaded="OnLoaded" Closing="OnClosing" StateChanged="UpdateState">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Hover" Color="#12000000"/>
+    <SolidColorBrush x:Key="Pressed" Color="#22000000"/>
+    <Style TargetType="Button">
+      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+      <Setter Property="Width" Value="46"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Window}}"/>
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="{TemplateBinding Background}">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.32"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource Pressed}"/></Trigger>
+              <MultiTrigger>
+                <MultiTrigger.Conditions>
+                  <Condition Property="Tag" Value="Close"/>
+                  <Condition Property="IsMouseOver" Value="True"/>
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="#C42B1C"/>
+                <Setter Property="Foreground" Value="White"/>
+              </MultiTrigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Grid x:Name="Layout">
+    <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/></Grid.RowDefinitions>
+    <DockPanel>
+      <Image Source="app.ico" Margin="14,0,10,0" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+        <Button Content="&#xE921;" AutomationProperties.Name="最小化" ToolTip="最小化" Click="Minimize"/>
+        <Button x:Name="MaximizeButton" Content="&#xE922;" AutomationProperties.Name="最大化" Click="ToggleMaximize"/>
+        <Button Content="&#xE8BB;" Tag="Close" AutomationProperties.Name="关闭" ToolTip="关闭 (Alt+F4)" Click="Exit"/>
+      </StackPanel>
+      <Button x:Name="BackButton" Width="36" FontSize="13" Content="&#xE72B;" IsEnabled="False"
+              AutomationProperties.Name="后退" ToolTip="后退 (Alt+←)" Click="Back"/>
+      <Button x:Name="ForwardButton" Width="36" FontSize="13" Content="&#xE72A;" IsEnabled="False"
+              AutomationProperties.Name="前进" ToolTip="前进 (Alt+→)" Click="Forward"/>
+      <TextBlock Margin="13,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                 Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"/>
+    </DockPanel>
+    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <Image Source="app.ico" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <TextBlock Text="AINT" FontSize="16" FontWeight="Medium" Margin="0,12,0,0" HorizontalAlignment="Center"/>
+    </StackPanel>
+    <wv:WebView2 x:Name="Web" Grid.Row="1" Visibility="Hidden"/>
+  </Grid>
+</Window>

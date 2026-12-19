@@ -1,0 +1,139 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Shell;
+
+namespace Aint;
+
+public partial class MainWindow
+{
+    private bool dark, maxPressed;
+    private string WindowFile => Path.Combine(data, "cache", "window.json");
+    private record Placement(double Left, double Top, double Width, double Height, bool Maximized, bool Dark);
+
+    private void RestoreWindow()
+    {
+        try
+        {
+            var p = JsonSerializer.Deserialize<Placement>(File.ReadAllBytes(WindowFile));
+            if (p == null) return;
+            var bounds = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+                SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+            if (bounds.Contains(new Point(p.Left + 80, p.Top + 18)))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Left = p.Left;
+                Top = p.Top;
+            }
+            Width = Math.Clamp(p.Width, MinWidth, Math.Max(MinWidth, bounds.Width));
+            Height = Math.Clamp(p.Height, MinHeight, Math.Max(MinHeight, bounds.Height));
+            if (p.Maximized) WindowState = WindowState.Maximized;
+            SetTheme(p.Dark);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or ArgumentException) { }
+    }
+
+    private void SaveWindow()
+    {
+        var r = RestoreBounds;
+        if (r.IsEmpty) return;
+        try
+        {
+            var p = new Placement(r.X, r.Y, r.Width, r.Height, WindowState == WindowState.Maximized, dark);
+            File.WriteAllBytes(WindowFile, JsonSerializer.SerializeToUtf8Bytes(p));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var source = (HwndSource)PresentationSource.FromVisual(this);
+        source.AddHook(HandleCaption);
+        WindowChrome.SetWindowChrome(this, new WindowChrome
+        {
+            CaptionHeight = 38,
+            ResizeBorderThickness = new Thickness(6),
+            CornerRadius = new CornerRadius(0),
+            GlassFrameThickness = new Thickness(0),
+            UseAeroCaptionButtons = false
+        });
+        UpdateState(this, EventArgs.Empty);
+        SetTheme(dark);
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
+
+    private void SetTheme(bool night)
+    {
+        dark = night;
+        var paper = night ? Color.FromRgb(0, 0, 0) : Color.FromRgb(250, 250, 248);
+        Background = new SolidColorBrush(paper);
+        Foreground = new SolidColorBrush(night ? Color.FromRgb(236, 233, 227) : Color.FromRgb(25, 25, 27));
+        Web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(paper.R, paper.G, paper.B);
+        Resources["Hover"] = new SolidColorBrush(night ? Color.FromArgb(30, 255, 255, 255) : Color.FromArgb(18, 0, 0, 0));
+        Resources["Pressed"] = new SolidColorBrush(night ? Color.FromArgb(48, 255, 255, 255) : Color.FromArgb(34, 0, 0, 0));
+        int value = night ? 1 : 0;
+        if (PresentationSource.FromVisual(this) is HwndSource source)
+            DwmSetWindowAttribute(source.Handle, 20, ref value, sizeof(int));
+    }
+
+    // 原生 HTMAXBUTTON 命中测试让系统显示贴靠布局，拖动、双击标题栏和边缘缩放交给 WindowChrome。
+    private nint HandleCaption(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
+    {
+        const int hitTest = 0x84, ncMove = 0xA0, ncDown = 0xA1, ncUp = 0xA2, ncLeave = 0x2A2, max = 9;
+        if (msg == hitTest && MaximizeButton.IsLoaded)
+        {
+            var p = MaximizeButton.PointFromScreen(new Point((short)lParam, (short)(lParam >> 16)));
+            if (p.X >= 0 && p.X < MaximizeButton.ActualWidth && p.Y >= (WindowState == WindowState.Maximized ? 0 : 5)
+                && p.Y < MaximizeButton.ActualHeight)
+            {
+                handled = true;
+                return max;
+            }
+        }
+        if (msg == ncDown && wParam == max)
+        {
+            MaximizeButton.SetResourceReference(BackgroundProperty, "Pressed");
+            maxPressed = handled = true;
+        }
+        else if (msg == ncUp && wParam == max)
+        {
+            if (maxPressed) ToggleMaximize(this, new RoutedEventArgs());
+            maxPressed = false;
+            handled = true;
+            MaximizeButton.ClearValue(BackgroundProperty);
+        }
+        else if (msg == ncMove && wParam == max && !maxPressed)
+            MaximizeButton.SetResourceReference(BackgroundProperty, "Hover");
+        else if (msg == ncLeave || (msg == ncMove && wParam != max) || msg == 0x200)
+        {
+            maxPressed = false;
+            MaximizeButton.ClearValue(BackgroundProperty);
+        }
+        return 0;
+    }
+
+    private void UpdateState(object? sender, EventArgs e)
+    {
+        bool maximized = WindowState == WindowState.Maximized;
+        MaximizeButton.Content = maximized ? "\uE923" : "\uE922";
+        AutomationProperties.SetName(MaximizeButton, maximized ? "还原" : "最大化");
+        Layout.Margin = maximized ? SystemParameters.WindowResizeBorderThickness : default;
+    }
+
+    private void ToggleMaximize(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+    private void Minimize(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+    private void Exit(object sender, RoutedEventArgs e) => Close();
+    private void Back(object sender, RoutedEventArgs e) => SendCommand("back");
+    private void Forward(object sender, RoutedEventArgs e) => SendCommand("forward");
+}

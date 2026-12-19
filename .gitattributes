@@ -13,3 +13,5 @@
 *.woff2 binary
 *.zip binary
 *.db binary
+*.jar binary
+gradlew.bat text eol=crlf

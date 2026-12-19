@@ -12,6 +12,12 @@ indent_size = 2
 indent_style = tab
 indent_size = 4
 
+[*.{cs,kt,kts}]
+indent_size = 4
+
+[gradlew.bat]
+end_of_line = crlf
+
 [{Taskfile.yml,*.yaml,*.yml}]
 indent_size = 2
 
