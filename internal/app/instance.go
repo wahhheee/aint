@@ -2,7 +2,10 @@ package app
 
 import (
 	"context"
+	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"time"
 
@@ -12,9 +15,7 @@ import (
 
 // instanceInfo 写在 <数据目录>/instance.json，用于"同一数据目录只运行一个实例"（SET-06）。
 //
-// 检测方式只用标准库、不依赖系统文件锁：读取文件 → 请求其中地址的 /api/v1/system/health →
-// 返回相同实例 ID 说明程序已在运行（直接打开其页面后退出）；否则视为残留文件，覆盖后正常启动。
-// 运行时"单一写者"的假设依赖于此。
+// 旧版服务没有文件锁，升级期间仍需探测。同一数据目录的新版进程另外持有系统文件锁。
 type instanceInfo struct {
 	InstanceID string `json:"instance_id"`
 	PID        int    `json:"pid"`
@@ -29,13 +30,20 @@ func runningInstance(ctx context.Context, path string) string {
 		return ""
 	}
 	var info instanceInfo
-	if jsonx.Unmarshal(b, &info) != nil || info.URL == "" {
+	if jsonx.Unmarshal(b, &info) != nil || info.InstanceID == "" || !localURL(info.URL) {
 		return ""
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, info.URL+"/api/v1/system/health", nil)
-	resp, err := http.DefaultClient.Do(req)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, info.URL+"/api/v1/system/health", nil)
+	if err != nil {
+		return ""
+	}
+	client := http.Client{
+		Transport:     &http.Transport{DisableKeepAlives: true},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return ""
 	}
@@ -43,10 +51,35 @@ func runningInstance(ctx context.Context, path string) string {
 	var health struct {
 		InstanceID string `json:"instance_id"`
 	}
-	if jsonx.UnmarshalRead(resp.Body, &health) != nil || health.InstanceID != info.InstanceID {
+	if resp.StatusCode != http.StatusOK || jsonx.UnmarshalRead(io.LimitReader(resp.Body, 64<<10), &health) != nil || health.InstanceID != info.InstanceID {
 		return ""
 	}
 	return info.URL
+}
+
+// 数据目录可能由另一台机器复制而来。旧版只会写入本机 IP 和实际监听的端口。
+func localURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "http" || u.User != nil || u.Port() == "" || raw != "http://"+u.Host {
+		return false
+	}
+	ip := net.ParseIP(u.Hostname())
+	if ip == nil {
+		return false
+	}
+	if ip.IsLoopback() {
+		return true
+	}
+	all, err := net.InterfaceAddrs()
+	if err != nil {
+		return false
+	}
+	for _, a := range all {
+		if n, ok := a.(*net.IPNet); ok && n.IP.Equal(ip) {
+			return true
+		}
+	}
+	return false
 }
 
 // RunningInstance 返回数据目录中仍在运行的服务地址，供离线维护命令检测冲突。

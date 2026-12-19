@@ -67,6 +67,9 @@ func (s *Server) importWork(w http.ResponseWriter, r *http.Request) error {
 		var p *work.ImportPreview
 		var err error
 		if req.Source == "dev" || req.Source == "dir" {
+			if s.d.Sandboxed {
+				return errs.Invalid("请通过系统文件选择器导入作品包")
+			}
 			p, err = s.d.Imports.PreviewDirectory(r.Context(), req.Path, req.Source == "dev")
 		} else {
 			p, err = s.d.Imports.PreviewRemote(r.Context(), req)

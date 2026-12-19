@@ -39,6 +39,11 @@ func runPassword(args []string) error {
 	if app.RunningInstance(context.Background(), dirs) != "" {
 		return fmt.Errorf("请先停止此数据目录的 AINT 服务，再修改访问密码")
 	}
+	unlock, err := app.LockData(dirs)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	secrets, err := provider.OpenSecrets(dirs.Secrets)
 	if err != nil {
 		return err

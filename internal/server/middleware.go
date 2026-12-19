@@ -121,14 +121,14 @@ func (s *Server) auth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		public := !strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/api/v1/auth/status" || r.URL.Path == "/api/v1/auth/login" || r.URL.Path == "/api/v1/system/health"
-		if !public && s.d.Access != nil && !s.d.Access.Valid(sessionToken(r)) {
+		if !public && s.d.Access != nil && !s.d.Access.Valid(SessionToken(r)) {
 			writeError(w, r, errs.New(errs.CodeUnauthorized, "请先输入访问密码登录"))
 			return
 		}
 		if !public && s.d.Access != nil && strings.HasSuffix(r.URL.Path, "/events") {
 			ctx, cancel := context.WithCancel(r.Context())
 			defer cancel()
-			token := sessionToken(r)
+			token := SessionToken(r)
 			go func() {
 				tick := time.NewTicker(time.Second)
 				defer tick.Stop()

@@ -1,4 +1,4 @@
-// 命令 aint 是 AINT 的唯一入口：本地服务 + 创作者工具。
+// aint-cli 提供可选的本地服务、数据迁移与创作者工具。
 //
 //	aint [serve] [选项]           启动服务并打开浏览器（默认命令）
 //	aint work validate <目录>     校验作品（也接受 zip 包）
@@ -31,8 +31,12 @@ func main() {
 	switch cmd {
 	case "serve":
 		err = runServe(args)
+	case "__desktop":
+		err = runDesktop(args)
 	case "work":
 		err = runWork(args)
+	case "data":
+		err = runData(args)
 	case "password":
 		err = runPassword(args)
 	case "version":
@@ -61,6 +65,8 @@ func usage() {
   aint work prompt <目录>      打印按需组装后的提示词与工具定义（--vision 模拟看图模型）
   aint work init <目录>        生成最小作品模板（目录须为空）
   aint work pack <目录>        确定性打包为 zip（-o 指定输出文件）
+  aint data export|import|inspect [--data 目录] [--replace] 文件.aint.zip
+                               离线导出、导入或检查数据包
   aint password set|clear      设置或清除访问密码
   aint version                 版本信息
 `)

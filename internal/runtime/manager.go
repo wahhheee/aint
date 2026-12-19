@@ -400,13 +400,8 @@ func (m *Manager) dropIdle(saveID string, s *session) {
 func (m *Manager) WhenIdle(fn func() error) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for _, s := range m.sessions {
-		s.mu.Lock()
-		err := busyError(s)
-		s.mu.Unlock()
-		if err != nil {
-			return errs.Conflict("有存档正在生成或整理，请完成后再清理或删除作品")
-		}
+	if err := m.requireIdle(); err != nil {
+		return err
 	}
 	err := fn()
 	if m.d.Builder != nil {
@@ -416,6 +411,40 @@ func (m *Manager) WhenIdle(fn func() error) error {
 		m.d.Images.ClearDerived()
 	}
 	return err
+}
+
+// RequireIdle 适用于宿主已暂停新请求的场景。仅检查正在执行的任务，不清理缓存。
+func (m *Manager) RequireIdle() error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.requireIdle()
+}
+
+func (m *Manager) requireIdle() error {
+	for _, s := range m.sessions {
+		s.mu.Lock()
+		err := busyError(s)
+		s.mu.Unlock()
+		if err != nil {
+			return errs.Conflict("有存档正在生成或整理，请完成后再试")
+		}
+	}
+	return nil
+}
+
+// Interrupt 只取消此刻的任务，不关闭运行器。切回前台后可继续提交新回合。
+func (m *Manager) Interrupt() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, s := range m.sessions {
+		s.mu.Lock()
+		for _, j := range []*job{s.queued, s.running} {
+			if j != nil && j.cancel != nil {
+				j.cancel()
+			}
+		}
+		s.mu.Unlock()
+	}
 }
 
 // Shutdown 取消全部运行中的回合并等待它们提交完毕（已生成的内容以 interrupted 状态保存）。

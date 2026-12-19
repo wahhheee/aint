@@ -41,15 +41,17 @@ import (
 	"github.com/wahhheee/aint/web"
 )
 
-// Options 是 `aint serve` 的启动参数。
+// Options 是命令行服务和原生宿主传入的启动参数。
 type Options struct {
-	DataDir   string // --data：数据目录（默认程序旁的 aint-data/）
-	Listen    string // --listen：监听地址（默认 127.0.0.1）
-	Port      int    // --port：端口（0 = 从 7860 起自动选择空闲端口）
-	NoBrowser bool   // --no-browser：不自动打开浏览器
-	FakeLLM   string // --fake-llm：使用假模型（"demo" 为内置脚本，或脚本文件路径）
-	TraceLLM  bool   // --trace-llm：把每次模型调用写入 logs/llm-trace/
-	LogLevel  string // --log-level：debug | info | warn | error
+	DataDir        string // --data：数据目录（默认程序旁的 aint-data/）
+	Listen         string // --listen：监听地址（默认 127.0.0.1）
+	Port           int    // --port：端口（0 = 从 7860 起自动选择空闲端口）
+	NoBrowser      bool   // --no-browser：不自动打开浏览器
+	FakeLLM        string // --fake-llm：使用假模型（"demo" 为内置脚本，或脚本文件路径）
+	TraceLLM       bool   // --trace-llm：把每次模型调用写入 logs/llm-trace/
+	LogLevel       string // --log-level：debug | info | warn | error
+	TemplateWorker string // APK 中单独打包的可执行文件，桌面端复用自身。
+	Sandboxed      bool   // 移动端只收系统选择器交付的文件，不接收任意本地路径。
 }
 
 // DefaultPort 是自动选择端口的起点。
@@ -79,6 +81,11 @@ func Run(ctx context.Context, opts Options) error {
 		return nil
 	}
 
+	unlock, err := LockData(dirs)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	bi := buildinfo.Get()
 	slog.Info("AINT 启动中", "version", bi.Version, "commit", bi.Commit, "data", dirs.Root, "fake_llm", opts.FakeLLM != "")
 
@@ -170,6 +177,8 @@ func Run(ctx context.Context, opts Options) error {
 
 // services 是装配好的服务集合。
 type services struct {
+	bus      *event.Bus
+	works    *work.Service
 	access   *access.Service
 	closeDev func()
 	server   *server.Server
@@ -181,10 +190,16 @@ type services struct {
 func wire(ctx context.Context, db *store.DB, dirs Dirs, opts Options, info server.SystemInfo) (*services, error) {
 	blobs := store.NewBlobs(dirs.Blobs)
 	bus := event.NewBus(event.DefaultBufferSize)
-	tm, err := isolatedTemplates()
+	tm, err := isolatedTemplates(opts.TemplateWorker)
 	if err != nil {
 		return nil, err
 	}
+	ready := false
+	defer func() {
+		if !ready {
+			tm.Close()
+		}
+	}()
 
 	secrets, err := provider.OpenSecrets(dirs.Secrets)
 	if err != nil {
@@ -228,30 +243,41 @@ func wire(ctx context.Context, db *store.DB, dirs Dirs, opts Options, info serve
 	})
 
 	srv := server.New(server.Deps{
-		Access: accessSvc, Secrets: secrets,
+		Sandboxed: opts.Sandboxed,
+		Access:    accessSvc, Secrets: secrets,
 		Info: info, Bus: bus, Settings: settingsSvc, Works: works, Imports: imports, Saves: saves,
 		Runtime: rt, Providers: providers, Usage: usage.NewService(db), Images: images, Web: web.Dist(),
 	})
-	closeDev, err := works.WatchDevelopment(ctx, func(id string, report *work.Report) {
-		bus.Publish(event.GlobalTopic, event.WorkReloaded, event.WorkReloadedData{WorkID: id, Report: report})
-	})
-	if err != nil {
-		return nil, err
+	closeDev := func() {}
+	// Android 的稿件只由应用自己修改，无需常驻文件观察器或每秒扫描目录。
+	if !opts.Sandboxed {
+		closeDev, err = works.WatchDevelopment(ctx, func(id string, report *work.Report) {
+			bus.Publish(event.GlobalTopic, event.WorkReloaded, event.WorkReloadedData{WorkID: id, Report: report})
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
-	return &services{server: srv, runtime: rt, tmpl: tm, closeDev: closeDev, access: accessSvc}, nil
+	ready = true
+	return &services{server: srv, runtime: rt, tmpl: tm, closeDev: closeDev, access: accessSvc, bus: bus, works: works}, nil
 }
 
 // TemplateWorkerCommand 是模板渲染工作进程的隐藏子命令（cmd/aint 中登记）。
 const TemplateWorkerCommand = "__tmpl-worker"
 
 // isolatedTemplates 创建在隔离工作进程中渲染作者模板的渲染器（D-46）：工作进程是本程序自身。
-func isolatedTemplates() (*tmpl.Engine, error) {
-	exe, err := os.Executable()
-	if err != nil {
-		return nil, fmt.Errorf("找不到程序自身的路径（模板渲染进程需要）: %w", err)
+func isolatedTemplates(exe string) (*tmpl.Engine, error) {
+	if exe == "" {
+		var err error
+		exe, err = os.Executable()
+		if err != nil {
+			return nil, fmt.Errorf("找不到程序自身的路径（模板渲染进程需要）: %w", err)
+		}
 	}
 	return tmpl.NewIsolated(func() *exec.Cmd {
-		return exec.Command(exe, TemplateWorkerCommand) //nolint:noctx // 工作进程的生命周期由渲染器管理（超时即杀），不随单个请求的 ctx 结束
+		cmd := exec.Command(exe, TemplateWorkerCommand) //nolint:noctx // 工作进程的生命周期由渲染器管理（超时即杀），不随单个请求的 ctx 结束
+		configureWorker(cmd)
+		return cmd
 	}), nil
 }
 

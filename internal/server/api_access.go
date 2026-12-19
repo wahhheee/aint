@@ -11,7 +11,8 @@ import (
 
 const sessionCookie = "aint_session"
 
-func sessionToken(r *http.Request) string {
+// SessionToken 供 HTTP 中间件和宿主文件操作统一校验会话。
+func SessionToken(r *http.Request) string {
 	c, err := r.Cookie(sessionCookie)
 	if err != nil {
 		return ""
@@ -29,7 +30,7 @@ func accessCookie(w http.ResponseWriter, r *http.Request, token string) {
 
 func (s *Server) authStatus(w http.ResponseWriter, r *http.Request) error {
 	enabled := s.d.Access != nil && s.d.Access.Enabled()
-	authenticated := !enabled || s.d.Access.Valid(sessionToken(r))
+	authenticated := !enabled || s.d.Access.Valid(SessionToken(r))
 	host, _, _ := net.SplitHostPort(s.d.Info.Listen)
 	ip := net.ParseIP(host)
 	writeJSON(w, http.StatusOK, map[string]bool{"enabled": enabled, "authenticated": authenticated, "exposed": ip != nil && !ip.IsLoopback() && !enabled})
@@ -58,7 +59,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 	if s.d.Access != nil {
-		if err := s.d.Access.Logout(sessionToken(r)); err != nil {
+		if err := s.d.Access.Logout(SessionToken(r)); err != nil {
 			return err
 		}
 	}

@@ -53,6 +53,7 @@ type TurnDefaults struct {
 
 // Deps 是 HTTP 层依赖的服务。
 type Deps struct {
+	Sandboxed bool
 	Access    *access.Service
 	Secrets   *provider.Secrets
 	Info      SystemInfo
