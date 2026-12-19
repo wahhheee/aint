@@ -4,8 +4,10 @@ package transfer
 
 import (
 	"archive/zip"
+	"crypto/sha256"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"io/fs"
 	"os"
@@ -27,12 +29,13 @@ const (
 )
 
 type Summary struct {
-	CreatedAt int64 `json:"created_at"`
-	Works     int   `json:"works"`
-	Saves     int   `json:"saves"`
-	Nodes     int   `json:"nodes"`
-	Drafts    int   `json:"drafts"`
-	Providers int   `json:"providers"`
+	CreatedAt     int64  `json:"created_at"`
+	ExpandedBytes uint64 `json:"expanded_bytes"`
+	Works         int    `json:"works"`
+	Saves         int    `json:"saves"`
+	Nodes         int    `json:"nodes"`
+	Drafts        int    `json:"drafts"`
+	Providers     int    `json:"providers"`
 }
 
 type manifest struct {
@@ -51,6 +54,27 @@ type digest struct {
 type draft struct {
 	WorkID  string            `json:"work_id"`
 	Entries []work.DraftEntry `json:"entries"`
+	SHA256  string            `json:"sha256,omitzero"`
+}
+
+// 先写作品 ID 和按清单顺序排列的路径（目录加 /），各以 NUL 结束。
+// 再按同一顺序追加各文件的原始 32 字节摘要，避免把整个稿件读入内存。
+func (d draft) hasher() hash.Hash {
+	h := sha256.New()
+	h.Write([]byte(d.WorkID + "\x00"))
+	for _, e := range d.Entries {
+		h.Write([]byte(e.Path))
+		if e.Directory {
+			h.Write([]byte{'/'})
+		}
+		h.Write([]byte{0})
+	}
+	return h
+}
+
+func hashDraftFile(h hash.Hash, data []byte) {
+	sum := sha256.Sum256(data)
+	h.Write(sum[:])
 }
 
 // 文件中的一行对应一组列。只在这里声明列名与顺序，导入不执行来自压缩包的 SQL。
@@ -104,7 +128,8 @@ type archive struct {
 	*zip.Reader
 	io.Closer
 	manifest
-	files map[string]*zip.File
+	files    map[string]*zip.File
+	expanded uint64
 }
 
 func (a *archive) read(name string, limit int64) ([]byte, error) {
@@ -151,15 +176,14 @@ func (a *archive) inspect() error {
 	if len(a.File) > maxEntries {
 		return errors.New("数据包条目过多")
 	}
-	var size uint64
 	for _, f := range a.File {
 		if !fs.ValidPath(f.Name) || strings.ContainsAny(f.Name, "\\:\x00") || !f.Mode().IsRegular() || a.files[f.Name] != nil {
 			return errors.New("数据包包含重复或无效的文件名")
 		}
-		if f.UncompressedSize64 > MaxArchive-size {
+		if f.UncompressedSize64 > MaxArchive-a.expanded {
 			return errors.New("数据包解压后超过 8 GiB")
 		}
-		size += f.UncompressedSize64
+		a.expanded += f.UncompressedSize64
 		a.files[f.Name] = f
 	}
 	b, err := a.read("manifest.json", maxManifest)
@@ -211,7 +235,8 @@ func (a *archive) inspect() error {
 
 func (a *archive) summary() Summary {
 	return Summary{
-		CreatedAt: a.CreatedAt, Works: a.Tables["works"].Rows, Saves: a.Tables["saves"].Rows,
+		CreatedAt: a.CreatedAt, ExpandedBytes: a.expanded,
+		Works: a.Tables["works"].Rows, Saves: a.Tables["saves"].Rows,
 		Nodes: a.Tables["nodes"].Rows, Drafts: len(a.Drafts), Providers: a.Tables["providers"].Rows,
 	}
 }

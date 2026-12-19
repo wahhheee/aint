@@ -1,11 +1,14 @@
 package io.github.wahhheee.aint
 
 import android.content.ActivityNotFoundException
+import android.content.ContentResolver
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +20,20 @@ internal fun backupName(): String {
     val now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
     return "AINT-$now.aint.zip"
 }
+
+// 只在打开外部提供方的流时转换异常。部分网盘以运行时异常报告不支持的模式或已失效的文档。
+private inline fun <T : Any> openDocumentStream(open: () -> T?): T {
+    return try {
+        open() ?: throw IOException()
+    } catch (failure: RuntimeException) {
+        throw IOException(null, failure)
+    }
+}
+
+private fun ContentResolver.readDocument(uri: Uri): InputStream = openDocumentStream { openInputStream(uri) }
+
+// 仅用于 CreateDocument 刚创建的新文件。按系统默认的 w 模式写入，兼容只提供单向管道的服务。
+internal fun ContentResolver.writeNewDocument(uri: Uri): OutputStream = openDocumentStream { openOutputStream(uri) }
 
 /** 文档只在本次操作中打开，核心不接收文件路径。页面重建后不把旧选择交给新页面。 */
 internal class Documents(
@@ -76,10 +93,10 @@ internal class Documents(
                     val resolver = activity.contentResolver
                     when {
                         uri == null -> engine.request(header)
-                        request.action == "preview" -> (resolver.openInputStream(uri) ?: throw IOException()).use {
+                        request.action == "preview" -> resolver.readDocument(uri).use {
                             engine.request(header, source = it)
                         }
-                        else -> (resolver.openOutputStream(uri, "wt") ?: throw IOException()).use {
+                        else -> resolver.writeNewDocument(uri).use {
                             engine.request(header, destination = it)
                         }
                     }

@@ -13,30 +13,46 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { formatDateTime } from '@/lib/format'
+import { formatBytes, formatDateTime } from '@/lib/format'
 import { appRoot, hostAction, tellHost } from '@/platform/bridge'
 
 import { SettingGroup, SettingRow } from './SettingRow'
 
 interface Preview {
   token: string
-  summary: { created_at: number; works: number; saves: number; drafts: number; nodes: number; providers: number }
+  summary: {
+    created_at: number
+    expanded_bytes: number
+    works: number
+    saves: number
+    drafts: number
+    nodes: number
+    providers: number
+  }
 }
 
 type Operation = 'preview' | 'backup' | 'rollback' | 'restore'
 
+type TransferDialog =
+  { kind: 'busy'; action: Operation } | { kind: 'confirm'; preview: Preview } | { kind: 'failed'; message: string }
+
 export function TransferGroup() {
   const { t } = useTranslation()
-  const [preview, setPreview] = useState<Preview>()
-  const [busy, setBusy] = useState<Operation>()
+  const [dialog, setDialog] = useState<TransferDialog>()
+  const busy = dialog?.kind === 'busy' && dialog.action
+  const preview = dialog?.kind === 'confirm' ? dialog.preview : undefined
 
   const start = async (action: Operation) => {
     if (busy) return
-    setBusy(action)
+    setDialog({ kind: 'busy', action })
     try {
       const body = await hostAction(action, preview?.token)
-      if (!body) return
+      if (!body) {
+        setDialog(undefined)
+        return
+      }
       if (action === 'backup') {
+        setDialog(undefined)
         toast.success(t('settings.storage.exported'))
       } else if (action === 'restore') {
         tellHost('saveRoute', '/')
@@ -44,19 +60,16 @@ export function TransferGroup() {
         sessionStorage.setItem('aint.restored', '1')
         window.location.replace(appRoot)
       } else {
-        setPreview(JSON.parse(body) as Preview)
+        setDialog({ kind: 'confirm', preview: JSON.parse(body) as Preview })
       }
     } catch (error) {
-      setPreview(undefined)
-      toast.error(errorMessage(error))
-    } finally {
-      setBusy(undefined)
+      setDialog({ kind: 'failed', message: errorMessage(error) })
     }
   }
   const cancel = () => {
-    if (!preview || busy) return
-    void hostAction('discard', preview.token).catch((e) => toast.error(errorMessage(e)))
-    setPreview(undefined)
+    if (busy) return
+    if (preview) void hostAction('discard', preview.token).catch((e) => toast.error(errorMessage(e)))
+    setDialog(undefined)
   }
   return (
     <>
@@ -81,53 +94,68 @@ export function TransferGroup() {
           </Button>
         </SettingRow>
       </SettingGroup>
-      <Dialog
-        open={!!preview || !!busy}
-        onOpenChange={(open) => {
-          if (!open) cancel()
-        }}
-      >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto" showCloseButton={!busy}>
-          {busy ? (
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <LoaderCircle aria-hidden className="size-5 animate-spin text-gold" />
-                {t(
-                  busy === 'restore'
-                    ? 'settings.storage.restoring'
-                    : busy === 'backup'
-                      ? 'settings.storage.exporting'
-                      : 'settings.storage.previewing',
-                )}
-              </DialogTitle>
-              <DialogDescription>{t('settings.storage.stay')}</DialogDescription>
-            </DialogHeader>
-          ) : (
-            preview && (
+      {dialog && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) cancel()
+          }}
+        >
+          <DialogContent className="max-h-[90dvh] overflow-y-auto" showCloseButton={!busy}>
+            {busy ? (
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <LoaderCircle aria-hidden className="size-5 animate-spin text-gold" />
+                  {t(
+                    busy === 'restore'
+                      ? 'settings.storage.restoring'
+                      : busy === 'backup'
+                        ? 'settings.storage.exporting'
+                        : 'settings.storage.previewing',
+                  )}
+                </DialogTitle>
+                <DialogDescription>{t('settings.storage.stay')}</DialogDescription>
+              </DialogHeader>
+            ) : dialog.kind === 'failed' ? (
               <>
                 <DialogHeader>
-                  <DialogTitle>{t('settings.storage.confirm')}</DialogTitle>
-                  <DialogDescription>
-                    {t('settings.storage.date', { date: formatDateTime(preview.summary.created_at) })}
-                  </DialogDescription>
+                  <DialogTitle>{t('settings.storage.transferFailed')}</DialogTitle>
+                  <DialogDescription className="wrap-anywhere">{dialog.message}</DialogDescription>
                 </DialogHeader>
-                <p className="rounded-xl bg-paper-sunken p-4 leading-6 text-ink">
-                  {t('settings.storage.summary', preview.summary)}
-                </p>
-                <p className="text-sm leading-6 text-ink-muted">{t('settings.storage.replaceHint')}</p>
                 <DialogFooter>
-                  <Button variant="outline" onClick={cancel}>
-                    {t('common.cancel')}
-                  </Button>
-                  <Button variant="destructive" onClick={() => void start('restore')}>
-                    {t('settings.storage.replace')}
-                  </Button>
+                  <Button onClick={cancel}>{t('common.close')}</Button>
                 </DialogFooter>
               </>
-            )
-          )}
-        </DialogContent>
-      </Dialog>
+            ) : (
+              preview && (
+                <>
+                  <DialogHeader>
+                    <DialogTitle>{t('settings.storage.confirm')}</DialogTitle>
+                    <DialogDescription>
+                      {t('settings.storage.date', {
+                        date: formatDateTime(preview.summary.created_at),
+                        size: formatBytes(preview.summary.expanded_bytes),
+                      })}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <p className="rounded-xl bg-paper-sunken p-4 leading-6 text-ink">
+                    {t('settings.storage.summary', preview.summary)}
+                  </p>
+                  <p className="text-sm leading-6 text-ink-muted">{t('settings.storage.replaceHint')}</p>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={cancel}>
+                      {t('common.cancel')}
+                    </Button>
+                    <Button variant="destructive" onClick={() => void start('restore')}>
+                      {t('settings.storage.replace')}
+                    </Button>
+                  </DialogFooter>
+                </>
+              )
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   )
 }

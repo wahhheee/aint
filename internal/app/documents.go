@@ -156,10 +156,11 @@ func (n *Native) Document(r *http.Request, d Document) (string, error) {
 		if d.Value == "" || d.Value != n.pending {
 			return "", errors.New("预览已失效，请重新选择数据包")
 		}
+		// 确认号只使用一次，包括当前存在生成任务、无法取得独占访问权的情况。
+		defer n.clearStaging()
 		if err := n.svc.runtime.RequireIdle(); err != nil {
 			return "", err
 		}
-		defer n.clearStaging()
 		// 完成后重建运行时，丢弃旧模型连接、作品编译缓存、事件游标和存档会话。
 		// 即使恢复失败，也应重新打开原有数据库。
 		err := n.stop()

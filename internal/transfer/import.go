@@ -83,6 +83,7 @@ func (a *archive) unpack(ctx context.Context, index int, d draft, dir string) er
 		return err
 	}
 	defer func() { _ = r.Close() }()
+	h := d.hasher()
 	for _, e := range d.Entries {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -102,6 +103,7 @@ func (a *archive) unpack(ctx context.Context, index int, d draft, dir string) er
 		if err != nil {
 			return err
 		}
+		hashDraftFile(h, b)
 		f, err := r.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, fsx.PrivateFilePerm)
 		if err != nil {
 			return err
@@ -113,6 +115,10 @@ func (a *archive) unpack(ctx context.Context, index int, d draft, dir string) er
 		if err = errors.Join(err, f.Close()); err != nil {
 			return err
 		}
+	}
+	// 早期的 v1 包没有独立的稿件摘要，仍然检查 ZIP 本身的文件长度和 CRC。
+	if d.SHA256 != "" && hex.EncodeToString(h.Sum(nil)) != d.SHA256 {
+		return errors.New("稿件清单或文件内容校验失败")
 	}
 	return nil
 }

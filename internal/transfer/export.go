@@ -225,6 +225,8 @@ func (e *exporter) draft(ctx context.Context, id, dir string) error {
 	if err != nil {
 		return err
 	}
+	d := draft{WorkID: id, Entries: entries}
+	h := d.hasher()
 	for _, entry := range entries {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -240,10 +242,12 @@ func (e *exporter) draft(ctx context.Context, id, dir string) error {
 		if err != nil {
 			return err
 		}
+		hashDraftFile(h, b)
 		if err := e.file(draftName(len(e.meta.Drafts), entry.Path), b); err != nil {
 			return err
 		}
 	}
-	e.meta.Drafts = append(e.meta.Drafts, draft{WorkID: id, Entries: entries})
+	d.SHA256 = hex.EncodeToString(h.Sum(nil))
+	e.meta.Drafts = append(e.meta.Drafts, d)
 	return nil
 }

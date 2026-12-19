@@ -105,7 +105,7 @@ class BackupActivity : ComponentActivity() {
                 withContext(Dispatchers.IO) {
                     val core = Engine.open(applicationContext)
                     val header = JSONObject().put("kind", "document").put("action", "rescue").put("value", permit)
-                    (contentResolver.openOutputStream(uri, "wt") ?: throw IOException()).use { dest ->
+                    contentResolver.writeNewDocument(uri).use { dest ->
                         core.request(header, destination = dest).header.optString("error")
                     }
                 }
@@ -115,7 +115,8 @@ class BackupActivity : ComponentActivity() {
                 getString(R.string.no_document)
             }
             progress.dismiss()
-            if (error.isNotEmpty()) failure(error, uri)
+            // 失败的目标可能只有部分内容，或提供方已撤销授权。重试时重新选位置。
+            if (error.isNotEmpty()) failure(error)
             else AlertDialog.Builder(this@BackupActivity).setMessage(R.string.backup_success)
                 .setPositiveButton(R.string.confirm) { _, _ -> finish() }
                 .setOnCancelListener { finish() }.show()

@@ -910,10 +910,12 @@ const zhCN = {
       exporting: '正在导出数据',
       stay: '处理期间请保持应用打开，完成后会自动返回。',
       confirm: '用这份数据替换本机内容？',
-      date: '导出于 {{date}}',
+      date: '导出于 {{date}} · 展开后 {{size}}',
+      transferFailed: '文件操作未完成',
       summary:
         '{{works}} 部作品，{{drafts}} 份稿件，{{saves}} 个存档，{{nodes}} 个历史节点，{{providers}} 个模型供应商。',
-      replaceHint: '仅导入可信来源的数据包。确认后会先备份本机内容，再整库替换。导入的供应商需要重新填写密钥。',
+      replaceHint:
+        '仅导入可信来源的数据包。请为本机备份和新数据预留空间。确认后先备份，再整库替换。导入的供应商需要重新填写密钥。',
       replace: '备份并替换',
       restored: '数据已导入，请在设置中检查模型密钥。',
       openDir: '打开文件夹',

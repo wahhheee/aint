@@ -216,7 +216,20 @@ func TestRejectedImportPreservesLibrary(t *testing.T) {
 	dest, _ := services(t, to)
 	keep, err := dest.CreateDraft(ctx, "本地稿件")
 	check(t, err)
-	for _, kind := range []string{"未知版本", "越界文件", "稿件越界", "对象被改写", "数据行被改写"} {
+	// 用没有稿件摘要的初版包完成一次导入，建立一份真正可恢复的撤销记录。
+	early := modified(t, archivePath, func(name string, data []byte) (string, []byte) {
+		if name == "manifest.json" {
+			var m manifest
+			check(t, jsonx.Unmarshal(data, &m))
+			m.Drafts[0].SHA256 = ""
+			data = jsonx.MustMarshal(m)
+		}
+		return name, data
+	})
+	check(t, to.Replace(ctx, early))
+	backup, err := to.Previous()
+	check(t, err)
+	for _, kind := range []string{"未知版本", "越界文件", "稿件越界", "对象被改写", "数据行被改写", "稿件被改写"} {
 		t.Run(kind, func(t *testing.T) {
 			bad := modified(t, archivePath, func(name string, data []byte) (string, []byte) {
 				switch {
@@ -224,6 +237,8 @@ func TestRejectedImportPreservesLibrary(t *testing.T) {
 					name = "../" + name
 				case kind == "对象被改写" && strings.HasPrefix(name, "blobs/") && len(data) > 0:
 					data[0] ^= 1
+				case kind == "稿件被改写" && name == "drafts/0/work.yaml":
+					data = append(data, '#')
 				case kind == "数据行被改写" && name == "tables/works.jsonl":
 					data = append([]byte(" "), data...)
 				case name == "manifest.json":
@@ -242,12 +257,16 @@ func TestRejectedImportPreservesLibrary(t *testing.T) {
 			if err := to.Replace(ctx, bad); err == nil {
 				t.Fatal("接受了无效数据包")
 			}
-			if _, err := dest.OpenDraft(ctx, keep); err != nil {
+			if _, err := dest.OpenDraft(ctx, id); err != nil {
 				t.Fatal("破坏了现有数据库", err)
 			}
-			if _, err := to.Previous(); err == nil {
+			if prev, err := to.Previous(); err != nil || prev != backup {
 				t.Fatal("失败的尝试不能占用撤销记录")
 			}
 		})
+	}
+	check(t, to.Replace(ctx, backup))
+	if _, err := dest.OpenDraft(ctx, keep); err != nil {
+		t.Fatal("未能恢复原来的本地稿件", err)
 	}
 }

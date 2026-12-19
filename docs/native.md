@@ -35,6 +35,7 @@ aint-cli.exe                               libaint.so（独立 PIE 可执行文�
 - 父进程使用标准输入输出独占管道。每帧以两个小端 uint32 指明 UTF-8 JSON 头及二进制负载长度，头部至多 256 KiB，单帧数据至多 256 MiB。诊断写标准错误。核心以 `ready` 和协议版本 `2` 握手。`attach` 绑定新文档并取消旧文档订阅，`page` 区分文档，`id` 区分并行请求。`detach` 和 EOF 负责收尾。协议改动同时检查 [Go](../internal/hostpipe/pipe.go)、[C#](../platform/windows/CoreClient.cs) 与 [Kotlin](../platform/android/src/main/kotlin/io/github/wahhheee/aint/Engine.kt)，不兼容变化递增握手版本。
 - 页面按前缀将业务请求 `!` 和宿主命令 `@` 分开。普通 API 和事件使用 [Channel](../internal/native/channel.go)，上传按确认分块，取消传递到请求上下文。媒体直接传二进制。Android 对大于 2 MiB 的素材使用打开后即取消目录项的临时文件，关闭读端时释放空间。
 - 文件操作由宿主向用户显示系统选择器。Windows 传选择结果给核心，Android 只把系统授予的 `content://` 流分块转发。页面只能请求已列明的操作，不得指定系统导出路径。Android 的紧急备份授权只接受原生备份页发起的请求。
+- Android 导出只写入 [CreateDocument 新建的文件](https://developer.android.com/training/data-storage/shared/documents-files#create-file)。不同[文档提供方的写入模式](https://developer.android.com/reference/android/content/ContentResolver)有差异。默认 `w` 可用于空文件，不能假定会截断旧内容。写入失败后请重新选择位置，不要重用可能已部分写入的目标。
 
 ## 各平台独立处理的事
 
@@ -56,7 +57,7 @@ WPF 绘制图标、前后导航和系统按钮。窗口拖拽及边缘缩放由 
 
 `.aint.zip` 是跨平台交换格式。它保留存档、所有分支、各节点的原作品版本、状态、记忆、上传图片、用量、模型配置、托管稿件和试玩。导入会整库替换，不能用于多设备增量同步。使用步骤和旧版 Termux 的迁移命令见[使用说明](usage.md)。
 
-1. [格式清单](../internal/transfer/format.go)定义 `format=aint`、`version=1`、表的固定列顺序及上限。`tables/*.jsonl` 每行是一组列值，`blobs/` 按内容哈希存放，`drafts/` 使用包内序号和相对路径。清单记录表行数、SHA-256 和稿件文件信息。总展开量限 8 GiB，条目数限 20 万。校验可发现内容损坏，无法证明来源可信。
+1. [格式清单](../internal/transfer/format.go)定义 `format=aint`、`version=1`、表的固定列顺序及上限。`tables/*.jsonl` 每行是一组列值，`blobs/` 按内容哈希存放，`drafts/` 使用包内序号和相对路径。清单记录表行数、SHA-256 和稿件文件信息。稿件的摘要包含作品 ID、相对路径、目录标记与每个文件的 SHA-256。初版 v1 包未提供稿件摘要时仍核对 ZIP 文件大小与 CRC。总展开量限 8 GiB，条目数限 20 万。校验可发现内容损坏，无法证明来源可信。
 2. 确认前把用户选中的流固定在本机私有临时目录。预览显示清单摘要，完整校验在导入时执行。页面只拿到单次确认号。导入要求运行时空闲，独占期间旧请求不会排队执行到新库。
 3. [替换流程](../internal/transfer/replace.go)会先写入当前资料库的便携备份。备份失败则取消操作。写事务中按表依赖恢复，依次检查哈希、行数、外键、存档树、内容引用和设置。没有执行导入包中任意 SQL 的入口。稿件写进新建目录。提交后重新装配服务，清理旧连接和事件游标。失败回到原库。只在成功后轮换到最新一份自动备份，恢复上一次备份也遵循同样的替换流程。
 4. 不携带 `secrets.json`、旧供应商密钥引用、浏览器监听范围、外部目录链接、缓存或设备授权。导入时为供应商分配新的密钥引用，防止其他设备的同名条目拿到本机密钥。用户需核对服务地址后重新填写密钥。自定义服务地址和额外请求头仍是配置的一部分。包未加密，不能用整库备份分享作品。
