@@ -35,7 +35,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { formatTokens } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { platform } from '@/platform/bridge'
 
+import { LocalNetworkSetting } from '../providers/LocalNetworkSetting'
 import { ModelDialog } from '../providers/ModelDialog'
 import { ProviderDialog, type ProviderStep } from '../providers/ProviderDialog'
 import { PROTOCOL_LABEL, priceSummary } from '../providers/protocols'
@@ -279,6 +281,7 @@ export function ProvidersSection() {
         </SettingGroup>
       )}
 
+      {platform === 'android' && <LocalNetworkSetting />}
       {dialog && (
         <ProviderDialog
           open

@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
     private var web: WebView? = null
     private var client: LocalView? = null
     private val documents = Documents(this) { client }
-    private val sharing = WebSharing(this) { client }
+    private val network = NetworkAccess(this) { client }
     private var chooser: ValueCallback<Array<Uri>>? = null
     private val preferences by lazy { getSharedPreferences("window", MODE_PRIVATE) }
     private var renderExit = 0L
@@ -211,7 +211,7 @@ class MainActivity : ComponentActivity() {
                 web?.requestFocus()
             }
             "preview", "backup", "download", "restore", "discard", "rollback" -> documents.handle(message)
-            "webStatus", "startWeb", "stopWeb" -> sharing.handle(message)
+            "localNetwork", "webStatus", "startWeb", "stopWeb" -> network.handle(message)
         }
     }
 

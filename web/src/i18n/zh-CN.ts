@@ -755,6 +755,11 @@ const zhCN = {
     },
     providers: {
       defaults: '新存档默认值',
+      network: '本地网络',
+      nearby: '访问局域网模型与代理',
+      nearbyHint: '连接同一网络里的设备时需要附近设备权限。授权不会开启 Web 服务。',
+      allowed: '已允许',
+      allow: '允许访问',
       actions: '{{name}}的更多操作',
       intro:
         'AINT 不附带任何模型。连接一个你自己的模型服务，支持 OpenAI Responses、Anthropic、Gemini 与 Google Vertex AI。',
