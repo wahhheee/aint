@@ -32,14 +32,6 @@ func (w streamWriter) Write(data []byte) (int, error) {
 }
 
 func (p *pipe) document(ctx context.Context, h header, input *io.PipeReader) (string, error) {
-	r := p.endpoint.Session(ctx)
-	if h.Action == "rescue" || h.Action == "prepareRescue" {
-		if !p.core.Sandboxed() || h.File != "" {
-			return "", errors.New("仅允许手机通过系统文件选择器导出")
-		}
-	} else if !p.core.Authorized(r) {
-		return "", errors.New("请先解锁 AINT")
-	}
 	d := app.Document{Action: h.Action, Value: h.Value}
 	if p.core.Sandboxed() && (h.File != "" || h.Action == "folder" || h.Action == "openData" || h.Action == "openLogs") {
 		return "", errors.New("请使用系统文件选择器")
@@ -51,11 +43,11 @@ func (p *pipe) document(ctx context.Context, h header, input *io.PipeReader) (st
 		return p.core.Dirs.Root, nil
 	case "openLogs":
 		return p.core.Dirs.Logs, nil
-	case "backup", "rescue", "download":
+	case "backup", "download":
 		if h.File == "" {
 			buf := bufio.NewWriterSize(streamWriter{p, h.ID}, 128<<10)
 			d.Output = buf
-			if _, err := p.core.Document(r, d); err != nil {
+			if _, err := p.core.Document(ctx, d); err != nil {
 				return "", err
 			}
 			return "ok", buf.Flush()
@@ -65,7 +57,7 @@ func (p *pipe) document(ctx context.Context, h header, input *io.PipeReader) (st
 		}
 		err := fsx.WriteAtomic(h.File, fsx.PrivateFilePerm, func(dst io.Writer) error {
 			d.Output = dst
-			_, err := p.core.Document(r, d)
+			_, err := p.core.Document(ctx, d)
 			return err
 		})
 		return "ok", err
@@ -81,5 +73,5 @@ func (p *pipe) document(ctx context.Context, h header, input *io.PipeReader) (st
 		defer f.Close()
 		d.Input = f
 	}
-	return p.core.Document(r, d)
+	return p.core.Document(ctx, d)
 }

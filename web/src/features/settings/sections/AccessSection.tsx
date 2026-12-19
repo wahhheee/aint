@@ -10,6 +10,7 @@ import {
   useGitHubToken,
   useSetGitHubToken,
   useSettings,
+  useSystemInfo,
   useUpdateSettings,
 } from '@/api/queries'
 import { confirmAction } from '@/components/common/confirm'
@@ -26,110 +27,94 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { native, platform } from '@/platform/bridge'
-
+import { native } from '@/platform/bridge'
+import { WebServiceGroup } from './WebServiceGroup'
+import { useWebService } from './useWebService'
 import { SectionTitle, SettingGroup, SettingRow } from './SettingRow'
 
 const failure = (e: unknown) => toast.error(errorMessage(e))
 
-function PasswordControl({ enabled }: { enabled: boolean }) {
+function PasswordDialog({ enabled, clear = false }: { enabled: boolean; clear?: boolean }) {
   const { t } = useTranslation()
   const { password } = useAccessActions()
   const [open, setOpen] = useState(false)
-  const [current, setCurrent] = useState('')
-  const action = t(enabled ? 'access.editPassword' : 'access.configure')
-  const changeOpen = (next: boolean) => {
-    if (!next) setCurrent('')
-    setOpen(next)
-  }
-  const save = (next: string) =>
-    password.mutate({ current, password: next }, { onError: failure, onSuccess: () => changeOpen(false) })
+  const action = t(clear ? 'access.clear' : enabled ? 'access.editPassword' : 'access.configure')
+  const hint = clear
+    ? 'access.clearHint'
+    : enabled
+      ? 'access.changeHint'
+      : native
+        ? 'access.localSetup'
+        : 'access.setupHint'
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant={clear ? 'ghost' : 'outline'} size="sm">
           {action}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto select-none">
         <DialogHeader>
           <DialogTitle>{action}</DialogTitle>
-          <DialogDescription>
-            {t(enabled ? 'access.changeHint' : native ? 'access.localSetup' : 'access.setupHint')}
-          </DialogDescription>
+          <DialogDescription>{t(hint)}</DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
             const fields = new FormData(e.currentTarget)
-            const next = fields.get('password')
-            if (typeof next !== 'string') return
-            if (next !== fields.get('repeat')) {
+            const current = fields.get('current') ?? ''
+            const next = clear ? '' : fields.get('password')
+            if (typeof next !== 'string' || typeof current !== 'string') return
+            if (!native && !clear && next !== fields.get('repeat')) {
               toast.error(t('access.mismatch'))
               return
             }
-            save(next)
+            password.mutate(
+              { current, password: next },
+              {
+                onError: failure,
+                onSuccess: () => {
+                  setOpen(false)
+                  toast(t(clear ? 'access.cleared' : 'access.saved'))
+                },
+              },
+            )
           }}
         >
-          {enabled && (
+          {!native && enabled && (
             <Label className="grid gap-2">
               {t('access.current')}
-              <Input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={current}
-                onChange={(e) => setCurrent(e.target.value)}
-              />
+              <Input name="current" type="password" autoComplete="current-password" required />
             </Label>
           )}
-          <Label className="grid gap-2">
-            {t('access.newPassword')}
-            <Input name="password" type="password" autoComplete="new-password" minLength={8} required />
-          </Label>
-          <Label className="grid gap-2">
-            {t('access.repeat')}
-            <Input name="repeat" type="password" autoComplete="new-password" required />
-          </Label>
-          {(native || enabled) && (
-            <p className="text-xs leading-5 text-ink-muted">
-              {t(
-                platform === 'android'
-                  ? 'access.androidRecovery'
-                  : native
-                    ? 'access.windowsRecovery'
-                    : 'access.recovery',
-              )}
-            </p>
+          {!clear && (
+            <Label className="grid gap-2">
+              {t('access.newPassword')}
+              <Input name="password" type="password" autoComplete="new-password" minLength={8} required />
+            </Label>
+          )}
+          {!native && !clear && (
+            <Label className="grid gap-2">
+              {t('access.repeat')}
+              <Input name="repeat" type="password" autoComplete="new-password" required />
+            </Label>
           )}
           <DialogFooter className="border-t border-rule pt-4">
-            {enabled && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="sm:mr-auto"
-                disabled={password.isPending || !current}
-                onClick={async () => {
-                  if (await confirmAction(t(native ? 'access.clearLocal' : 'access.clearConfirm'))) save('')
-                }}
-              >
-                {t('access.clear')}
-              </Button>
-            )}
             <DialogClose asChild>
               <Button type="button" variant="outline">
                 {t('common.cancel')}
               </Button>
             </DialogClose>
-            <Button disabled={password.isPending}>{t('common.save')}</Button>
+            <Button disabled={password.isPending} variant={clear ? 'destructive' : 'default'}>
+              {clear ? action : t('common.save')}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
   )
 }
-
 function GitHubTokenControl({ configured }: { configured: boolean }) {
   const { t } = useTranslation()
   const mutation = useSetGitHubToken()
@@ -194,48 +179,95 @@ function GitHubTokenControl({ configured }: { configured: boolean }) {
 export function AccessSection() {
   const { t } = useTranslation()
   const status = useAccessStatus()
-  const { logout, revoke } = useAccessActions()
+  const { logout, revoke, password } = useAccessActions()
+  const web = useWebService(native)
+  const shared = web.query.data?.lan
   const settings = useSettings()
   const update = useUpdateSettings()
+  const info = useSystemInfo()
   const github = useGitHubToken()
   const [listen, setListen] = useState<string | null>(null)
   const address = settings.data?.listen ?? '127.0.0.1'
+  const enabled = status.data?.enabled
+  async function clearLocal() {
+    if (shared) {
+      try {
+        await web.change.mutateAsync(null)
+      } catch {
+        return
+      }
+    }
+    password.mutate({ current: '', password: '' }, { onError: failure, onSuccess: () => toast(t('access.cleared')) })
+  }
+
   return (
-    <section>
+    <section className="select-none">
       <SectionTitle>{t('settings.sections.access')}</SectionTitle>
+      {native && !status.data?.damaged && <WebServiceGroup service={web} protectedAccess={enabled} />}
       <SettingGroup title={t('access.deviceAccess')}>
         <SettingRow
+          wide
           icon={LockKeyhole}
           label={t('access.password')}
           hint={
-            native
-              ? t(status.data?.enabled ? 'access.localPasswordOn' : 'access.localPasswordOff')
-              : t(status.data?.enabled ? 'access.passwordOn' : 'access.passwordOff')
+            enabled === undefined ? undefined : status.data?.damaged ? (
+              <span className="text-warn">{t('access.damaged')}</span>
+            ) : native ? (
+              <>
+                {t(enabled ? 'access.localPasswordOn' : 'access.localPasswordOff')}
+                {enabled && shared && <span className="block text-warn">{t('access.clearLAN')}</span>}
+              </>
+            ) : (
+              t(enabled ? 'access.passwordOn' : 'access.passwordOff')
+            )
           }
         >
-          <PasswordControl enabled={!!status.data?.enabled} />
-        </SettingRow>
-        {status.data?.enabled && (
-          <SettingRow wide icon={MonitorSmartphone} label={t(native ? 'access.lockHint' : 'access.devices')}>
-            <Button size="sm" variant="outline" onClick={() => logout.mutate(undefined, { onError: failure })}>
-              {t(native ? 'access.lockNow' : 'access.logout')}
+          {enabled !== undefined ? (
+            <>
+              <PasswordDialog enabled={enabled} />
+              {enabled &&
+                (native ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={password.isPending || web.change.isPending}
+                    onClick={() => void clearLocal()}
+                  >
+                    {t('access.clear')}
+                  </Button>
+                ) : (
+                  <PasswordDialog enabled clear />
+                ))}
+            </>
+          ) : status.isError ? (
+            <Button size="sm" variant="outline" onClick={() => void status.refetch()}>
+              {t('common.retry')}
             </Button>
-            {platform !== 'android' && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={async () => {
-                  if (await confirmAction(t('access.revokeConfirm'))) revoke.mutate(undefined, { onError: failure })
-                }}
-              >
-                {t('access.revoke')}
+          ) : null}
+        </SettingRow>
+        {enabled && !status.data?.damaged && (
+          <SettingRow wide icon={MonitorSmartphone} label={t('access.devices')}>
+            {!native && (
+              <Button size="sm" variant="outline" onClick={() => logout.mutate(undefined, { onError: failure })}>
+                {t('access.logout')}
               </Button>
             )}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={revoke.isPending}
+              onClick={async () => {
+                if (await confirmAction(t('access.revokeConfirm')))
+                  revoke.mutate(undefined, { onError: failure, onSuccess: () => toast(t('access.revoked')) })
+              }}
+            >
+              {t('access.revoke')}
+            </Button>
           </SettingRow>
         )}
       </SettingGroup>
       <SettingGroup title={t('access.networkAndImport')}>
-        {!native && (
+        {!native && info.data && !info.data.sandboxed && (
           <SettingRow wide icon={Network} label={t('access.listen')} hint={t('access.listenHint')}>
             <form
               className="flex w-full max-w-56 items-center gap-2"

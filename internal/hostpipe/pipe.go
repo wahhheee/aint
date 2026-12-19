@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
+	"net/http"
 	"sync"
 
 	"github.com/wahhheee/aint/internal/app"
@@ -87,8 +88,8 @@ func (p *pipe) send(h header, data []byte) error {
 // Serve 只认宿主发出的文件选择结果。页面消息在独立负载中，不能冒充宿主。
 // stdin 关闭意味着窗口已退出或崩溃，取消剩余工作再释放数据库。
 func Serve(core *app.Native, in io.Reader, out io.Writer) error {
-	p := &pipe{core: core, endpoint: native.New(core), out: out}
-	if err := p.send(header{Kind: "ready", Value: "2"}, nil); err != nil {
+	p := &pipe{core: core, endpoint: native.New(http.HandlerFunc(core.ServeUI)), out: out}
+	if err := p.send(header{Kind: "ready", Value: "3"}, nil); err != nil {
 		return err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -116,8 +117,10 @@ func Serve(core *app.Native, in io.Reader, out io.Writer) error {
 			return err
 		}
 		switch h.Kind {
-		case "background":
-			work.Go(core.Background)
+		case "background", "foreground":
+			if h.Page == page {
+				core.SetVisible(h.Kind == "foreground")
+			}
 		case "detach":
 			if h.Page == page && bridge != nil {
 				bridge.Close()
@@ -153,7 +156,7 @@ func Serve(core *app.Native, in io.Reader, out io.Writer) error {
 				// 预览校验提前失败会关闭读端，宿主还在传输的尾块此后直接丢弃。
 				_, _ = upload.Write(data)
 			}
-		case "resource", "document":
+		case "resource", "document", "web":
 			var input *io.PipeReader
 			if h.Kind == "document" && h.Action == "preview" && h.File == "" {
 				if upload != nil {
@@ -187,8 +190,14 @@ func (p *pipe) handle(ctx context.Context, h header, input *io.PipeReader) {
 				reply.Value += name + ": " + v + "\r\n"
 			}
 		}
-	case "document":
-		v, err := p.document(ctx, h, input)
+	case "document", "web":
+		var v string
+		var err error
+		if h.Kind == "web" {
+			v, err = p.web(ctx, h)
+		} else {
+			v, err = p.document(ctx, h, input)
+		}
 		if detail, ok := errs.As(err); ok {
 			reply.Error = detail.Message
 		} else if err != nil {

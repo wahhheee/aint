@@ -49,24 +49,6 @@ func TestSessions(t *testing.T) {
 	if err != nil || !restart.Valid(token) {
 		t.Fatal("重启后会话应保留", err)
 	}
-	persisted := secrets.value
-	window, err := NewLocal(secrets)
-	if err != nil || window.Valid(token) {
-		t.Fatal("本机应用不能复用服务的会话", err)
-	}
-	unlock, err := window.Login("local", "八位-password")
-	if err != nil || !window.Valid(unlock) || secrets.value != persisted {
-		t.Fatal("本机解锁应仅在内存生效", err)
-	}
-	if window.VerifyLocal("") == nil || window.VerifyLocal("八位-password") != nil || !window.Valid(unlock) {
-		t.Fatal("原生备份须独立验证密码且不干扰已解锁的窗口")
-	}
-	if err := window.Logout(unlock); err != nil || window.Valid(unlock) || secrets.value != persisted {
-		t.Fatal("本机锁定不能改动浏览器的登录状态", err)
-	}
-	if window.VerifyLocal("八位-password") != nil || window.Valid(unlock) || secrets.value != persisted {
-		t.Fatal("备份不能自动解锁设备")
-	}
 	secrets.fail = true
 	if s.RevokeAll() == nil || !s.Valid(token) {
 		t.Fatal("落盘失败不能撤销内存会话")
@@ -118,9 +100,13 @@ func TestLoginThrottleAndExpiry(t *testing.T) {
 	if s.Valid(token) {
 		t.Fatal("过期会话不能访问")
 	}
-	for _, raw := range []string{`garbage`, `{"hash":"bad","salt":"bad"}`} {
+	for _, raw := range []string{`garbage`, `{"hash":"bad","salt":"bad"}`, `null`, `{}`, `{"hash":"","salt":null}`} {
 		if _, err := New(&memorySecrets{value: raw}); err == nil {
 			t.Fatal("损坏的密码文件不能放行")
+		}
+		local := NewLocal(&memorySecrets{value: raw})
+		if local.Valid("") || local.SetPassword("", "", false) == nil || local.RevokeAll() == nil {
+			t.Fatal("密码记录损坏时仅允许本机用户重置")
 		}
 	}
 }

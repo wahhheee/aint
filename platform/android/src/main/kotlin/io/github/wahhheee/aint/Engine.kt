@@ -81,7 +81,7 @@ internal class Engine private constructor(private val process: Process, private 
         }
         try {
             val ready = read().header
-            if (ready.optString("kind") != "ready" || ready.optString("value") != "2") {
+            if (ready.optString("kind") != "ready" || ready.optString("value") != "3") {
                 throw IOException("应用与核心的协议版本不同")
             }
         } catch (ex: Exception) {
@@ -184,7 +184,7 @@ internal class Engine private constructor(private val process: Process, private 
                     request.error = ex
                 }
             }
-            "resource", "document" -> {
+            "resource", "document", "web" -> {
                 val error = request.error
                 if (error != null) request.result.completeExceptionally(error)
                 else if (!request.result.complete(frame)) frame.resource?.close()
@@ -201,7 +201,10 @@ internal class Engine private constructor(private val process: Process, private 
         requests.values.forEach { it.result.completeExceptionally(ex) }
         messages.close()
         scope.cancel()
-        main.post { client?.disconnected() }
+        main.post {
+            WebService.detached(this)
+            client?.disconnected()
+        }
         process.destroy()
     }
 

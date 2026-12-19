@@ -28,18 +28,9 @@ func connect(t *testing.T, e *Endpoint) (*Channel, <-chan reply) {
 	return c, out
 }
 
-func TestPrivateSessionAndResourceBoundaries(t *testing.T) {
+func TestResourceBoundaries(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		e := New(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/api/v1/auth/login" {
-				http.SetCookie(w, &http.Cookie{Name: "session", Value: "private", Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
-				_, _ = io.WriteString(w, "ok")
-				return
-			}
-			cookie, err := r.Cookie("session")
-			if err != nil || cookie.Value != "private" {
-				t.Error("素材丢失登录会话")
-			}
 			if r.URL.Path == "/" || r.URL.Path == "/assets/missing.js" {
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
 				_, _ = io.WriteString(w, "shell")
@@ -48,12 +39,6 @@ func TestPrivateSessionAndResourceBoundaries(t *testing.T) {
 			w.Header().Set("Content-Security-Policy", "sandbox")
 			_, _ = io.WriteString(w, "image")
 		}))
-		c, out := connect(t, e)
-		defer c.Close()
-		c.Receive(jsonx.MustMarshal(message{ID: 1, Op: "request", Method: "POST", Path: "/api/v1/auth/login"}))
-		if r := <-out; r.Body != "ok" || r.Status != 200 {
-			t.Fatal(r)
-		}
 		for _, raw := range []string{"https://aint.invalid.attacker.example/", "https://evil@aint.invalid/", "file:///", "https://aint.invalid/api/v1/settings", Origin + "/%2e%2e/api/v1/assets", Origin + "/%2fapi/v1/auth/status", Origin + "/a/../api/v1/auth/status"} {
 			if e.Resource(t.Context(), raw).Status != 403 {
 				t.Errorf("错误放行 %s", raw)

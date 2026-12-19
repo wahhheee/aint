@@ -16,12 +16,19 @@
     <string name="continue_open">继续打开</string>
     <string name="backup_title">导出数据</string>
     <string name="backup_intro">无需打开书架即可导出作品、已保存的稿件、存档和设置。文件未加密，请妥善保管。模型密钥和访问密码留在本机。</string>
-    <string name="backup_password">访问密码（未设置请留空）</string>
     <string name="select_destination">选择保存位置</string>
     <string name="backup_wait">正在导出，请保持应用打开…</string>
-    <string name="backup_checking">正在检查本机数据…</string>
     <string name="backup_success">已保存数据包</string>
     <string name="backup_failed">导出没有完成</string>
+    <string name="web_notification_channel">Web 服务</string>
+    <string name="web_starting">正在启动 Web 服务…</string>
+    <string name="web_active">Web 服务运行中</string>
+    <string name="web_local">仅本机可访问 · 端口 %1$d</string>
+    <string name="web_lan">已允许局域网访问 · 端口 %1$d</string>
+    <string name="web_stop">停止服务</string>
+    <string name="web_blocked">系统未能启动前台服务。请保持 AINT 在前台并重试。</string>
+    <string name="web_lan_denied">未获准访问局域网。可在系统应用权限中允许附近设备，或关闭局域网访问后仅在本机使用。</string>
+    <string name="web_busy">正在切换 Web 服务，请稍后再试。</string>
     <string name="webview_timeout">界面加载失败。请重试，或更新 Android System WebView 后重新打开。请保留应用数据。</string>
     <string name="engine_unavailable">本机核心已退出。重试将重新打开书架或恢复上次的存档。</string>
 </resources>

@@ -1,6 +1,7 @@
 import '@/i18n'
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -45,20 +46,23 @@ function fakeImport(stage: ImportStage, over: Partial<WorkImport> = {}): WorkImp
   }
 }
 
-function show(imp: WorkImport) {
+function show(imp: WorkImport, sandboxed = false) {
+  const client = new QueryClient()
+  client.setQueryData(['system'], { sandboxed })
   render(
-    <MemoryRouter>
-      <ImportDialog open onOpenChange={() => {}} imp={imp} />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <ImportDialog open onOpenChange={() => {}} imp={imp} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
 describe('ImportDialog', () => {
-  it('选择：提供五种导入来源', () => {
-    show(fakeImport({ step: 'select' }))
-    for (const name of ['文件', '文件夹', 'GitHub', '链接', '开发目录'])
-      expect(screen.getByRole('tab', { name })).toBeTruthy()
-    expect(screen.getByRole('button', { name: '选择 zip 包' })).toBeTruthy()
+  it('应用共享的浏览器仍可上传自己的文件夹，但不能指定宿主目录', () => {
+    show(fakeImport({ step: 'select' }), true)
+    expect(screen.queryByRole('tab', { name: '开发目录' })).toBeNull()
+    expect(screen.getByRole('tab', { name: '文件夹' })).toBeTruthy()
   })
 
   it('选择 zip 文件后开始导入', () => {

@@ -4,9 +4,6 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.os.Bundle
-import android.text.InputType
-import android.widget.EditText
-import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
@@ -18,93 +15,55 @@ import org.json.JSONObject
 
 /** 即使系统 WebView 不可用也能迁出数据。不读取启动 Intent 中的参数或文件地址。 */
 class BackupActivity : ComponentActivity() {
-    private var pending: String? = null
+    private var choosing = false
     private val save = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        val permit = pending
-        pending = null
+        choosing = false
         when {
             uri == null -> finish()
             uri.scheme != "content" -> failure(getString(R.string.no_document))
-            permit == null -> prompt(uri) // 文件选择期间系统回收了进程，重新确认。
-            else -> export(uri, permit)
+            else -> export(uri)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState?.getBoolean("choosing") != true) prompt()
+        choosing = savedInstanceState?.getBoolean("choosing") == true
+        if (!choosing) prompt()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putBoolean("choosing", pending != null)
+        outState.putBoolean("choosing", choosing)
         super.onSaveInstanceState(outState)
     }
 
-    private fun prompt(destination: Uri? = null) {
-        val input = EditText(this).apply {
-            setHint(R.string.backup_password)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            isSaveEnabled = false
-            setSingleLine()
-        }
-        val margin = (resources.displayMetrics.density * 20).toInt()
-        val fields = FrameLayout(this).apply {
-            setPadding(margin, margin / 2, margin, 0)
-            addView(input)
-        }
-        val label = if (destination == null) R.string.select_destination else R.string.backup_title
+    private fun prompt() {
         AlertDialog.Builder(this).setIcon(R.drawable.ic_export)
             .setTitle(R.string.backup_title).setMessage(R.string.backup_intro)
-            .setView(fields)
-            .setPositiveButton(label) { _, _ ->
-                val password = input.text.toString()
-                input.text.clear()
-                authorize(password, destination)
-            }
+            .setPositiveButton(R.string.select_destination) { _, _ -> choose() }
             .setNegativeButton(R.string.cancel) { _, _ -> finish() }
             .setOnCancelListener { finish() }.show()
     }
 
-    private fun authorize(password: String, destination: Uri?) {
-        val progress = AlertDialog.Builder(this).setMessage(R.string.backup_checking).setCancelable(false).show()
-        lifecycleScope.launch {
-            val result = try {
-                withContext(Dispatchers.IO) {
-                    val header = JSONObject().put("kind", "document").put("action", "prepareRescue").put("value", password)
-                    Engine.open(applicationContext).request(header).header
-                }
-            } catch (ex: IOException) {
-                JSONObject().put("error", ex.message ?: getString(R.string.engine_unavailable))
-            } finally { progress.dismiss() }
-            val permit = result.optString("value")
-            when {
-                permit.isEmpty() -> failure(result.optString("error", getString(R.string.backup_failed)), destination)
-                destination == null -> choose(permit)
-                else -> export(destination, permit)
-            }
-        }
-    }
-
-    private fun choose(permit: String) {
-        pending = permit
+    private fun choose() {
         try {
+            choosing = true
             save.launch(backupName())
         } catch (_: ActivityNotFoundException) {
-            pending = null
+            choosing = false
             failure(getString(R.string.no_picker))
         } catch (_: SecurityException) {
-            pending = null
+            choosing = false
             failure(getString(R.string.no_document))
         }
     }
 
-    private fun export(uri: Uri, permit: String) {
+    private fun export(uri: Uri) {
         val progress = AlertDialog.Builder(this).setMessage(R.string.backup_wait).setCancelable(false).show()
         lifecycleScope.launch {
             val error = try {
                 withContext(Dispatchers.IO) {
                     val core = Engine.open(applicationContext)
-                    val header = JSONObject().put("kind", "document").put("action", "rescue").put("value", permit)
+                    val header = JSONObject().put("kind", "document").put("action", "backup")
                     contentResolver.writeNewDocument(uri).use { dest ->
                         core.request(header, destination = dest).header.optString("error")
                     }
@@ -123,9 +82,9 @@ class BackupActivity : ComponentActivity() {
         }
     }
 
-    private fun failure(message: String, destination: Uri? = null) {
+    private fun failure(message: String) {
         AlertDialog.Builder(this).setTitle(R.string.backup_failed).setMessage(message)
-            .setPositiveButton(R.string.retry) { _, _ -> prompt(destination) }
+            .setPositiveButton(R.string.retry) { _, _ -> prompt() }
             .setNegativeButton(R.string.cancel) { _, _ -> finish() }
             .setOnCancelListener { finish() }.show()
     }

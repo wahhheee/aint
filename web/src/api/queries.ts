@@ -34,11 +34,16 @@ export const qk = {
 }
 
 export const useAccessStatus = () =>
-  useQuery({ queryKey: qk.access, queryFn: api.access.status, retry: false, refetchInterval: 15000 })
+  useQuery({
+    queryKey: qk.access,
+    queryFn: api.access.status,
+    retry: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: 15000,
+  })
 export function useAccessActions() {
   const qc = useQueryClient()
   const refresh = () => {
-    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'access' })
     void qc.invalidateQueries({ queryKey: qk.access })
   }
   return {

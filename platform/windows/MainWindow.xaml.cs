@@ -200,6 +200,8 @@ public partial class MainWindow : Window
             string result = command.Action switch
             {
                 "fonts" => await Task.Run(SystemFontsJson),
+                "webStatus" or "startWeb" or "stopWeb" =>
+                    (await client!.RequestAsync(new("web", Action: command.Action, Value: command.Value))).Header.Value,
                 _ => await DocumentAsync(command)
             };
             Reply("response", result);

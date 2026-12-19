@@ -110,8 +110,10 @@ func (s *Server) routes() {
 	// 用量与访问控制
 	m.HandleFunc("GET /api/v1/usage", s.h(s.usageSummary))
 	m.HandleFunc("GET /api/v1/auth/status", s.h(s.authStatus))
-	m.HandleFunc("POST /api/v1/auth/login", s.h(s.login))
-	m.HandleFunc("POST /api/v1/auth/logout", s.h(s.logout))
+	if s.local == nil {
+		m.HandleFunc("POST /api/v1/auth/login", s.h(s.login))
+		m.HandleFunc("POST /api/v1/auth/logout", s.h(s.logout))
+	}
 	m.HandleFunc("PUT /api/v1/auth/password", s.h(s.password))
 	m.HandleFunc("DELETE /api/v1/auth/sessions", s.h(s.revokeSessions))
 	m.HandleFunc("GET /api/v1/settings/github-token", s.h(s.githubToken))

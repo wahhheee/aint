@@ -67,7 +67,8 @@ export interface RemoteImportParams {
 
 export const api = {
   access: {
-    status: () => http.get<{ enabled: boolean; authenticated: boolean; exposed: boolean }>('/auth/status'),
+    status: () =>
+      http.get<{ enabled: boolean; authenticated: boolean; exposed: boolean; damaged: boolean }>('/auth/status'),
     login: (password: string) => http.post('/auth/login', { password }),
     logout: () => http.post('/auth/logout'),
     password: (current: string, password: string) =>

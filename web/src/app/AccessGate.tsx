@@ -7,7 +7,6 @@ import { qk, useAccessActions, useAccessStatus } from '@/api/queries'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { native, platform, tellHost } from '@/platform/bridge'
 
 import { AppViewport } from './AppViewport'
 
@@ -18,9 +17,11 @@ export function AccessGate({ children }: { children: ReactNode }) {
   const { login } = useAccessActions()
   const [password, setPassword] = useState('')
   const qc = useQueryClient()
+  const authenticated = status.data?.authenticated
   useEffect(() => {
-    if (!status.isPending) tellHost('ready')
-  }, [status.isPending])
+    // 先卸载业务页再清理浏览器缓存，避免仍在显示的组件用过期会话重发请求。
+    if (authenticated === false) qc.removeQueries({ predicate: (q) => q.queryKey[0] !== qk.access[0] })
+  }, [authenticated, qc])
   useEffect(() => {
     const expired = () => {
       void qc.invalidateQueries({ queryKey: qk.access })
@@ -28,11 +29,10 @@ export function AccessGate({ children }: { children: ReactNode }) {
     window.addEventListener('aint:unauthorized', expired)
     return () => window.removeEventListener('aint:unauthorized', expired)
   }, [qc])
-  if (native && status.isPending) return null
   if (status.data?.authenticated)
     return (
       <AppViewport>
-        {!native && status.data.exposed && (
+        {status.data.exposed && (
           <div
             role="alert"
             className="shrink-0 border-b border-warn/30 bg-paper-sunken px-4 py-2 text-center text-sm text-warn"
@@ -47,7 +47,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
       </AppViewport>
     )
   return (
-    <main className="grid min-h-dvh place-items-center bg-paper p-6">
+    <main className="grid select-none min-h-dvh place-items-center bg-paper p-6">
       <form
         className="w-full max-w-sm space-y-5"
         onSubmit={(e) => {
@@ -74,7 +74,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
               <Input
                 type="password"
                 autoComplete="current-password"
-                autoFocus={platform !== 'android'}
+                autoFocus
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -86,13 +86,8 @@ export function AccessGate({ children }: { children: ReactNode }) {
               </p>
             )}
             <Button className="w-full" disabled={login.isPending}>
-              {t(native ? 'access.unlock' : 'access.login')}
+              {t('access.login')}
             </Button>
-            {native && login.error && (
-              <p className="text-xs leading-5 text-ink-muted">
-                {t(platform === 'android' ? 'access.androidRecovery' : 'access.windowsRecovery')}
-              </p>
-            )}
           </>
         )}
       </form>

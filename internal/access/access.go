@@ -1,4 +1,4 @@
-// Package access 管理可选访问密码与设备会话；密钥存储由装配层注入。
+// Package access 管理 Web 访问密码与浏览器会话。密钥存储由装配层注入。
 package access
 
 import (
@@ -39,45 +39,58 @@ type attempts struct {
 
 type Service struct {
 	mu       sync.Mutex
-	local    bool
 	secrets  Secrets
 	data     record
+	damaged  bool
 	attempts map[string]attempts
 	global   attempts
 	changed  chan struct{}
 }
 
-// NewLocal 保留数据目录的访问密码，但本机窗口的登录只在本次运行期间有效。
-// 不加载旧服务的浏览器会话，反复冷启动也不消耗其设备名额。
-func NewLocal(secrets Secrets) (*Service, error) {
-	s, err := New(secrets)
-	if err != nil {
-		return nil, err
+func New(secrets Secrets) (*Service, error) {
+	s := NewLocal(secrets)
+	if s.damaged {
+		return nil, errs.Invalid("访问密码记录损坏，请在应用内重设或使用 aint password clear 清除")
 	}
-	s.local = true
-	s.data.Sessions = nil
 	return s, nil
 }
 
-func New(secrets Secrets) (*Service, error) {
+// NewLocal 保留宿主重置损坏密码的能力。修复前禁止启动 Web 服务，也不接受任何旧会话。
+func NewLocal(secrets Secrets) *Service {
 	s := &Service{secrets: secrets, attempts: map[string]attempts{}, changed: make(chan struct{})}
 	raw, err := secrets.Resolve(secretKey)
-	if err == nil && raw != "" {
-		if err := jsonx.Unmarshal([]byte(raw), &s.data); err != nil {
-			return nil, errs.Invalid("访问密码记录损坏，请使用 aint password clear 重置")
-		}
+	if err != nil || raw == "" {
+		return s
 	}
-	if s.data.Hash != "" {
-		h, e1 := hex.DecodeString(s.data.Hash)
-		salt, e2 := hex.DecodeString(s.data.Salt)
-		if e1 != nil || e2 != nil || len(h) != 32 || len(salt) != 16 {
-			return nil, errs.Invalid("访问密码记录损坏，请使用 aint password clear 重置")
-		}
+	// 空密码记录也有 hash 和 salt 两个字段。缺字段或 null 不能当成用户主动清除了密码。
+	var stored struct {
+		Salt     *string          `json:"salt"`
+		Hash     *string          `json:"hash"`
+		Sessions map[string]int64 `json:"sessions"`
 	}
-	return s, nil
+	if jsonx.Unmarshal([]byte(raw), &stored) != nil || stored.Hash == nil || stored.Salt == nil {
+		s.damaged = true
+		return s
+	}
+	if *stored.Hash == "" && *stored.Salt == "" && len(stored.Sessions) == 0 {
+		return s
+	}
+	h, e1 := hex.DecodeString(*stored.Hash)
+	salt, e2 := hex.DecodeString(*stored.Salt)
+	if e1 != nil || e2 != nil || len(h) != 32 || len(salt) != 16 {
+		s.damaged = true
+		return s
+	}
+	s.data = record{Salt: *stored.Salt, Hash: *stored.Hash, Sessions: stored.Sessions}
+	return s
 }
 
-func (s *Service) Enabled() bool { s.mu.Lock(); defer s.mu.Unlock(); return s.data.Hash != "" }
+func (s *Service) Damaged() bool { s.mu.Lock(); defer s.mu.Unlock(); return s.damaged }
+func (s *Service) Enabled() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.damaged || s.data.Hash != ""
+}
 
 func hashToken(token string) string {
 	sum := sha256.Sum256([]byte(token))
@@ -87,6 +100,9 @@ func hashToken(token string) string {
 func (s *Service) Valid(token string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.damaged {
+		return false
+	}
 	if s.data.Hash == "" {
 		return true
 	}
@@ -130,19 +146,6 @@ func (s *Service) publish(data record) {
 // Changed 在密码或设备会话变化时关闭，长连接可据此重新核验权限。
 func (s *Service) Changed() <-chan struct{} { s.mu.Lock(); defer s.mu.Unlock(); return s.changed }
 
-// VerifyLocal 仅为手机的原生备份对话框验证密码。遵守登录限流，不创建或替换界面会话。
-func (s *Service) VerifyLocal(password string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if !s.local {
-		return errs.Invalid("仅支持本机操作")
-	}
-	if s.data.Hash == "" {
-		return nil
-	}
-	return s.authenticate("127.0.0.1", password, time.Now())
-}
-
 func (s *Service) authenticate(ip, password string, now time.Time) error {
 	if s.data.Hash == "" {
 		return errs.Invalid("当前没有设置访问密码")
@@ -181,12 +184,6 @@ func (s *Service) Login(ip, password string) (string, error) {
 		return "", err
 	}
 	data := s.data
-	if s.local {
-		token := rand.Text()
-		data.Sessions = map[string]int64{hashToken(token): now.Add(SessionLifetime).Unix()}
-		s.publish(data)
-		return token, nil
-	}
 	data.Sessions = maps.Clone(data.Sessions)
 	if data.Sessions == nil {
 		data.Sessions = map[string]int64{}
@@ -210,29 +207,31 @@ func (s *Service) Login(ip, password string) (string, error) {
 func (s *Service) Logout(token string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.damaged {
+		return errs.Invalid("请先在应用内重置访问密码")
+	}
 	data := s.data
 	data.Sessions = maps.Clone(data.Sessions)
 	delete(data.Sessions, hashToken(token))
-	if s.local {
-		s.publish(data)
-		return nil
-	}
 	return s.save(data)
 }
 
 func (s *Service) RevokeAll() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.damaged {
+		return errs.Invalid("请先在应用内重置访问密码")
+	}
 	data := s.data
 	data.Sessions = nil
 	return s.save(data)
 }
 
-// SetPassword 修改后退出全部设备；force 仅供停止服务后的本机命令使用。
+// SetPassword 修改后退出所有浏览器。force 仅供宿主消息通道和本机命令使用。
 func (s *Service) SetPassword(current, password string, force bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !force && s.data.Hash != "" && !verify(s.data, current) {
+	if !force && (s.damaged || s.data.Hash != "" && !verify(s.data, current)) {
 		return errs.New(errs.CodeUnauthorized, "当前密码不正确")
 	}
 	data := record{}
@@ -248,5 +247,9 @@ func (s *Service) SetPassword(current, password string, force bool) error {
 		}
 		data.Salt, data.Hash = hex.EncodeToString(salt), hex.EncodeToString(hash)
 	}
-	return s.save(data)
+	if err := s.save(data); err != nil {
+		return err
+	}
+	s.damaged = false
+	return nil
 }

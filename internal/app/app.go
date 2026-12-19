@@ -43,7 +43,6 @@ import (
 
 // Options 是命令行服务和原生宿主传入的启动参数。
 type Options struct {
-	local     bool   // 宿主模式只在当前进程中保留登录凭据。
 	DataDir   string // --data：数据目录（默认程序旁的 aint-data/）
 	Listen    string // --listen：监听地址（默认 127.0.0.1）
 	Port      int    // --port：端口（0 = 从 7860 起自动选择空闲端口）
@@ -127,7 +126,7 @@ func Run(ctx context.Context, opts Options) error {
 	defer svc.closeDev()
 
 	srv := &http.Server{
-		Handler:           svc.server.Handler(),
+		Handler:           server.New(svc.api).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		// 不设 WriteTimeout：SSE 是长连接。
 		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
@@ -145,7 +144,7 @@ func Run(ctx context.Context, opts Options) error {
 	}()
 
 	slog.Info("AINT 已就绪", "url", url)
-	if ip := net.ParseIP(hostOf(ln.Addr().String())); ip != nil && !ip.IsLoopback() && !svc.access.Enabled() {
+	if ip := net.ParseIP(hostOf(ln.Addr().String())); ip != nil && !ip.IsLoopback() && !svc.api.Access.Enabled() {
 		slog.Warn("正在监听非本机地址且未设置访问密码：当前网络中的其他人可以访问你的存档与模型额度，建议设置访问密码")
 	}
 	if !opts.NoBrowser {
@@ -164,7 +163,7 @@ func Run(ctx context.Context, opts Options) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	// 先停回合（已生成的内容以 interrupted 状态提交），再关 HTTP（SSE 连接随之断开）。
-	if err := svc.runtime.Shutdown(shutdownCtx); err != nil {
+	if err := svc.api.Runtime.Shutdown(shutdownCtx); err != nil {
 		slog.Warn("等待回合结束超时", "err", err)
 	}
 	if err := srv.Shutdown(shutdownCtx); err != nil {
@@ -177,12 +176,8 @@ func Run(ctx context.Context, opts Options) error {
 
 // services 是装配好的服务集合。
 type services struct {
-	bus      *event.Bus
-	works    *work.Service
-	access   *access.Service
 	closeDev func()
-	server   *server.Server
-	runtime  *runtime.Manager
+	api      server.Deps
 	tmpl     *tmpl.Engine
 }
 
@@ -205,13 +200,14 @@ func wire(ctx context.Context, db *store.DB, dirs Dirs, opts Options, info serve
 	if err != nil {
 		return nil, err
 	}
-	newAccess := access.New
-	if opts.local {
-		newAccess = access.NewLocal
-	}
-	accessSvc, err := newAccess(secrets)
-	if err != nil {
-		return nil, err
+	var accessSvc *access.Service
+	if info.Listen == "" {
+		accessSvc = access.NewLocal(secrets)
+	} else {
+		accessSvc, err = access.New(secrets)
+		if err != nil {
+			return nil, err
+		}
 	}
 	popts := provider.Options{}
 	if opts.FakeLLM != "" {
@@ -246,12 +242,12 @@ func wire(ctx context.Context, db *store.DB, dirs Dirs, opts Options, info serve
 		Builder: contextx.NewBuilder(tm, images), Tools: registry, Tmpl: tm, Images: images, Settings: settingsSvc,
 	})
 
-	srv := server.New(server.Deps{
+	api := server.Deps{
 		Sandboxed: opts.Sandboxed,
 		Access:    accessSvc, Secrets: secrets,
 		Info: info, Bus: bus, Settings: settingsSvc, Works: works, Imports: imports, Saves: saves,
 		Runtime: rt, Providers: providers, Usage: usage.NewService(db), Images: images, Web: web.Dist(),
-	})
+	}
 	closeDev := func() {}
 	// Android 的稿件只由应用自己修改，无需常驻文件观察器或每秒扫描目录。
 	if !opts.Sandboxed {
@@ -263,7 +259,7 @@ func wire(ctx context.Context, db *store.DB, dirs Dirs, opts Options, info serve
 		}
 	}
 	ready = true
-	return &services{server: srv, runtime: rt, tmpl: tm, closeDev: closeDev, access: accessSvc, bus: bus, works: works}, nil
+	return &services{api: api, tmpl: tm, closeDev: closeDev}, nil
 }
 
 // TemplateWorkerCommand 是模板渲染工作进程的隐藏子命令（cmd/aint 中登记）。
@@ -284,13 +280,17 @@ func isolatedTemplates() (*tmpl.Engine, error) {
 
 // listen 选择监听地址：指定端口时只用该端口；否则从 DefaultPort 起找空闲端口。
 func listen(ctx context.Context, opts Options) (net.Listener, error) {
+	return listenOn(ctx, "tcp", opts)
+}
+
+func listenOn(ctx context.Context, network string, opts Options) (net.Listener, error) {
 	host := opts.Listen
 	if host == "" {
 		host = "127.0.0.1"
 	}
 	var lc net.ListenConfig
 	if opts.Port > 0 {
-		ln, err := lc.Listen(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(opts.Port)))
+		ln, err := lc.Listen(ctx, network, net.JoinHostPort(host, strconv.Itoa(opts.Port)))
 		if err != nil {
 			return nil, fmt.Errorf("端口 %d 不可用（可能已被占用，可换一个 --port 或不指定以自动选择）: %w", opts.Port, err)
 		}
@@ -298,7 +298,7 @@ func listen(ctx context.Context, opts Options) (net.Listener, error) {
 	}
 	var lastErr error
 	for p := DefaultPort; p < DefaultPort+40; p++ {
-		ln, err := lc.Listen(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(p)))
+		ln, err := lc.Listen(ctx, network, net.JoinHostPort(host, strconv.Itoa(p)))
 		if err == nil {
 			return ln, nil
 		}

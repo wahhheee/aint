@@ -63,6 +63,7 @@ internal class LocalView(
         val token = nextId.incrementAndGet()
         id = token
         engine.attach(this)
+        if (view.isShown) engine.post(Frame("foreground", id))
         port = ports[0]
         ports[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(channel: WebMessagePort, message: WebMessage) {

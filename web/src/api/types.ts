@@ -22,6 +22,7 @@ export interface SystemInfo {
   data_dir: string
   log_dir: string
   listen: string
+  sandboxed?: boolean
   fake_llm: boolean
   trace_llm: boolean
   prompt_version: string

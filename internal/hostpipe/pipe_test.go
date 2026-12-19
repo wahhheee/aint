@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -90,28 +89,9 @@ func TestMobileDocumentStream(t *testing.T) {
 	if h, _ := read(); h.Error != "" || h.Value != "ok" {
 		t.Fatal(h)
 	}
-	// 独立备份页的授权不建立全局会话，也不能为第二个文件重复使用。
-	send(header{Kind: "document", Action: "prepareRescue", ID: 6}, nil)
-	h, _ = read()
-	if h.Error != "" || h.Value == "" {
-		t.Fatal(h)
-	}
-	permit := h.Value
-	send(header{Kind: "document", Action: "rescue", Value: permit, ID: 7}, nil)
-	var size int
-	for {
-		h, body := read()
-		if h.Error != "" || h.ID != 7 {
-			t.Fatal(h)
-		}
-		if h.Kind == "document" {
-			break
-		}
-		size += len(body)
-	}
-	send(header{Kind: "document", Action: "rescue", Value: permit, ID: 8}, nil)
-	if h, _ := read(); size == 0 || h.Kind != "document" || h.Error == "" {
-		t.Fatal("备份授权必须只生效一次", h)
+	send(header{Kind: "web", Action: "webStatus", ID: 6}, nil)
+	if h, _ := read(); h.Kind != "web" || h.Error != "" || !strings.Contains(h.Value, `"running":false`) {
+		t.Fatal("恢复后不应开启 Web 服务", h)
 	}
 }
 
@@ -194,14 +174,6 @@ func TestReplaceWhileSubscribed(t *testing.T) {
 	const password = `{"password":"仅用于测试的口令"}`
 	request(1, "PUT", "auth/password", password)
 	assertResult(1, "response", http.StatusNoContent)
-	if h := document("backup", ""); h.Error == "" {
-		t.Fatal("未解锁时可以导出")
-	}
-	if _, err := os.Stat(file); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal("未授权写入文件")
-	}
-	request(2, "POST", "auth/login", password)
-	assertResult(2, "response", http.StatusOK)
 	request(3, "GET", "events", "")
 	assertResult(3, "events", http.StatusOK)
 	if h := document("backup", ""); h.Error != "" {
@@ -224,8 +196,6 @@ func TestReplaceWhileSubscribed(t *testing.T) {
 	}
 	page++
 	send(header{Kind: "attach", Page: page}, nil)
-	request(5, "POST", "auth/login", password)
-	assertResult(5, "response", http.StatusOK)
 	request(6, "GET", "settings", "")
 	if strings.Contains(assertResult(6, "response", http.StatusOK), `"theme":"dark"`) {
 		t.Fatal("恢复后仍然读取旧设置")

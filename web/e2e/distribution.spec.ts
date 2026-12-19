@@ -105,7 +105,7 @@ test('存档升级与迁移记录', async ({ page, request }, info) => {
   await expect(page.locator(`a[href="/play/${save.id}"]`)).toHaveCount(0)
 })
 
-test('设置密码、登录与撤销其他设备', async ({ page, request, browser }) => {
+test('设置密码、登录与撤销其他浏览器的会话', async ({ page, request, browser }) => {
   const password = 'test-access-password'
   await request.patch('/api/v1/settings', { data: { onboarded: true, theme: 'light' } })
   const other = await browser.newContext()
@@ -121,11 +121,11 @@ test('设置密码、登录与撤销其他设备', async ({ page, request, brows
     await expect(device.getByRole('heading', { name: '进入 AINT' })).toBeVisible()
     await page.getByLabel('访问密码', { exact: true }).fill(password)
     await page.getByRole('button', { name: '登录', exact: true }).click()
-    await expect(page.getByRole('button', { name: '退出所有设备' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '退出全部浏览器' })).toBeVisible()
     await device.getByLabel('访问密码', { exact: true }).fill(password)
     await device.getByRole('button', { name: '登录', exact: true }).click()
-    await expect(device.getByRole('button', { name: '退出所有设备' })).toBeVisible()
-    await page.getByRole('button', { name: '退出所有设备' }).click()
+    await expect(device.getByRole('button', { name: '退出全部浏览器' })).toBeVisible()
+    await page.getByRole('button', { name: '退出全部浏览器' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: '确定', exact: true }).click()
     await expect(page.getByRole('heading', { name: '进入 AINT' })).toBeVisible()
     await expect(device.getByRole('heading', { name: '进入 AINT' })).toBeVisible({ timeout: 20000 })

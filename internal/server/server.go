@@ -37,6 +37,7 @@ type SystemInfo struct {
 	DataDir       string         `json:"data_dir"`
 	LogDir        string         `json:"log_dir"`
 	Listen        string         `json:"listen"`
+	Sandboxed     bool           `json:"sandboxed,omitempty"`
 	FakeLLM       bool           `json:"fake_llm"`
 	TraceLLM      bool           `json:"trace_llm"`
 	PromptVersion string         `json:"prompt_version"`
@@ -69,8 +70,14 @@ type Deps struct {
 	Web       fs.FS        // 前端静态资源（web.Dist()）
 }
 
+// LocalAccess 仅由本机宿主提供。清除密码和停止局域网监听必须由同一处协调。
+type LocalAccess interface {
+	SetWebPassword(password string) error
+}
+
 // Server 是 HTTP 服务。
 type Server struct {
+	local   LocalAccess
 	d       Deps
 	mux     *http.ServeMux
 	handler http.Handler
@@ -78,7 +85,17 @@ type Server struct {
 
 // New 创建 HTTP 服务并注册全部路由。
 func New(d Deps) *Server {
-	s := &Server{d: d, mux: http.NewServeMux()}
+	return newServer(d, nil)
+}
+
+// NewNative 只可挂到宿主的进程内通道。是否免登录在装配时确定，不能由请求地址、请求头或参数决定。
+func NewNative(d Deps, local LocalAccess) *Server {
+	return newServer(d, local)
+}
+
+func newServer(d Deps, local LocalAccess) *Server {
+	s := &Server{d: d, local: local, mux: http.NewServeMux()}
+	s.d.Info.Sandboxed = d.Sandboxed
 	s.routes()
 	s.handler = s.middleware(s.mux)
 	return s

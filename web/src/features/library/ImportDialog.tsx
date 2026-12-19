@@ -24,6 +24,7 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { errorMessage, isApiError } from '@/api/errors'
+import { useSystemInfo } from '@/api/queries'
 import type { ImportPreview, ImportResult } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import {
@@ -94,6 +95,8 @@ export function ImportDialog({ open, onOpenChange, imp }: Props) {
 
 function SourceTabs({ tab, onTab, imp }: { tab: Tab; onTab: (t: Tab) => void; imp: WorkImport }) {
   const { t } = useTranslation()
+  const { data } = useSystemInfo()
+  const hostDirectories = platform === 'windows' || (platform === 'browser' && !!data && !data.sandboxed)
   const limit = t('import.limitHint', { size: formatBytes(IMPORT_LIMITS.maxTotal), count: IMPORT_LIMITS.maxFiles })
   return (
     <Tabs value={tab} onValueChange={(v) => onTab(v as Tab)}>
@@ -116,7 +119,7 @@ function SourceTabs({ tab, onTab, imp }: { tab: Tab; onTab: (t: Tab) => void; im
           <Link2 />
           {t('import.tabs.url')}
         </TabsTrigger>
-        {platform !== 'android' && (
+        {hostDirectories && (
           <TabsTrigger value="dev">
             <SquareTerminal />
             {t('import.tabs.dev')}
@@ -144,11 +147,13 @@ function SourceTabs({ tab, onTab, imp }: { tab: Tab; onTab: (t: Tab) => void; im
           )}
         </PickZone>
       </TabsContent>
-      {(['github', 'url', 'dev'] as const).map((s) => (
-        <TabsContent key={s} value={s}>
-          <RemoteSource source={s} imp={imp} />
-        </TabsContent>
-      ))}
+      {(['github', 'url', 'dev'] as const)
+        .filter((s) => s !== 'dev' || hostDirectories)
+        .map((s) => (
+          <TabsContent key={s} value={s}>
+            <RemoteSource source={s} imp={imp} />
+          </TabsContent>
+        ))}
     </Tabs>
   )
 }

@@ -31,7 +31,6 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <TooltipProvider delayDuration={300}>
-        <SettingsSync />
         {children}
         <Toaster
           position="top-center"
@@ -45,7 +44,7 @@ export function Providers({ children }: { children: ReactNode }) {
 }
 
 /** 设置加载或变化后，同步主题与动画偏好（设置的权威来源在后端）。 */
-function SettingsSync() {
+export function SettingsSync() {
   const { data } = useSettings()
   const setPreference = useTheme((s) => s.setPreference)
   useEffect(() => {

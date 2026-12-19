@@ -61,7 +61,19 @@ function post(prefix: '!' | '@', request: object) {
 }
 
 type Action =
-  'fonts' | 'backup' | 'preview' | 'restore' | 'discard' | 'download' | 'openData' | 'openLogs' | 'folder' | 'rollback'
+  | 'webStatus'
+  | 'startWeb'
+  | 'stopWeb'
+  | 'fonts'
+  | 'backup'
+  | 'preview'
+  | 'restore'
+  | 'discard'
+  | 'download'
+  | 'openData'
+  | 'openLogs'
+  | 'folder'
+  | 'rollback'
 
 export function hostAction(action: Action, value = ''): Promise<string> {
   return new Promise((resolve, reject) => {

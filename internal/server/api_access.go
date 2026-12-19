@@ -11,8 +11,7 @@ import (
 
 const sessionCookie = "aint_session"
 
-// SessionToken 供 HTTP 中间件和宿主文件操作统一校验会话。
-func SessionToken(r *http.Request) string {
+func sessionToken(r *http.Request) string {
 	c, err := r.Cookie(sessionCookie)
 	if err != nil {
 		return ""
@@ -30,10 +29,13 @@ func accessCookie(w http.ResponseWriter, r *http.Request, token string) {
 
 func (s *Server) authStatus(w http.ResponseWriter, r *http.Request) error {
 	enabled := s.d.Access != nil && s.d.Access.Enabled()
-	authenticated := !enabled || s.d.Access.Valid(SessionToken(r))
+	authenticated := s.local != nil || !enabled || s.d.Access.Valid(sessionToken(r))
 	host, _, _ := net.SplitHostPort(s.d.Info.Listen)
 	ip := net.ParseIP(host)
-	writeJSON(w, http.StatusOK, map[string]bool{"enabled": enabled, "authenticated": authenticated, "exposed": ip != nil && !ip.IsLoopback() && !enabled})
+	writeJSON(w, http.StatusOK, map[string]bool{
+		"enabled": enabled, "authenticated": authenticated, "exposed": ip != nil && !ip.IsLoopback() && !enabled,
+		"damaged": s.local != nil && s.d.Access != nil && s.d.Access.Damaged(),
+	})
 	return nil
 }
 
@@ -59,11 +61,13 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 	if s.d.Access != nil {
-		if err := s.d.Access.Logout(SessionToken(r)); err != nil {
+		if err := s.d.Access.Logout(sessionToken(r)); err != nil {
 			return err
 		}
 	}
-	accessCookie(w, r, "")
+	if s.local == nil {
+		accessCookie(w, r, "")
+	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
@@ -79,10 +83,16 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request) error {
 	if s.d.Access == nil {
 		return errs.New(errs.CodeUnavailable, "访问密码服务不可用")
 	}
-	if err := s.d.Access.SetPassword(req.Current, req.Password, false); err != nil {
-		return err
+	if s.local != nil {
+		if err := s.local.SetWebPassword(req.Password); err != nil {
+			return err
+		}
+	} else {
+		if err := s.d.Access.SetPassword(req.Current, req.Password, false); err != nil {
+			return err
+		}
+		accessCookie(w, r, "")
 	}
-	accessCookie(w, r, "")
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
@@ -93,7 +103,9 @@ func (s *Server) revokeSessions(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	accessCookie(w, r, "")
+	if s.local == nil {
+		accessCookie(w, r, "")
+	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

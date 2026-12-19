@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,7 +13,6 @@ import (
 	"github.com/wahhheee/aint/internal/pkg/fsx"
 	"github.com/wahhheee/aint/internal/pkg/ids"
 	"github.com/wahhheee/aint/internal/pkg/jsonx"
-	"github.com/wahhheee/aint/internal/server"
 	"github.com/wahhheee/aint/internal/transfer"
 )
 
@@ -31,26 +29,6 @@ type preview struct {
 	Summary transfer.Summary `json:"summary"`
 }
 
-// 手机备份在打开文档选择器之前验证密码。选择文件期间只保留单次凭证，
-// 切换资料库、修改密码或离开太久后需要重新验证。
-type backupPermit struct {
-	token   string
-	until   time.Time
-	changed <-chan struct{}
-}
-
-func (p backupPermit) valid(value string) bool {
-	if p.token == "" || p.token != value || !time.Now().Before(p.until) {
-		return false
-	}
-	select {
-	case <-p.changed:
-		return false
-	default:
-		return true
-	}
-}
-
 func (n *Native) stagingPath() string { return filepath.Join(n.Dirs.Tmp, "pending.aint.zip") }
 
 func (n *Native) clearStaging() {
@@ -65,22 +43,35 @@ func (n *Native) clearStaging() {
 	n.pending = ""
 }
 
-func (n *Native) authorized(r *http.Request) bool {
-	return n.svc != nil && n.svc.access.Valid(server.SessionToken(r))
+// 浏览器上传会在读取正文期间占用资料库。给普通操作留出完成时间，慢连接不能让
+// 导出一直卡在系统选择器里，也不能占着文件锁阻止应用退出。
+func (n *Native) lockForExport(ctx context.Context) error {
+	if n.gate.TryLock() {
+		return nil
+	}
+	retry := time.NewTicker(25 * time.Millisecond)
+	defer retry.Stop()
+	timeout := time.NewTimer(time.Second)
+	defer timeout.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-timeout.C:
+			return errors.New("仍有请求正在处理，请等待完成或关闭 Web 服务后重试")
+		case <-retry.C:
+			if n.gate.TryLock() {
+				return nil
+			}
+		}
+	}
 }
 
-func (n *Native) Authorized(r *http.Request) bool {
-	n.gate.RLock()
-	defer n.gate.RUnlock()
-	return n.authorized(r)
-}
-
-func (n *Native) Document(r *http.Request, d Document) (string, error) {
+func (n *Native) Document(ctx context.Context, d Document) (string, error) {
 	if !n.documents.TryLock() {
 		return "", errors.New("请等待上一次文件操作完成")
 	}
 	defer n.documents.Unlock()
-	ctx := r.Context()
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
@@ -91,42 +82,37 @@ func (n *Native) Document(r *http.Request, d Document) (string, error) {
 		return "", nil
 	}
 
+	if d.Action == "restore" {
+		if d.Value == "" || d.Value != n.pending {
+			return "", errors.New("预览已失效，请重新选择数据包")
+		}
+		// 先断开网络，再等在途调用退出。慢速上传和事件订阅不能阻止恢复或跨到新库。
+		n.StopWeb()
+	}
 	// 文件选择和预览不影响读取。导入和导出独占业务请求，避免稿件与数据库来自两个时刻。
-	rescue := d.Action == "rescue" || d.Action == "prepareRescue"
-	if d.Action == "restore" || d.Action == "backup" || rescue {
+	switch d.Action {
+	case "backup":
+		if err := n.lockForExport(ctx); err != nil {
+			return "", err
+		}
+		defer n.gate.Unlock()
+	case "restore":
 		n.gate.Lock()
 		defer n.gate.Unlock()
-	} else {
+	default:
 		n.gate.RLock()
 		defer n.gate.RUnlock()
 	}
-	if rescue {
-		// 仅限手机原生备份页的单次导出。即便界面已登录，此入口也要独立验证。
-		if !n.opts.Sandboxed || n.svc == nil {
-			return "", errors.New("不支持此备份方式")
-		}
-		permit := n.permit
-		n.permit = backupPermit{}
-		if d.Action == "prepareRescue" {
-			if err := n.svc.access.VerifyLocal(d.Value); err != nil {
-				return "", err
-			}
-			n.permit = backupPermit{token: ids.New(), until: time.Now().Add(5 * time.Minute), changed: n.svc.access.Changed()}
-			return n.permit.token, nil
-		}
-		if !permit.valid(d.Value) {
-			return "", errors.New("备份确认已失效，请重新验证")
-		}
-	} else if !n.authorized(r) {
-		return "", errors.New("请先解锁 AINT")
+	if n.svc == nil {
+		return "", errors.New("运行时已关闭")
 	}
 	lib := transfer.New(n.db)
 	switch d.Action {
-	case "backup", "rescue":
+	case "backup":
 		if d.Output == nil {
 			return "", errors.New("未选择导出位置")
 		}
-		if err := n.svc.runtime.RequireIdle(); err != nil {
+		if err := n.svc.api.Runtime.RequireIdle(); err != nil {
 			return "", err
 		}
 		return "ok", lib.Write(ctx, d.Output)
@@ -135,7 +121,7 @@ func (n *Native) Document(r *http.Request, d Document) (string, error) {
 		if !ok || !ids.Valid(versionID) || d.Output == nil {
 			return "", errors.New("作品版本无效")
 		}
-		return "ok", n.svc.works.Export(ctx, workID, versionID, d.Output)
+		return "ok", n.svc.api.Works.Export(ctx, workID, versionID, d.Output)
 	case "rollback":
 		path, err := lib.Previous()
 		if err != nil {
@@ -153,12 +139,9 @@ func (n *Native) Document(r *http.Request, d Document) (string, error) {
 		}
 		return n.preview(ctx, d.Input)
 	case "restore":
-		if d.Value == "" || d.Value != n.pending {
-			return "", errors.New("预览已失效，请重新选择数据包")
-		}
 		// 确认号只使用一次，包括当前存在生成任务、无法取得独占访问权的情况。
 		defer n.clearStaging()
-		if err := n.svc.runtime.RequireIdle(); err != nil {
+		if err := n.svc.api.Runtime.RequireIdle(); err != nil {
 			return "", err
 		}
 		// 完成后重建运行时，丢弃旧模型连接、作品编译缓存、事件游标和存档会话。

@@ -101,6 +101,10 @@ internal class Documents(
                         }
                     }
                 }.header
+                if (request.action == "restore") {
+                    // 切换资料库会主动断开浏览器。确认失败时以核心中的实际监听状态为准。
+                    runCatching { WebService.execute(activity.applicationContext, engine, "webStatus") }
+                }
                 if (response.has("error")) finish(request, response.getString("error"), true)
                 else finish(request, response.optString("value"))
             } catch (_: IOException) {

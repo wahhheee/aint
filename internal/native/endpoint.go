@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/cookiejar"
 	"net/url"
 	"path"
 	"regexp"
@@ -19,21 +18,13 @@ const Origin = "https://aint.invalid"
 
 type Endpoint struct {
 	handler http.Handler
-	cookies *cookiejar.Jar
 }
 
 func New(handler http.Handler) *Endpoint {
-	jar, _ := cookiejar.New(nil)
-	return &Endpoint{handler: handler, cookies: jar}
+	return &Endpoint{handler: handler}
 }
 
-// Session 只向同一进程中的宿主操作提供认证信息，页面无权读取会话 Cookie。
-func (e *Endpoint) Session(ctx context.Context) *http.Request {
-	r, _ := e.request(ctx, http.MethodGet, "/", nil)
-	return r
-}
-
-// 该地址仅用作进程内路由的 Host 和会话键，永远不会传给 HTTP 客户端。
+// 该地址只用作进程内路由的 Host，永远不会传给 HTTP 客户端。
 const local = "https://localhost"
 
 func (e *Endpoint) request(ctx context.Context, method, path string, body io.Reader) (*http.Request, error) {
@@ -45,9 +36,6 @@ func (e *Endpoint) request(ctx context.Context, method, path string, body io.Rea
 		return nil, fmt.Errorf("无效的本机路径")
 	}
 	r.RemoteAddr = "127.0.0.1:0"
-	for _, cookie := range e.cookies.Cookies(r.URL) {
-		r.AddCookie(cookie)
-	}
 	return r, nil
 }
 
@@ -58,10 +46,6 @@ func (e *Endpoint) serve(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 	e.handler.ServeHTTP(w, r)
-	if w.Header().Get("Set-Cookie") != "" {
-		response := http.Response{Header: w.Header()}
-		e.cookies.SetCookies(r.URL, response.Cookies())
-	}
 }
 
 // Resource 是交给 WebView 的资源。保留内容类型和 CSP，避免素材被提升为可执行文档。
