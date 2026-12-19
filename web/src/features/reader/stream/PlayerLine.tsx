@@ -28,7 +28,7 @@ export function PlayerLine({ item, commands }: { item: InputItem; commands?: Com
         {isOOC ? t('reader.ooc') : t('reader.you')}
         {item.mode && <span className={cn('ml-1', modeStyle && `mk-${modeStyle}`)}>（{item.mode}）</span>}
       </span>
-      <span className="min-w-0 break-words whitespace-pre-wrap text-ink">
+      <span className="min-w-0 break-words whitespace-pre-wrap text-ink select-text">
         {item.text}
         {item.attachments && item.attachments.length > 0 && (
           <span className="mt-1.5 flex flex-wrap gap-1.5">

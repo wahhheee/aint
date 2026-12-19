@@ -48,10 +48,29 @@ internal sealed class CoreClient : IAsyncDisposable
         start.ArgumentList.Add("__desktop");
         foreach (var arg in args) start.ArgumentList.Add(arg);
         process = Process.Start(start) ?? throw new IOException("无法启动 AINT 核心");
-        errors = process.StandardError.ReadToEndAsync();
         // 匿名管道在 Windows 上可能同步阻塞。读写各自在后台排队，窗口线程不等待磁盘或模型。
+        errors = Task.Run(DrainErrorsAsync);
         writer = Task.Run(WriteAsync);
         reader = Task.Run(ReadAsync);
+    }
+
+    private async Task<string> DrainErrorsAsync()
+    {
+        // 只保留退出原因。长时间运行时不能在窗口进程里累积整份日志。
+        const int limit = 4096;
+        var tail = new StringBuilder(limit);
+        var buffer = new char[1024];
+        try
+        {
+            int count;
+            while ((count = await process.StandardError.ReadAsync(buffer)) != 0)
+            {
+                tail.Append(buffer, 0, count);
+                if (tail.Length > limit) tail.Remove(0, tail.Length - limit);
+            }
+        }
+        catch (IOException) { }
+        return tail.ToString().Trim();
     }
 
     public void Post(Header header, byte[]? data = null)
@@ -138,7 +157,7 @@ internal sealed class CoreClient : IAsyncDisposable
         }
         catch (EndOfStreamException)
         {
-            var reason = (await errors).Trim();
+            var reason = await errors;
             Fail(new IOException(string.IsNullOrEmpty(reason) ? "AINT 核心已停止运行" : reason));
         }
         catch (Exception ex) { Fail(ex); }

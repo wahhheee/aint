@@ -17,7 +17,7 @@ import { NavLink, useLocation, useNavigate, useParams } from 'react-router'
 import { PageHeader } from '@/components/common/PageHeader'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
-import { native } from '@/platform/bridge'
+import { native, platform } from '@/platform/bridge'
 import { useWindowTitle } from '@/platform/navigation'
 
 import { BackgroundSection } from './sections/BackgroundSection'
@@ -64,14 +64,16 @@ export function SettingsPage() {
       {listing || wide ? (
         <PageHeader title={t('settings.title')} className="lg:mb-10" />
       ) : (
-        <button
-          type="button"
-          className="mb-3 -ml-3 flex h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink-muted hover:bg-hover"
-          onClick={back}
-        >
-          <ArrowLeft size={19} />
-          {t('settings.back')}
-        </button>
+        platform !== 'windows' && (
+          <button
+            type="button"
+            className="mb-3 -ml-3 flex h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink-muted hover:bg-hover"
+            onClick={back}
+          >
+            <ArrowLeft size={19} />
+            {t('settings.back')}
+          </button>
+        )
       )}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[184px_minmax(0,680px)] lg:gap-14">
         {(wide || listing) && <SettingsMenu current={wide ? current : undefined} />}

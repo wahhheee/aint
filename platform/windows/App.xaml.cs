@@ -8,6 +8,9 @@ namespace Aint;
 public partial class App : Application
 {
     private EventWaitHandle? activate;
+    private EventWaitHandle? activated;
+    private Mutex? lifetime;
+    private bool owner;
     private RegisteredWaitHandle? registration;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -30,21 +33,20 @@ public partial class App : Application
             data = Path.TrimEndingDirectorySeparator(data);
             args.AddRange(["--data", data]);
             var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(data.ToUpperInvariant())));
-            // 同目录的第二次双击只唤醒窗口。实际的跨程序互斥仍由核心的数据目录锁负责。
-            activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\AINT-" + key, out bool first);
-            if (!first)
+            if (!AcquireInstance(@"Local\AINT-" + key))
             {
-                activate.Set();
                 Shutdown();
                 return;
             }
             var window = new MainWindow(data, args);
             MainWindow = window;
-            registration = ThreadPool.RegisterWaitForSingleObject(activate, (_, _) =>
+            registration = ThreadPool.RegisterWaitForSingleObject(activate!, (_, _) =>
                 Dispatcher.InvokeAsync(() =>
                 {
+                    if (window.IsClosing) return;
                     if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
                     window.Activate();
+                    activated!.Set();
                 }), null, Timeout.Infinite, false);
             window.Show();
         }
@@ -55,10 +57,34 @@ public partial class App : Application
         }
     }
 
+    // 退出中的旧窗口已不能响应激活。等它释放资料库后接手，避免把快速重开误判为重复启动。
+    private bool AcquireInstance(string name)
+    {
+        lifetime = new Mutex(false, name + "-owner");
+        activate = new EventWaitHandle(false, EventResetMode.AutoReset, name);
+        activated = new EventWaitHandle(false, EventResetMode.AutoReset, name + "-ack");
+        try
+        {
+            if (!lifetime.WaitOne(0))
+            {
+                activate.Set();
+                if (WaitHandle.WaitAny([lifetime, activated], TimeSpan.FromSeconds(16)) != 0) return false;
+            }
+        }
+        catch (AbandonedMutexException) { /* 前一实例异常退出，当前线程已取得互斥量。 */ }
+        activate.Reset();
+        activated.Reset();
+        owner = true;
+        return true;
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         registration?.Unregister(null);
+        if (owner) lifetime?.ReleaseMutex();
+        lifetime?.Dispose();
         activate?.Dispose();
+        activated?.Dispose();
         base.OnExit(e);
     }
 }

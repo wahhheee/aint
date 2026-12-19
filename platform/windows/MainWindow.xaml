@@ -2,8 +2,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
     Title="AINT" Icon="app.ico" Width="1180" Height="800" MinWidth="480" MinHeight="420"
-    WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
-    Background="#FAFAF8" Foreground="#19191B" UseLayoutRounding="True"
+    WindowStyle="SingleBorderWindow" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+    Background="#FAFAF8" Foreground="#19191B" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display"
     FontFamily="Segoe UI Variable Text,Microsoft YaHei UI" FontSize="12"
     Loaded="OnLoaded" Closing="OnClosing" StateChanged="UpdateState">
   <Window.Resources>
@@ -43,12 +43,19 @@
   <Grid x:Name="Layout">
     <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/></Grid.RowDefinitions>
     <DockPanel>
-      <Image Source="app.ico" Margin="14,0,10,0" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <Image Source="app.ico" Margin="14,0,8,0" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
       <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
         <Button Content="&#xE921;" AutomationProperties.Name="最小化" ToolTip="最小化" Click="Minimize"/>
         <Button x:Name="MaximizeButton" Content="&#xE922;" AutomationProperties.Name="最大化" Click="ToggleMaximize"/>
         <Button Content="&#xE8BB;" Tag="Close" AutomationProperties.Name="关闭" ToolTip="关闭 (Alt+F4)" Click="Exit"/>
       </StackPanel>
+      <Button x:Name="SidebarButton" Width="36" IsEnabled="False" Click="ToggleSidebar"
+              AutomationProperties.Name="切换侧栏" ToolTip="切换侧栏 (Ctrl+B)">
+        <Grid Width="16" Height="14">
+          <Rectangle Stroke="{Binding Foreground, ElementName=SidebarButton}" RadiusX="2" RadiusY="2"/>
+          <Border Margin="5,1,0,1" Width="1" HorizontalAlignment="Left" Background="{Binding Foreground, ElementName=SidebarButton}"/>
+        </Grid>
+      </Button>
       <Button x:Name="BackButton" Width="36" FontSize="13" Content="&#xE72B;" IsEnabled="False"
               AutomationProperties.Name="后退" ToolTip="后退 (Alt+←)" Click="Back"/>
       <Button x:Name="ForwardButton" Width="36" FontSize="13" Content="&#xE72A;" IsEnabled="False"

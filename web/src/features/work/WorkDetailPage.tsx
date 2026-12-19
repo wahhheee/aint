@@ -1,6 +1,7 @@
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useWindowTitle } from '@/platform/navigation'
+import { platform } from '@/platform/bridge'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
@@ -158,7 +159,7 @@ function Breadcrumb({ title, draftOnly }: { title?: string; draftOnly?: boolean 
         to={draftOnly ? '/studio' : '/'}
         className="-ml-3 flex h-full items-center gap-2 rounded-lg px-3 text-ink-muted transition-colors hover:bg-hover hover:text-ink sm:mr-[-0.75rem]"
       >
-        <ArrowLeft size={19} className="sm:hidden" />
+        {platform !== 'windows' && <ArrowLeft size={19} className="sm:hidden" />}
         {t(draftOnly ? 'nav.studio' : 'nav.library')}
       </Link>
       {title && (

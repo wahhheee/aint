@@ -33,7 +33,7 @@ import { useTitleOnExit } from './useTitleOnExit'
 import { useReaderSession } from './useReaderSession'
 import { useReadingStyle } from './useReadingStyle'
 import { useTurnActions } from './useTurnActions'
-import { useWindowTitle } from '@/platform/navigation'
+import { useWindowSidebar, useWindowTitle } from '@/platform/navigation'
 
 export function ReaderPage() {
   const { saveId = '' } = useParams()
@@ -129,6 +129,7 @@ function ReaderView({
   const [mobileIndexOpen, setMobileIndexOpen] = useState(false)
   const indexOpen = desktop ? turnIndexOpen : mobileIndexOpen
   const setIndexOpen = desktop ? setTurnIndexOpen : setMobileIndexOpen
+  useWindowSidebar(t(indexOpen ? 'reader.collapseTurnIndex' : 'reader.expandTurnIndex'), () => setIndexOpen(!indexOpen))
   const indexTriggerRef = useRef<HTMLButtonElement>(null)
   // 进入桌面布局时收起移动端抽屉，桌面目录偏好独立保留。
   if (desktop && mobileIndexOpen) setMobileIndexOpen(false)

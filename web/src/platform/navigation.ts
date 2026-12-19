@@ -1,14 +1,24 @@
-import { useEffect } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { native, platform, tellHost } from './bridge'
 
-/** 阅读和编辑共用路由拦截器。先让最上层浮层处理退出，避免系统返回跳过保存提示。 */
-function dismissOverlay() {
-  const overlay = document.querySelector(
+function topOverlay() {
+  return document.querySelector(
     '[role="dialog"][data-state="open"], [role="alertdialog"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"], [data-slot="popover-content"][data-state="open"]',
   )
-  if (!overlay) return false
+}
+
+function closeDrawer() {
+  const scrim = document.querySelector<HTMLButtonElement>('.shelf-scrim, .tree-scrim')
+  scrim?.click()
+  return !!scrim
+}
+
+/** 阅读和编辑共用路由拦截器。先让最上层浮层处理退出，避免系统返回跳过保存提示。 */
+function dismissOverlay() {
+  const overlay = topOverlay()
+  if (!overlay) return closeDrawer()
   const target = document.activeElement ?? overlay
   target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   return true
@@ -41,6 +51,10 @@ export function useHostNavigation() {
     }
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.repeat || e.shiftKey || e.metaKey) return
+      if (e.key === 'Escape' && !topOverlay() && closeDrawer()) {
+        e.preventDefault()
+        return
+      }
       if (e.altKey && e.key === 'ArrowLeft') {
         e.preventDefault()
         back()
@@ -74,4 +88,34 @@ export function useWindowTitle(title?: string) {
     tellHost('title', label)
     return () => tellHost('title', 'AINT')
   }, [title])
+}
+
+/** 一个页面只有一个活动侧栏，标题栏与键盘始终操作同一目标。 */
+export function useWindowSidebar(label: string, toggle: () => void) {
+  const run = useEffectEvent(() => {
+    if (!document.querySelector('[role="dialog"]:not(:has(#reader-turn-index)), [role="alertdialog"], [role="menu"]'))
+      toggle()
+  })
+  useEffect(() => {
+    if (platform !== 'windows') return
+    tellHost('sidebar', label)
+    const command = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== 'sidebar') return
+      e.preventDefault()
+      run()
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.isComposing || !e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return
+      if (e.key.toLowerCase() !== 'b') return
+      e.preventDefault()
+      run()
+    }
+    window.addEventListener('aint:command', command)
+    window.addEventListener('keydown', key)
+    return () => {
+      window.removeEventListener('aint:command', command)
+      window.removeEventListener('keydown', key)
+      tellHost('sidebar', '')
+    }
+  }, [label])
 }

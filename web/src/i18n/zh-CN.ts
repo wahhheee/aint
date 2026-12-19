@@ -40,6 +40,8 @@ const zhCN = {
     records: '试玩记录',
     back: '返回编辑',
     files: '作品文件',
+    hideTree: '收起文件树',
+    showTree: '展开文件树',
     help: '写法提示',
     version: '生成书架版本',
     created: '已生成书架版本',

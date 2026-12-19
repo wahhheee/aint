@@ -13,41 +13,48 @@ public partial class MainWindow : Window
     private const string Origin = "https://aint.invalid/";
     private readonly string data;
     private readonly string[] args;
+    private readonly Task<CoreWebView2Environment> webEnvironment;
     private CoreClient? client;
     private int page;
     private readonly DispatcherTimer startup = new() { Interval = TimeSpan.FromSeconds(30) };
-    private bool dirty, closing, closed, failed, choosing;
+    private bool dirty, closing, failed, choosing;
+    internal bool IsClosing => closing;
     private record Command(int Id, string Action, string Value);
 
     public MainWindow(string data, IEnumerable<string> args)
     {
         this.data = data;
         this.args = args.ToArray();
+        // 提前启动浏览器进程，与窗口布局并行。控制器仍待窗口加载后才绑定。
+        webEnvironment = CreateEnvironment(data);
         InitializeComponent();
         Width = Math.Min(Width, SystemParameters.WorkArea.Width * .9);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height * .9);
         RestoreWindow();
     }
 
+    private static async Task<CoreWebView2Environment> CreateEnvironment(string data) =>
+        await CoreWebView2Environment.CreateAsync(null, Path.Combine(data, "cache", "WebView2"));
+
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         try
         {
-            client = new CoreClient(args);
-            client.Message += (source, message) => Dispatcher.InvokeAsync(() => Post(source, message));
-            client.Disconnected += error => Dispatcher.InvokeAsync(() => Fail(error));
-            await client.Ready;
-            if (closing) return;
-            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(data, "cache", "WebView2"));
-            if (closing) return;
-            await Web.EnsureCoreWebView2Async(environment);
-            if (closing) return;
-            var view = Web.CoreWebView2;
             startup.Tick += (_, _) =>
             {
                 startup.Stop();
                 Fail("应用界面未能完成加载。请确认两个程序文件来自同一版本，再重新打开 AINT。");
             };
+            startup.Start();
+            client = new CoreClient(args);
+            client.Message += (source, message) => Dispatcher.InvokeAsync(() => Post(source, message));
+            client.Disconnected += error => Dispatcher.InvokeAsync(() => Fail(error));
+            // 核心打开资料库时并行初始化 WebView2，不让两个进程串行等待。
+            var environment = await webEnvironment;
+            if (closing) return;
+            await Task.WhenAll(client.Ready, Web.EnsureCoreWebView2Async(environment));
+            if (closing) return;
+            var view = Web.CoreWebView2;
             view.Settings.AreDevToolsEnabled = false;
             view.Settings.AreBrowserAcceleratorKeysEnabled = false;
             view.Settings.AreHostObjectsAllowed = false;
@@ -73,6 +80,7 @@ public partial class MainWindow : Window
                 else if (nav.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
                     Dispatcher.InvokeAsync(() => Fail("页面载入失败，请重新打开应用。"));
             };
+            view.DOMContentLoaded += (_, _) => ShowContent();
             view.HistoryChanged += (_, _) =>
             {
                 BackButton.IsEnabled = view.CanGoBack;
@@ -169,6 +177,7 @@ public partial class MainWindow : Window
                 Title = command.Value;
                 break;
             case "dirty": dirty = command.Value == "1"; break;
+            case "sidebar": SidebarLabel(command.Value); break;
             case "theme": SetTheme(command.Value == "dark"); break;
             case "minimize": SystemCommands.MinimizeWindow(this); break;
             default:
@@ -201,26 +210,35 @@ public partial class MainWindow : Window
         Close();
     }
 
-    private async void OnClosing(object? sender, CancelEventArgs e)
+    private void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (closed) return;
-        e.Cancel = true;
         if (closing) return;
         if (!failed && choosing)
         {
+            e.Cancel = true;
             MessageBox.Show(this, "请等待当前文件操作完成后再关闭。", "AINT");
             return;
         }
         if (!failed && dirty && MessageBox.Show(this, "有改动尚未保存，仍要关闭 AINT 吗？", "AINT",
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            e.Cancel = true;
+            return;
+        }
         closing = true;
         startup.Stop();
         SaveWindow();
-        Hide();
-        await Dispatcher.Yield();
-        Web.Dispose();
-        if (client != null) await client.DisposeAsync();
-        closed = true;
-        Close();
+    }
+
+    protected override async void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        // 让系统完成原生关闭动效。持有实例锁直到写入和模板进程全部收尾。
+        try
+        {
+            Web.Dispose();
+            if (client != null) await client.DisposeAsync();
+        }
+        finally { Application.Current.Shutdown(); }
     }
 }

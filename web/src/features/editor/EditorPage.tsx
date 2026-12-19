@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button'
 import { confirmAction } from '@/components/common/confirm'
 import { NewGameDialog } from '@/features/save/NewGameDialog'
 import { useMediaQuery } from '@/lib/useMediaQuery'
+import { platform } from '@/platform/bridge'
+import { useWindowSidebar } from '@/platform/navigation'
 
 import { useFolderExpansion } from './useFolderExpansion'
 import { useEditorViewport } from './useEditorViewport'
@@ -56,6 +58,13 @@ function Workspace({ id }: { id: string }) {
   const [moving, setMoving] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
   const [treeOpen, setTreeOpen] = useState(false)
+  const [treeCollapsed, setTreeCollapsed] = useState(() => localStorage.getItem('aint.files') === 'compact')
+  const showTree = mobile ? treeOpen : !treeCollapsed
+  useWindowSidebar(t(showTree ? 'editor.hideTree' : 'editor.showTree'), () => {
+    if (mobile) return setTreeOpen(!treeOpen)
+    localStorage.setItem('aint.files', treeCollapsed ? 'expanded' : 'compact')
+    setTreeCollapsed(!treeCollapsed)
+  })
 
   const [guide, setGuide] = useState<{ chapter: string; field: string } | null>(null)
   const [problemsOpen, setProblemsOpen] = useState(() => new URLSearchParams(location.search).has('problems'))
@@ -312,19 +321,23 @@ function Workspace({ id }: { id: string }) {
   return (
     <main className="editor-workspace" ref={workspace}>
       <header className="editor-top">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('editor.backToStudio')}
-          onClick={() =>
-            void run(async () => {
-              await navigate('/studio')
-            })
-          }
-        >
-          <ArrowLeft />
-        </Button>
-        <b className="hidden font-serif text-xl sm:inline">AINT</b>
+        {platform !== 'windows' && (
+          <>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('editor.backToStudio')}
+              onClick={() =>
+                void run(async () => {
+                  await navigate('/studio')
+                })
+              }
+            >
+              <ArrowLeft />
+            </Button>
+            <b className="hidden font-serif text-xl sm:inline">AINT</b>
+          </>
+        )}
         <h1 title={snapshot.draft?.directory} className="min-w-0 flex-1 truncate font-serif">
           {snapshot.draft?.title}
         </h1>
@@ -351,7 +364,7 @@ function Workspace({ id }: { id: string }) {
         {treeOpen && mobile && (
           <button className="tree-scrim" aria-label={t('editor.close')} onClick={() => setTreeOpen(false)} />
         )}
-        <nav className={'editor-tree ' + (treeOpen ? 'tree-open' : '')}>
+        <nav className={'editor-tree ' + (treeOpen ? 'tree-open' : '')} hidden={!showTree}>
           {snapshot.draft && (
             <FileTree
               folders={folders}
@@ -372,10 +385,12 @@ function Workspace({ id }: { id: string }) {
         </nav>
         <section className="flex min-w-0 flex-1 flex-col">
           <div className="editor-tools">
-            <Button className="md:hidden" size="sm" variant="ghost" onClick={() => setTreeOpen(true)}>
-              <FolderOpen />
-              {t('editor.menu')}
-            </Button>
+            {platform !== 'windows' && (
+              <Button className="md:hidden" size="sm" variant="ghost" onClick={() => setTreeOpen(true)}>
+                <FolderOpen />
+                {t('editor.menu')}
+              </Button>
+            )}
             <EditorTabs
               tabs={snapshot.tabs}
               active={snapshot.file?.path}

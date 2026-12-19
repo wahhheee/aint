@@ -27,7 +27,7 @@ export function workTagCSS(tags: TagDef[]): string {
     if (s.size) decl.push(`font-size:${clamp(s.size, 0.8, 1.6)}em`)
     if (s.letter_spacing) decl.push(`letter-spacing:${clamp(s.letter_spacing, 0, 0.5)}em`)
     if (s.opacity !== undefined) decl.push(`opacity:${clamp(s.opacity, 0.3, 1)}`)
-    if (s.font === 'mono') decl.push('font-family:ui-monospace,monospace')
+    if (s.font === 'mono') decl.push('font-family:var(--font-code)')
     else if (s.font === 'heading' || s.font === 'body') decl.push('font-family:var(--reading-font)')
     rules.push(`.work-root .mk-${t.name}{${decl.join(';')}}`)
 

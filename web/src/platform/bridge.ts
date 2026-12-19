@@ -75,7 +75,10 @@ export function hostAction(action: Action, value = ''): Promise<string> {
   })
 }
 
-export function tellHost(action: 'theme' | 'title' | 'dirty' | 'minimize' | 'ready' | 'saveRoute', value = '') {
+export function tellHost(
+  action: 'theme' | 'title' | 'dirty' | 'minimize' | 'ready' | 'saveRoute' | 'sidebar',
+  value = '',
+) {
   if (native) post('@', { id: 0, action, value })
 }
 

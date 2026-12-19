@@ -58,10 +58,13 @@ public partial class MainWindow
         {
             CaptionHeight = 38,
             ResizeBorderThickness = new Thickness(6),
-            CornerRadius = new CornerRadius(0),
-            GlassFrameThickness = new Thickness(0),
+            // 保留系统边框和 DWM 合成。厚度全为零会让 WPF 设置矩形窗口区域，失去系统圆角。
+            GlassFrameThickness = new Thickness(1),
             UseAeroCaptionButtons = false
         });
+        const int dwmWindowCornerPreference = 33;
+        int round = 2;
+        DwmSetWindowAttribute(source.Handle, dwmWindowCornerPreference, ref round, sizeof(int));
         UpdateState(this, EventArgs.Empty);
         SetTheme(dark);
     }
@@ -72,7 +75,7 @@ public partial class MainWindow
     private void SetTheme(bool night)
     {
         dark = night;
-        var paper = night ? Color.FromRgb(0, 0, 0) : Color.FromRgb(250, 250, 248);
+        var paper = night ? Color.FromRgb(13, 13, 14) : Color.FromRgb(250, 250, 248);
         Background = new SolidColorBrush(paper);
         Foreground = new SolidColorBrush(night ? Color.FromRgb(236, 233, 227) : Color.FromRgb(25, 25, 27));
         Web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(paper.R, paper.G, paper.B);
@@ -134,6 +137,13 @@ public partial class MainWindow
     }
     private void Minimize(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
     private void Exit(object sender, RoutedEventArgs e) => Close();
+    private void ToggleSidebar(object sender, RoutedEventArgs e) => SendCommand("sidebar");
+    private void SidebarLabel(string label)
+    {
+        SidebarButton.IsEnabled = !string.IsNullOrEmpty(label);
+        SidebarButton.ToolTip = SidebarButton.IsEnabled ? label + " (Ctrl+B)" : null;
+        AutomationProperties.SetName(SidebarButton, SidebarButton.IsEnabled ? label : "切换侧栏");
+    }
     private void Back(object sender, RoutedEventArgs e) => SendCommand("back");
     private void Forward(object sender, RoutedEventArgs e) => SendCommand("forward");
 }

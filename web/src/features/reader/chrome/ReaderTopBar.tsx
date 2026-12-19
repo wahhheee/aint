@@ -1,3 +1,4 @@
+import { platform } from '@/platform/bridge'
 import {
   ArrowLeft,
   BookMarked,
@@ -77,29 +78,33 @@ export function ReaderTopBar({
 
   return (
     <header className="relative z-10 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-2 py-2 sm:h-14 sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
-      <IconButton
-        label={t(save?.trial_hash ? 'editor.back' : 'reader.backToLibrary')}
-        asLink={save?.trial_hash ? '/edit/' + encodeURIComponent(save.work_id) : '/'}
-      >
-        <ArrowLeft />
-      </IconButton>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            ref={indexTriggerRef}
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('reader.turnIndex')}
-            aria-expanded={indexOpen}
-            aria-controls="reader-turn-index"
-            className={indexOpen ? 'bg-selected text-gold-text' : undefined}
-            onClick={onToggleIndex}
+      {platform !== 'windows' && (
+        <>
+          <IconButton
+            label={t(save?.trial_hash ? 'editor.back' : 'reader.backToLibrary')}
+            asLink={save?.trial_hash ? '/edit/' + encodeURIComponent(save.work_id) : '/'}
           >
-            <PanelLeft />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t(indexOpen ? 'reader.collapseTurnIndex' : 'reader.expandTurnIndex')}</TooltipContent>
-      </Tooltip>
+            <ArrowLeft />
+          </IconButton>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                ref={indexTriggerRef}
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('reader.turnIndex')}
+                aria-expanded={indexOpen}
+                aria-controls="reader-turn-index"
+                className={indexOpen ? 'bg-selected text-gold-text' : undefined}
+                onClick={onToggleIndex}
+              >
+                <PanelLeft />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t(indexOpen ? 'reader.collapseTurnIndex' : 'reader.expandTurnIndex')}</TooltipContent>
+          </Tooltip>
+        </>
+      )}
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate font-serif text-[15px] font-semibold tracking-[0.06em] text-ink">
           {save?.trial_hash && <span className="mr-2 text-gold-text">{t('editor.trial')}</span>}

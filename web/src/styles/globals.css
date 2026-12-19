@@ -128,6 +128,31 @@
   color-scheme: dark;
 }
 
+/* Windows 标题栏与页面共用这张底色，深色模式仍为卡片保留一层亮度差。 */
+:root.dark[data-platform='windows'] {
+  --paper: #0d0d0e;
+  --paper-raised: #171719;
+  --paper-sunken: #202023;
+  --paper-overlay: #1c1c1f;
+  --segment: #303034;
+}
+
+:root[data-platform] {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* 仅允许用户选择输入、正文和可复制的输出。编辑器的文件拖动不属于文本选择。 */
+:root[data-platform] body {
+  user-select: none;
+}
+:root[data-platform] :where(input, textarea, [contenteditable='true'], pre, .prose-book, .cm-content, .select-text) {
+  user-select: text;
+}
+:root[data-platform] :where(button, [role='button'], nav, a, img, svg):not([draggable='true']) {
+  -webkit-user-drag: none;
+}
+
 /* ---------------------------------------------------------------- Tailwind 主题 */
 
 @theme inline {

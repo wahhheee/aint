@@ -107,6 +107,26 @@
   .shelf-content {
     padding: 20px 22px 46px;
   }
+  :root[data-platform='windows'] .shelf-nav[data-compact='false'] {
+    position: absolute;
+    z-index: 31;
+    inset: 0 auto 0 0;
+    width: min(78vw, 226px);
+  }
+  :root[data-platform='windows']
+    .shelf-nav[data-compact='false']
+    :is(.shelf-works, .shelf-nav-label, .shelf-nav-heading) {
+    display: flex;
+  }
+  .shelf-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: rgb(0 0 0 / 35%);
+  }
+  .shelf-scrim ~ .shelf-scroll {
+    margin-left: 60px;
+  }
 }
 
 /* 竖屏下软键盘会压低视口高度，不能因此把底部导航切到侧边。 */
@@ -165,17 +185,14 @@
   }
 }
 
-:root[data-platform] {
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior: none;
-}
-:root[data-platform] :is(button, [role='button'], nav, a, img, input[type='button']) {
-  user-select: none;
-  -webkit-user-drag: none;
-}
 :root[data-platform='windows'] .shelf-scroll {
-  background-color: var(--paper-raised);
   border-top: 1px solid var(--rule);
+}
+:root[data-platform='windows'] .shelf-nav-heading {
+  margin: 3px 12px 8px;
+}
+:root[data-platform='windows'] .shelf-nav[data-compact='true'] .shelf-nav-heading {
+  display: none;
 }
 :root[data-platform='android'] .scroll-stable {
   scrollbar-gutter: auto;
