@@ -160,3 +160,6 @@
 | D-76 | 应用通过匿名管道连接独立 Go 核心，保留原有业务处理器并在连接时核对协议版本。Android 让系统加载独立可执行文件以正确识别内存页大小，模板仍在单独进程执行。 | `internal/hostpipe/`、`internal/native/`、`cmd/aint-mobile/` |
 | D-77 | 跨设备使用独立版本的数据包保存作品版本和完整存档树，导入前预览并保留一份可恢复的备份。密钥引用、本机授权和目录链接各自留在本机。 | `internal/transfer/`、`internal/app/documents.go` |
 | D-78 | Android 进入后台尝试停止生成，回前台由玩家决定是否继续。提供独立于 WebView 的系统备份入口。创作中的未保存文件在本机另存恢复副本，正式保存仍检查原稿冲突。 | `platform/android/`、`web/src/features/` |
+| D-79 | 密码只保护浏览器访问。独立服务和应用开启的服务都按浏览器会话鉴权，宿主经独立处理器直接访问。共享仅在本次运行生效，整库替换时断开。 | `internal/app/web.go`、`internal/server/` |
+| D-80 | 补充 D-78。Android 用户启用共享时由前台服务管理监听，应用退到后台仍允许浏览器操作。服务停止且应用不可见时中断生成，不在进程重建时自动恢复监听或重发请求。 | `platform/android/`、`internal/app/native.go` |
+| D-81 | Windows 使用逐屏 DPI、系统合成边框与工作区像素坐标。标题栏承载前后导航与当前页面的侧栏入口。三个字体族可单独覆盖，仅保存在该电脑的本机配置中。 | `platform/windows/`、`web/src/platform/` |

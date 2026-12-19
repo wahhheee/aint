@@ -9,6 +9,7 @@ AINT 的主要入口是 Windows 窗口和 Android Activity。二者都能离线�
 | 标题栏、窗口、单实例 | [App.xaml.cs](../platform/windows/App.xaml.cs)、[MainWindow.xaml](../platform/windows/MainWindow.xaml)、[Caption.cs](../platform/windows/Caption.cs) | 恢复屏幕位置、分屏、缩放、Alt+F4、不同数据目录 |
 | 系统栏、返回键与生命周期 | [MainActivity.kt](../platform/android/src/main/kotlin/io/github/wahhheee/aint/MainActivity.kt)、[LocalView.kt](../platform/android/src/main/kotlin/io/github/wahhheee/aint/LocalView.kt) | 键盘、对话框、后台中断、被回收后重启 |
 | 页面和布局 | [路由](../web/src/app/router.tsx)、[导航](../web/src/platform/navigation.ts)、[界面功能](../web/src/features) | 浏览器根路径、本机 `/app`、前进后退、窄屏 |
+| 本机身份与可选 Web 服务 | [监听生命周期](../internal/app/web.go)、[认证](../internal/server/api_access.go)、[应用开关](../web/src/features/settings/sections/WebServiceGroup.tsx)、[Android 前台服务](../platform/android/src/main/kotlin/io/github/wahhheee/aint/WebService.kt) | 本机直达、浏览器会话、停服、权限拒绝、导入时断开 |
 | 业务操作、事件和错误 | [Go 路由](../internal/server/routes.go)、[客户端](../web/src/api) | 同一套处理器经过本机通道和 HTTP 都能使用 |
 | 文件选择和新宿主能力 | [页面消息](../web/src/platform/bridge.ts)、[Windows 选择器](../platform/windows/Documents.cs)、[Android 选择器](../platform/android/src/main/kotlin/io/github/wahhheee/aint/Documents.kt) | 取消、未授权、无空间、文档提供方中断、恢复后旧回调 |
 | 存档迁移与离线工具 | [本机文档](../internal/app/documents.go)、[数据包](../internal/transfer)、[命令行](../internal/cli) | 全新库、旧库、跨驱动往返、损坏包回滚 |
@@ -30,18 +31,26 @@ aint-cli.exe                               libaint.so（独立 PIE 可执行文�
         SQLite、blob、模板子进程           internal/transfer
 ```
 
-- `app.wire` 是装配入口。窗口进程不打开 SQLite，核心不弹对话框。普通请求交给已有的 `http.Handler`，宿主模式不绑定 TCP 端口。HTTP 状态、请求编号和 SSE 事件保持兼容。浏览器开发和可选局域网服务才通过 `serve` 启动监听器。
-- `https://aint.invalid/app` 及其子路径统一指向嵌入的入口文档。子路径由 React Router 解释，应用内跳转使用 `Link` 和 `navigate`。资源路径从源地址根目录起算。`internal/native/endpoint.go` 仅放行构建资源、图标、允许的图片字体和稿件预览。外部页面、素材和任意 API 不能取得页面消息端口。会话 Cookie 和密钥留在 Go 端，页面只接收业务结果。
-- 父进程使用标准输入输出独占管道。每帧以两个小端 uint32 指明 UTF-8 JSON 头及二进制负载长度，头部至多 256 KiB，单帧数据至多 256 MiB。诊断写标准错误。核心以 `ready` 和协议版本 `2` 握手。`attach` 绑定新文档并取消旧文档订阅，`page` 区分文档，`id` 区分并行请求。`detach` 和 EOF 负责收尾。协议改动同时检查 [Go](../internal/hostpipe/pipe.go)、[C#](../platform/windows/CoreClient.cs) 与 [Kotlin](../platform/android/src/main/kotlin/io/github/wahhheee/aint/Engine.kt)，不兼容变化递增握手版本。
+- `app.wire` 是装配入口。窗口进程不打开 SQLite，核心不弹对话框。本机请求通过 `ServeUI` 调用 `server.NewNative`，默认不监听端口。浏览器使用 `server.New`，入口可以是独立的 `serve` 进程或应用内按需启动的服务。两个入口保持相同的业务请求、错误和 SSE 事件格式。
+- `https://aint.invalid/app` 及其子路径统一指向嵌入的入口文档。子路径由 React Router 解释，应用内跳转使用 `Link` 和 `navigate`。资源路径从源地址根目录起算。`internal/native/endpoint.go` 仅放行构建资源、图标、允许的图片字体和稿件预览。外部页面、素材和任意 API 不能取得页面消息端口。本机连接不创建登录会话，也不向页面传递密钥。
+- 父进程使用标准输入输出独占管道。每帧以两个小端 uint32 指明 UTF-8 JSON 头及二进制负载长度，头部至多 256 KiB，单帧数据至多 256 MiB。诊断写标准错误。核心以 `ready` 和协议版本 `3` 握手。`attach` 绑定新文档并取消旧文档订阅，`page` 区分文档，`id` 区分并行请求。`detach` 和 EOF 负责收尾。协议改动同时检查 [Go](../internal/hostpipe/pipe.go)、[C#](../platform/windows/CoreClient.cs) 与 [Kotlin](../platform/android/src/main/kotlin/io/github/wahhheee/aint/Engine.kt)，不兼容变化递增握手版本。
 - 页面按前缀将业务请求 `!` 和宿主命令 `@` 分开。普通 API 和事件使用 [Channel](../internal/native/channel.go)，上传按确认分块，取消传递到请求上下文。媒体直接传二进制。Android 对大于 2 MiB 的素材使用打开后即取消目录项的临时文件，关闭读端时释放空间。
-- 文件操作由宿主向用户显示系统选择器。Windows 传选择结果给核心，Android 只把系统授予的 `content://` 流分块转发。页面只能请求已列明的操作，不得指定系统导出路径。Android 的紧急备份授权只接受原生备份页发起的请求。
+- 文件操作由宿主向用户显示系统选择器。Windows 传选择结果给核心，Android 只把系统授予的 `content://` 流分块转发。页面只能请求已列明的操作，不得指定系统导出路径。Android 的原生备份页复用同一条导出通路。
 - Android 导出只写入 [CreateDocument 新建的文件](https://developer.android.com/training/data-storage/shared/documents-files#create-file)。不同[文档提供方的写入模式](https://developer.android.com/reference/android/content/ContentResolver)有差异。默认 `w` 可用于空文件，不能假定会截断旧内容。写入失败后请重新选择位置，不要重用可能已部分写入的目标。
+
+### 访问与共享的边界
+
+- 本机调用权限由[宿主消息通道](../internal/hostpipe/pipe.go)和[端点白名单](../internal/native/endpoint.go)决定。`Native` 不实现 `http.Handler`。浏览器请求不能通过回环地址、代理头或自定义标志取得本机权限。
+- 只有宿主能发送 `webStatus`、`startWeb`、`stopWeb`。启动前选择回环或全部 IPv4 接口。对外开放需已有密码或用户明确同意免密。应用托管的浏览器服务始终限制直接指定系统路径。本机清除密码与启动监听互斥，清除前先停止局域网共享。
+- 两个入口访问同一套服务和 SQLite 连接。关停先撤掉监听并取消请求上下文。整库恢复会断开浏览器，等待在途业务请求和订阅退出，再重建服务。普通导出遇到阻塞的网络上传会提示稍后重试。应用重启不恢复监听。
 
 ## 各平台独立处理的事
 
 ### Windows 11 x64
 
-WPF 绘制图标、前后导航和系统按钮。窗口拖拽及边缘缩放由 `WindowChrome` 处理，最大化按钮参与 `WM_NCHITTEST`，以适配 [Windows 11 贴靠布局](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/ui/apply-snap-layout-menu)。窗口位置和主题在数据目录下的 `cache/window.json`。WebView2 使用独立配置目录，禁用宿主对象、外部导航、默认下载和多余的浏览器菜单。按 [WebView2 线程模型](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/threading-model)，退出消息回调后才打开模态文件选择器。
+WPF 绘制圆角图标、前后导航、侧栏和系统按钮。标题栏根据页面声明的功能切换主导航、目录或文件树。窗口拖拽及边缘缩放由 `WindowChrome` 处理，最大化按钮参与 `WM_NCHITTEST`，以适配 [Windows 11 贴靠布局](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/ui/apply-snap-layout-menu)。通过 [PerMonitorV2 清单](https://learn.microsoft.com/en-us/windows/win32/hidpi/setting-the-default-dpi-awareness-for-a-process)交给系统按显示器呈现。保留 [DWM 圆角](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/ui/apply-rounded-corners)和[系统边框](https://learn.microsoft.com/en-us/dotnet/api/system.windows.shell.windowchrome.nonclientframeedges?view=windowsdesktop-10.0)，避免子窗口截获缩放手势。窗口主题和位置在 `cache/window.json`。普通窗口使用 [GetWindowPlacement 和 SetWindowPlacement 配套的工作区坐标](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-windowplacement)，最大化按当前屏幕工作区还原可见边界。WebView2 使用独立配置目录，禁用宿主对象、外部导航、默认下载和多余的浏览器菜单。按 [WebView2 线程模型](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/threading-model)，退出消息回调后才打开模态文件选择器。
+
+字体枚举在用户主动打开[字体选择器](../platform/windows/Fonts.cs)时进行。[三类字体偏好](../web/src/platform/desktopFonts.ts)只保存在本机。图标源文件为 [favicon.svg](../web/public/favicon.svg)。在 `web` 目录执行 `pnpm icon:windows` 可更新多尺寸 ICO，安装所需的 Chromium 见[开发说明](development.md)。
 
 默认数据目录是可执行文件旁的 `aint-data/`。双击时按目录唤醒窗口，同时由核心持有目录锁，避免 GUI、兼容服务和命令行导入同时写入。`aint-cli.exe` 既能独立提供创作者命令，也是窗口的核心进程。模板仍走可终止的工作进程。用户有未保存编辑或文件传输时处理关闭提示，退出后检查子进程是否一并释放。
 
@@ -49,9 +58,11 @@ WPF 绘制图标、前后导航和系统按钮。窗口拖拽及边缘缩放由 
 
 - APK 同时提供 `arm64-v8a` 和 `x86_64`，构建目标只包含 64 位。Go 通过 NDK 构建，使用系统域名解析、`mattn/go-sqlite3` 与 FTS5。桌面使用 `modernc.org/sqlite`，两端都启用 WAL、外键和同步写入。升级驱动时关注事务、整型与 JSON、全文检索和每个连接的 PRAGMA。
 - [移动入口](../cmd/aint-mobile) 是放在安装器只读库目录下的 PIE 程序。`libaint.so` 这个文件名供安装器识别，运行方式为 `ProcessBuilder`。由内核初始化 Go 的独立进程，避免预加载进程中的共享库误判内存页大小。启动前核对宿主和 Go 报告的页大小，Go 核心的软内存上限为 192 MiB。模板使用同一程序的独立子进程。测试时同时检查 [16 KB ELF 加载段和 APK 对齐](https://developer.android.com/guide/practices/page-sizes)。
-- 数据放在 `noBackupFilesDir/aint-data`，停用系统自动备份和设备传输。只声明联网权限。界面端禁用任意本地路径、外站和嵌套文档，使用定向的消息端口。系统 WebView 需支持界面运行所用的 CSS 和 JS，启动时检查 Chromium 版本，最低 111。参阅 [本地内容加载](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content)和[消息桥风险](https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges)。
-- `onStop` 在应用不可见时通知核心中断生成并缩减缓存。正常收到通知时，已生成的正文按中断回合提交。不要依赖所有设备都会调用生命周期回调。强杀时可能只保留最后成功提交的节点，重启不会自动重发计费请求。编辑器把未保存的改动暂存在本机 IndexedDB，恢复时带上原文件哈希，外部冲突仍需用户处理。临时副本不参与跨端迁移。
-- 渲染器异常时重建视图，连续失败则提供重试与导出。如果系统报告上次主进程原生崩溃，会在加载 WebView 前提供备份入口。也可长按支持[应用快捷方式](https://developer.android.com/develop/ui/views/launch/shortcuts/creating-shortcuts)的启动器图标，进入 [BackupActivity](../platform/android/src/main/kotlin/io/github/wahhheee/aint/BackupActivity.kt)。它只允许导出，不接受外部 Intent 传入的目标。即便主窗口已登录，也需独立验证访问密码。确认号有效期 5 分钟，使用一次、会话变更或核心重启即失效。
+- 数据放在 `noBackupFilesDir/aint-data`，停用系统自动备份和设备传输。日常读写使用应用私有目录和系统文档选择器，按需处理通知和本地网络权限。界面端禁用任意本地路径、外站和嵌套文档，使用定向的消息端口。系统 WebView 需支持界面运行所用的 CSS 和 JS，启动时检查 Chromium 版本，最低 111。参阅 [本地内容加载](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content)和[消息桥风险](https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges)。
+- `onStop` 在应用不可见时通知核心缩减缓存。未开启共享时同时中断生成。正常收到通知时，已生成的正文按中断回合提交。不要依赖所有设备都会调用生命周期回调。强杀时可能只保留最后成功提交的节点，重启不会自动重发计费请求。编辑器把未保存的改动暂存在本机 IndexedDB，恢复时带上原文件哈希，外部冲突仍需用户处理。临时副本不参与跨端迁移。
+- [NetworkAccess](../platform/android/src/main/kotlin/io/github/wahhheee/aint/NetworkAccess.kt) 在用户授权访问局域网模型或开启局域网共享时按系统版本处理[本地网络权限](https://developer.android.com/privacy-and-security/local-network-permission)。[WebService](../platform/android/src/main/kotlin/io/github/wahhheee/aint/WebService.kt) 先取得[用户可见的前台服务](https://developer.android.com/develop/background-work/services/fgs/service-types)，再申请监听。通知提供停止入口，任务被移除时不重新启动。共享期间允许浏览器继续生成，停止服务时若应用仍在后台则中断。
+- 启动器使用[自适应图标](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive)。前景图案放在安全区内，外轮廓由启动器处理，深色界面保留纯黑底色。
+- 渲染器异常时重建视图，连续失败则提供重试与导出。如果系统报告上次主进程原生崩溃，会在加载 WebView 前提供备份入口。也可长按支持[应用快捷方式](https://developer.android.com/develop/ui/views/launch/shortcuts/creating-shortcuts)的启动器图标，进入 [BackupActivity](../platform/android/src/main/kotlin/io/github/wahhheee/aint/BackupActivity.kt)。它只允许导出，不接受外部 Intent 传入的目标。用户必须亲自通过系统选择器指定保存目标。
 
 ## 数据包与回退
 
@@ -76,9 +87,11 @@ WPF 绘制图标、前后导航和系统按钮。窗口拖拽及边缘缩放由 
 | 检查 | 可观察结果 |
 | --- | --- |
 | Windows 解压到带空格或中文的目录 | 只有一个同目录窗口，窗口激活、拖拽、最大化、贴靠、还原、键盘导航、暗色和缩放正常。关闭后能离线导出。 |
+| 100% 和 150% 跨屏切换 | 标题栏和正文均按当前 DPI 绘制，四边可调尺寸。普通与最大化状态重开后还原，断开外接屏后标题栏可见。 |
+| 开启访问密码与 Web 服务 | 本机重开不要求密码。浏览器授权前不能使用模型。更改密码、退出全部浏览器、禁用共享、恢复整库均检查旧会话与事件连接。 |
 | Android 正式 APK 覆盖安装 | 64 位设备选择本机 ABI，旧存档可读。验证 4 KB、16 KB，至少一台目标 ARM64 真机检查键盘、旋转、系统返回和后台回收。 |
 | 开启流式生成后回桌面，强停后重开 | 正常中断保留已提交部分，突发退出无多余计费重试。当前进度可继续或重新生成。 |
 | 导出、换设备导入、返回原平台 | 在两端读开场、最新正文、分支与旧版本，验证记忆、状态、稿件、图片和模型设置。比较有效载荷，排除导出时间和容器压缩差异。 |
-| 文件选择取消、损坏包、存储空间不足 | 原库不变。未授权的备份入口不会写出数据。成功导入后能预览并恢复上次备份。 |
+| 文件选择取消、损坏包、存储空间不足 | 原库不变。未在系统选择器确认位置时不会写出备份。成功导入后能预览并恢复上次备份。 |
 | WebView 或核心退出 | WebView 不可用时能使用原生导出入口。核心异常退出可重试，数据目录锁能释放。 |
 | 升级 Go、NDK、SQLite、WebView 或 .NET | 运行[分层检查](development.md#4-测试)，重做对应平台的冷启动、长时间阅读、模型连接和双向迁移。记录设备、ABI、页大小和系统 WebView 版本，区分模拟器和真机结果。 |

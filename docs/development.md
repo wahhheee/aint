@@ -148,8 +148,8 @@ go run ./cmd/aint serve --data .devdata --fake-llm testdata/fake/my-case.yaml
 
 ```sh
 task build:web
-task package:windows VERSION=v0.5.0-alpha.1
-task package:android VERSION=v0.5.0-alpha.1 VERSION_CODE=1
+task package:windows VERSION=v0.5.0-alpha.2
+task package:android VERSION=v0.5.0-alpha.2 VERSION_CODE=2
 ```
 
 Windows 文件在 `bin/windows/`。分发 `dist/aint-windows-x64.zip` 时保留完整目录，压缩包仅从显式文件清单构建，不包含运行时目录。APK 暂存为 `dist/aint-android-unsigned.apk`，签名后才能安装。`task clean` 保留发布包以及开发数据。改动作品格式后运行 `go run ./cmd/schema-gen` 并检查示例、文档和 Schema 的差异。
@@ -181,4 +181,6 @@ go run ./cmd/schema-gen
 
 GitHub 导入只支持公开仓库，带斜杠的 ref 可自动消歧（最多五次尝试）；深层路径在高级选项明确填写 ref 和子目录。下载失败先用 curl 验证 API 与 codeload 的状态及 DNS；不要把令牌输出到日志或放进 URL。测试可使用临时公开仓库里的合成作品。默认下载预算为 120 秒 / 528 MiB，解压仍受原有 512 MiB / 5,000 文件限制。
 
-密码排查只查看 `/api/v1/auth/status`，不打印 secrets.json。服务停止后可运行 `aint password set|clear --data <目录>`；设置通过隐藏输入读取，`--stdin` 只供自动化。密码错误 401，登录过频 429，跨站请求 403。密码修改会撤销全部会话；开放局域网而未设密码时显示警告。
+浏览器密码排查只查看 `/api/v1/auth/status`，请勿打印 `secrets.json`。本机页面无需密码。应用开启的 Web 服务和独立进程 `serve` 都会校验浏览器会话。密码错误返回 401，登录过频返回 429，跨站请求返回 403。修改密码后会撤销全部浏览器会话。也可以在停止服务后运行 `aint password set|clear --data <目录>`，其中 `set` 使用隐藏输入，`--stdin` 只供自动化。
+
+桌面端修改图标后，在 `web` 目录安装 Playwright Chromium 并执行 `pnpm icon:windows`。字体和窗口的手动验收应覆盖 100% 与分数缩放跨屏、移除外接屏、切换浅深主题、标题栏导航、文件树拖动、立即重开。Android 开启共享后请实测通知栏停止、拒绝权限、切到后台和强制停止。详见[本机应用](native.md)。
