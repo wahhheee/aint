@@ -53,6 +53,39 @@ it('Vertex AI 表单提交项目、区域与凭据，服务账号支持多行 JS
     expect.anything(),
   )
 })
+it('迁入的供应商必须在本机填写凭据，保存不触发连接测试', () => {
+  const destination = 'https://example.org/v1'
+  render(
+    <ProviderDialog
+      open
+      onOpenChange={() => {}}
+      provider={{
+        id: 'imported',
+        name: '迁入',
+        protocol: 'openai-responses',
+        base_url: destination,
+        key_masked: '',
+        created_at: 0,
+        price_multiplier: 1,
+      }}
+    />,
+  )
+  expect(screen.getByText(destination)).toBeTruthy()
+  const save = screen.getByRole('button', { name: '保存' })
+  fireEvent.click(save)
+  expect(mocks.update).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('API Key'), { target: { value: 'new-local-only' } })
+  fireEvent.click(save)
+  expect(mocks.update).toHaveBeenCalledWith(
+    {
+      id: 'imported',
+      input: expect.objectContaining({ base_url: destination, api_key: 'new-local-only' }),
+    },
+    expect.anything(),
+  )
+  expect(mocks.mutate).not.toHaveBeenCalled()
+})
+
 it('StrictMode 和重新渲染都不自动消耗额度；明确点击后才测试', () => {
   const view = (
     <StrictMode>

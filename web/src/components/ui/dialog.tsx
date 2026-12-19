@@ -49,7 +49,18 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        onOpenAutoFocus={(event) => {
+          // 先让触屏用户看到标题和完整的表单，点选字段后再唤起键盘。
+          if (
+            document.documentElement.dataset.platform === 'android' ||
+            window.matchMedia?.('(pointer: coarse)').matches
+          ) {
+            event.preventDefault()
+            if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
+          }
+        }}
         className={cn(
+          'max-h-[calc(100dvh-2rem)] overflow-y-auto',
           'fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 rounded-2xl bg-popover p-6 text-sm text-popover-foreground shadow-overlay duration-150 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[0.98] data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-[0.98]',
           className,
         )}

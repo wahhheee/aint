@@ -34,7 +34,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
-import { defaultBaseUrl, formatHeaders, parseHeaders, PROTOCOLS, type RealProtocol } from './protocols'
+import { defaultBaseUrl, formatHeaders, parseHeaders, PROTOCOL_LABEL, PROTOCOLS, type RealProtocol } from './protocols'
 import { TestReportView } from './TestReportView'
 
 export type ProviderStep = 'form' | 'pick' | 'test'
@@ -132,7 +132,7 @@ function ProviderForm({
   const [localError, setLocalError] = useState('')
   const mutation = provider ? updateProvider : createProvider
   const credentialsRequired =
-    !provider || (protocol === 'vertex' && authMode !== (provider.options?.auth_mode ?? 'api_key'))
+    !provider?.key_masked || (protocol === 'vertex' && authMode !== (provider.options?.auth_mode ?? 'api_key'))
 
   const pickProtocol = (p: RealProtocol) => {
     // 还是上一个协议的默认地址时跟着换；用户改过就保留
@@ -143,6 +143,7 @@ function ProviderForm({
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setLocalError('')
+    if (credentialsRequired && !apiKey.trim()) return setLocalError(t('settings.providers.form.apiKeyRequired'))
     const h = parseHeaders(headers)
     const m = Number(multiplier)
     if (h === null) return setLocalError(t('settings.providers.form.headersHint'))
@@ -168,30 +169,26 @@ function ProviderForm({
       <div className="min-h-0 min-w-0 space-y-6 overflow-x-hidden overflow-y-auto px-1 pb-1">
         <div className="space-y-2">
           <Label>{t('settings.providers.form.protocol')}</Label>
-          <RadioGroup
-            value={protocol}
-            onValueChange={(v) => pickProtocol(v as RealProtocol)}
-            disabled={!!provider}
-            className="gap-2"
-          >
-            {PROTOCOLS.map((p) => (
-              <label
-                key={p.id}
-                className={cn(
-                  'flex cursor-pointer items-start gap-3 rounded-xl border border-rule px-4 py-3 transition-colors has-[[data-state=checked]]:border-rule-strong has-[[data-state=checked]]:bg-selected',
-                  provider && 'cursor-default opacity-70',
-                )}
-              >
-                <RadioGroupItem value={p.id} className="mt-0.5" />
-                <span className="min-w-0">
-                  <span className="block text-sm text-ink">{p.label}</span>
-                  <span className="mt-0.5 block text-xs leading-5 text-ink-faint">
-                    {t(`settings.providers.protocols.${p.id}`)}
+          {provider ? (
+            <p className="text-sm text-ink-muted">{PROTOCOL_LABEL[protocol]}</p>
+          ) : (
+            <RadioGroup value={protocol} onValueChange={(v) => pickProtocol(v as RealProtocol)} className="gap-2">
+              {PROTOCOLS.map((p) => (
+                <label
+                  key={p.id}
+                  className="flex cursor-pointer items-start gap-3 rounded-xl border border-rule px-4 py-3 transition-colors has-[[data-state=checked]]:border-rule-strong has-[[data-state=checked]]:bg-selected"
+                >
+                  <RadioGroupItem value={p.id} className="mt-0.5" />
+                  <span className="min-w-0">
+                    <span className="block text-sm text-ink">{p.label}</span>
+                    <span className="mt-0.5 block text-xs leading-5 text-ink-faint">
+                      {t(`settings.providers.protocols.${p.id}`)}
+                    </span>
                   </span>
-                </span>
-              </label>
-            ))}
-          </RadioGroup>
+                </label>
+              ))}
+            </RadioGroup>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -214,7 +211,16 @@ function ProviderForm({
             className="font-mono text-[13px]"
             required
           />
-          <p className="text-xs leading-5 text-ink-faint">{t('settings.providers.form.baseUrlHint')}</p>
+          {provider && !provider.key_masked ? (
+            <p className="rounded-lg bg-gold-soft px-3 py-2 text-[13px] leading-5 text-gold-text">
+              {t('settings.providers.form.checkDestination')}
+              <bdi dir="ltr" className="mt-1 block font-mono text-xs [overflow-wrap:anywhere]">
+                {baseUrl}
+              </bdi>
+            </p>
+          ) : (
+            <p className="text-xs leading-5 text-ink-faint">{t('settings.providers.form.baseUrlHint')}</p>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -227,7 +233,9 @@ function ProviderForm({
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={
-                provider ? t('settings.providers.form.apiKeyKeep') : t('settings.providers.vertex.jsonPlaceholder')
+                !credentialsRequired
+                  ? t('settings.providers.form.apiKeyKeep')
+                  : t('settings.providers.vertex.jsonPlaceholder')
               }
               required={credentialsRequired}
               rows={4}
@@ -240,7 +248,11 @@ function ProviderForm({
               autoComplete="off"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={provider ? `${provider.key_masked}（${t('settings.providers.form.apiKeyKeep')}）` : 'sk-…'}
+              placeholder={
+                provider && !credentialsRequired
+                  ? `${provider.key_masked}（${t('settings.providers.form.apiKeyKeep')}）`
+                  : 'sk-…'
+              }
               required={credentialsRequired}
               className="font-mono text-[13px]"
             />

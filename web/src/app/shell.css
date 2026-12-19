@@ -109,7 +109,8 @@
   }
 }
 
-@media (max-width: 767px) and (min-height: 481px) {
+/* 竖屏下软键盘会压低视口高度，不能因此把底部导航切到侧边。 */
+@media (max-width: 599px), (max-width: 767px) and (min-height: 481px) {
   :root:not([data-platform='windows']) {
     .shelf-frame {
       flex-direction: column-reverse;
@@ -183,10 +184,24 @@
 :root[data-platform='android'] .scroll-stable::-webkit-scrollbar {
   display: none;
 }
-:root[data-platform='android'] :is(input:not([type='checkbox'], [type='radio'], [type='range']), [role='menuitem']) {
+:root[data-platform='android']
+  :is(input:not([type='checkbox'], [type='radio'], [type='range']), [role='menuitem'], [data-slot='button']) {
   min-height: 44px;
 }
-:root[data-platform='android'] :is([data-size='icon'], [data-size='icon-sm'], [data-size='icon-xs']) {
-  min-height: 44px;
+:root[data-platform='android'] [data-size^='icon'] {
   min-width: 44px;
+}
+:root[data-platform='android']
+  :is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer']):has(> :nth-child(2):last-child) {
+  flex-flow: row wrap;
+  justify-content: flex-end;
+}
+@media (max-height: 420px) {
+  :root[data-platform='android'] [data-slot='dialog-content'] {
+    row-gap: 10px;
+    padding-block: min(14px, 4dvh);
+  }
+  :root[data-platform='android'] [data-slot='dialog-close'][data-size='icon-sm'] {
+    top: 3px;
+  }
 }

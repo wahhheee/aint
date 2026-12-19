@@ -90,15 +90,7 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-h-[90dvh] sm:max-w-lg"
-        onOpenAutoFocus={(e) => {
-          if (window.matchMedia('(pointer: coarse)').matches) {
-            e.preventDefault()
-            if (e.currentTarget instanceof HTMLElement) e.currentTarget.focus()
-          }
-        }}
-      >
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-h-[90dvh] sm:max-w-lg">
         <DialogHeader className="shrink-0 border-b border-rule px-5 py-4 pr-16 sm:px-6 sm:pr-16">
           <DialogTitle className="title-book">{t('newGame.title')}</DialogTitle>
           <p className="text-[13px] text-ink-muted">{work.title}</p>

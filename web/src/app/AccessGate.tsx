@@ -7,7 +7,7 @@ import { qk, useAccessActions, useAccessStatus } from '@/api/queries'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { native, tellHost } from '@/platform/bridge'
+import { native, platform, tellHost } from '@/platform/bridge'
 
 import { AppViewport } from './AppViewport'
 
@@ -74,7 +74,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
               <Input
                 type="password"
                 autoComplete="current-password"
-                autoFocus
+                autoFocus={platform !== 'android'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -86,8 +86,13 @@ export function AccessGate({ children }: { children: ReactNode }) {
               </p>
             )}
             <Button className="w-full" disabled={login.isPending}>
-              {t('access.login')}
+              {t(native ? 'access.unlock' : 'access.login')}
             </Button>
+            {native && login.error && (
+              <p className="text-xs leading-5 text-ink-muted">
+                {t(platform === 'android' ? 'access.androidRecovery' : 'access.windowsRecovery')}
+              </p>
+            )}
           </>
         )}
       </form>

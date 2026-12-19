@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { native } from '@/platform/bridge'
+import { native, platform } from '@/platform/bridge'
 
 import { SectionTitle, SettingGroup, SettingRow } from './SettingRow'
 
@@ -54,7 +54,9 @@ function PasswordControl({ enabled }: { enabled: boolean }) {
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{action}</DialogTitle>
-          <DialogDescription>{t(enabled ? 'access.changeHint' : 'access.setupHint')}</DialogDescription>
+          <DialogDescription>
+            {t(enabled ? 'access.changeHint' : native ? 'access.localSetup' : 'access.setupHint')}
+          </DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"
@@ -90,7 +92,17 @@ function PasswordControl({ enabled }: { enabled: boolean }) {
             {t('access.repeat')}
             <Input name="repeat" type="password" autoComplete="new-password" required />
           </Label>
-          {enabled && <p className="text-xs leading-5 text-ink-muted">{t('access.recovery')}</p>}
+          {(native || enabled) && (
+            <p className="text-xs leading-5 text-ink-muted">
+              {t(
+                platform === 'android'
+                  ? 'access.androidRecovery'
+                  : native
+                    ? 'access.windowsRecovery'
+                    : 'access.recovery',
+              )}
+            </p>
+          )}
           <DialogFooter className="border-t border-rule pt-4">
             {enabled && (
               <Button
@@ -99,7 +111,7 @@ function PasswordControl({ enabled }: { enabled: boolean }) {
                 className="sm:mr-auto"
                 disabled={password.isPending || !current}
                 onClick={async () => {
-                  if (await confirmAction(t('access.clearConfirm'))) save('')
+                  if (await confirmAction(t(native ? 'access.clearLocal' : 'access.clearConfirm'))) save('')
                 }}
               >
                 {t('access.clear')}
@@ -195,24 +207,30 @@ export function AccessSection() {
         <SettingRow
           icon={LockKeyhole}
           label={t('access.password')}
-          hint={t(status.data?.enabled ? 'access.passwordOn' : 'access.passwordOff')}
+          hint={
+            native
+              ? t(status.data?.enabled ? 'access.localPasswordOn' : 'access.localPasswordOff')
+              : t(status.data?.enabled ? 'access.passwordOn' : 'access.passwordOff')
+          }
         >
           <PasswordControl enabled={!!status.data?.enabled} />
         </SettingRow>
         {status.data?.enabled && (
-          <SettingRow wide icon={MonitorSmartphone} label={t('access.devices')}>
+          <SettingRow wide icon={MonitorSmartphone} label={t(native ? 'access.lockHint' : 'access.devices')}>
             <Button size="sm" variant="outline" onClick={() => logout.mutate(undefined, { onError: failure })}>
-              {t('access.logout')}
+              {t(native ? 'access.lockNow' : 'access.logout')}
             </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={async () => {
-                if (await confirmAction(t('access.revokeConfirm'))) revoke.mutate(undefined, { onError: failure })
-              }}
-            >
-              {t('access.revoke')}
-            </Button>
+            {platform !== 'android' && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  if (await confirmAction(t('access.revokeConfirm'))) revoke.mutate(undefined, { onError: failure })
+                }}
+              >
+                {t('access.revoke')}
+              </Button>
+            )}
           </SettingRow>
         )}
       </SettingGroup>

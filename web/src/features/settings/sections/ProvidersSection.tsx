@@ -134,14 +134,20 @@ export function ProvidersSection() {
                 hint={
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     <span>{PROTOCOL_LABEL[p.protocol]}</span>
-                    <span className="font-mono whitespace-nowrap">{p.key_masked}</span>
+                    {p.key_masked && <span className="font-mono whitespace-nowrap">{p.key_masked}</span>}
                     {p.price_multiplier !== 1 && (
                       <span>{t('settings.providers.multiplierTag', { value: p.price_multiplier })}</span>
                     )}
                   </span>
                 }
               >
-                <TestBadge provider={p} />
+                {p.key_masked || p.protocol === 'fake' ? (
+                  <TestBadge provider={p} />
+                ) : (
+                  <Button size="sm" variant="outline" onClick={() => setDialog({ provider: p, step: 'form' })}>
+                    {t('settings.providers.reconnect')}
+                  </Button>
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -154,6 +160,7 @@ export function ProvidersSection() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem
+                      disabled={!p.key_masked}
                       onSelect={() =>
                         setDialog({
                           provider: p,
@@ -164,7 +171,10 @@ export function ProvidersSection() {
                     >
                       {t('settings.providers.test')}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setDialog({ provider: p, step: 'pick' })}>
+                    <DropdownMenuItem
+                      disabled={!p.key_masked}
+                      onSelect={() => setDialog({ provider: p, step: 'pick' })}
+                    >
                       {t('settings.providers.addModels')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setDialog({ provider: p, step: 'form' })}>
@@ -245,6 +255,7 @@ export function ProvidersSection() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
+                        disabled={!prov?.key_masked}
                         onSelect={() => prov && setDialog({ provider: prov, step: 'test', modelId: m.id })}
                       >
                         {t('settings.providers.test')}
