@@ -125,7 +125,7 @@ func (s *Server) auth(next http.Handler) http.Handler {
 			writeError(w, r, errs.New(errs.CodeUnauthorized, "请先输入访问密码登录"))
 			return
 		}
-		if !public && s.d.Access != nil && strings.HasSuffix(r.URL.Path, "/events") {
+		if !public && s.d.Access != nil && s.IsEventStream(r) {
 			ctx, cancel := context.WithCancel(r.Context())
 			defer cancel()
 			token := SessionToken(r)

@@ -6,7 +6,7 @@ import (
 	"os"
 
 	"github.com/wahhheee/aint/internal/app"
-	"github.com/wahhheee/aint/internal/desktop"
+	"github.com/wahhheee/aint/internal/hostpipe"
 )
 
 // 图形程序独占子进程的标准输入输出；日志和启动失败原因走标准错误。
@@ -23,7 +23,7 @@ func runDesktop(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := desktop.Serve(core, os.Stdin, os.Stdout); err != nil {
+	if err := hostpipe.Serve(core, os.Stdin, os.Stdout); err != nil {
 		_ = core.Close()
 		return err
 	}

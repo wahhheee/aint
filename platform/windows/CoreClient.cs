@@ -9,7 +9,7 @@ using System.Threading.Channels;
 
 namespace Aint;
 
-// 与 internal/desktop/pipe.go 配对。页内 JSON 一律放在负载里，不能指定宿主选择的文件路径。
+// 与 internal/hostpipe/pipe.go 配对。页内 JSON 一律放在负载里，不能指定宿主选择的文件路径。
 internal record Header(string Kind, int Id = 0, int Page = 0, string Value = "",
                        string Action = "", string File = "", int Status = 0, string Error = "");
 internal record Frame(Header Header, byte[] Data);

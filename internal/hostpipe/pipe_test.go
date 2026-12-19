@@ -1,6 +1,7 @@
-package desktop
+package hostpipe
 
 import (
+	"bytes"
 	"errors"
 	"net"
 	"net/http"
@@ -13,6 +14,83 @@ import (
 	"github.com/wahhheee/aint/internal/app"
 	"github.com/wahhheee/aint/internal/pkg/jsonx"
 )
+
+// 云盘提供的流可能在任何位置断开。截断的数据不能变成可确认的预览，下一份文档仍能导入。
+func TestMobileDocumentStream(t *testing.T) {
+	core, err := app.OpenNative(t.Context(), app.Options{DataDir: t.TempDir(), Sandboxed: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gui, child := net.Pipe()
+	done := make(chan error, 1)
+	go func() { done <- Serve(core, child, child) }()
+	t.Cleanup(func() {
+		_ = gui.Close()
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+		_ = child.Close()
+		_ = core.Close()
+	})
+	_ = gui.SetDeadline(time.Now().Add(15 * time.Second))
+	p := pipe{out: gui}
+	send := func(h header, data []byte) {
+		t.Helper()
+		if err := p.send(h, data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read := func() (header, []byte) {
+		t.Helper()
+		h, data, err := readFrame(gui)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h, data
+	}
+	_, _ = read()
+	send(header{Kind: "document", Action: "preview", ID: 1, File: filepath.Join(t.TempDir(), "test.zip")}, nil)
+	if h, _ := read(); !strings.Contains(h.Error, "选择器") {
+		t.Fatal("移动端接受了本地路径", h)
+	}
+	send(header{Kind: "document", Action: "backup", ID: 2}, nil)
+	var archive bytes.Buffer
+	for {
+		h, data := read()
+		if h.ID != 2 || h.Error != "" {
+			t.Fatal(h)
+		}
+		if h.Kind == "document" {
+			break
+		}
+		archive.Write(data)
+	}
+	if archive.Len() < 10 {
+		t.Fatal("未收到导出数据")
+	}
+	send(header{Kind: "document", Action: "preview", ID: 3}, nil)
+	send(header{Kind: "data", ID: 3}, archive.Bytes()[:10])
+	send(header{Kind: "end", ID: 3, Error: "canceled"}, nil)
+	if h, _ := read(); h.Error == "" || h.Value != "" {
+		t.Fatal("截断的文件应报告错误", h)
+	}
+	send(header{Kind: "document", Action: "preview", ID: 4}, nil)
+	for archive.Len() > 0 {
+		send(header{Kind: "data", ID: 4}, archive.Next(8192))
+	}
+	send(header{Kind: "end", ID: 4}, nil)
+	h, _ := read()
+	var preview struct {
+		Token string `json:"token"`
+	}
+	if h.ID != 4 || jsonx.Unmarshal([]byte(h.Value), &preview) != nil || preview.Token == "" {
+		t.Fatal(h)
+	}
+	send(header{Kind: "document", Action: "restore", Value: preview.Token, ID: 5}, nil)
+	if h, _ := read(); h.Error != "" || h.Value != "ok" {
+		t.Fatal(h)
+	}
+}
 
 // 保持事件订阅的同时进行备份与切换。能捕获等待旧订阅退出、读写交错和页面代际错误。
 func TestReplaceWhileSubscribed(t *testing.T) {

@@ -42,9 +42,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    // 模板进程从安装器管理的只读目录启动，不能在可写私有目录释放可执行文件。
+    // 核心和模板进程从安装器管理的只读目录启动，不能在可写私有目录释放可执行文件。
     packaging.jniLibs.useLegacyPackaging = true
-    abis.forEach { sourceSets["main"].jniLibs.directories.add("build/go/$it") }
+    abis.forEach { sourceSets["main"].jniLibs.directories.add("build/engine/$it") }
 }
 
 dependencies {
@@ -62,9 +62,9 @@ val toolchain = androidComponents.sdkComponents.ndkDirectory.map { ndk ->
     ndk.dir("toolchains/llvm/prebuilt/$host/bin")
 }
 
-fun goBuild(abi: String, output: String, entry: String, shared: Boolean) = tasks.register<Exec>("build${output.replaceFirstChar { it.uppercase() }}${arches.getValue(abi)}") {
+fun goBuild(abi: String) = tasks.register<Exec>("buildEngine${arches.getValue(abi)}") {
     val goArch = arches.getValue(abi)
-    val dest = layout.buildDirectory.file("go/$abi/$abi/lib$output.so").get().asFile
+    val dest = layout.buildDirectory.file("engine/$abi/$abi/libaint.so").get().asFile
     val info = "github.com/wahhheee/aint/internal/buildinfo"
     val flags = "-s -w -X $info.Version=$appVersion -X $info.Commit=$commit"
     val target = if (goArch == "arm64") "aarch64-linux-android31" else "x86_64-linux-android31"
@@ -75,7 +75,7 @@ fun goBuild(abi: String, output: String, entry: String, shared: Boolean) = tasks
     environment("CGO_ENABLED", "1")
     environment("CC", "\"$clang\" --target=$target")
     commandLine("go", "build", "-trimpath", "-tags", "sqlite_fts5", "-ldflags", flags,
-        "-buildmode=" + if (shared) "c-shared" else "pie", "-o", dest, "./cmd/$entry")
+        "-buildmode=pie", "-o", dest, "./cmd/aint-mobile")
     // 由 Go 自己追踪源码、嵌入资源和模块变化，避免 Gradle 漏掉作品与模板。
     doFirst {
         check(repo.resolve("web/dist/index.html").isFile) { "请先在仓库根目录运行 task build:web" }
@@ -84,7 +84,6 @@ fun goBuild(abi: String, output: String, entry: String, shared: Boolean) = tasks
 }
 
 abis.forEach { abi ->
-    val engine = goBuild(abi, "aint", "aint-mobile", true)
-    val worker = goBuild(abi, "aintworker", "aint-worker", false)
-    tasks.named("preBuild") { dependsOn(engine, worker) }
+    val engine = goBuild(abi)
+    tasks.named("preBuild") { dependsOn(engine) }
 }

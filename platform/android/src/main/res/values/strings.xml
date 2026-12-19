@@ -10,6 +10,7 @@
     <string name="render_recovery">界面进程已退出，正在重新打开。</string>
     <string name="webview_obsolete">系统的 WebView 版本过低（Chromium %1$d）。请在应用商店或系统更新中将 Android System WebView 更新到 111 或更高版本，再打开 AINT。无需卸载 AINT。</string>
     <string name="webview_unavailable">系统无法创建 WebView。请在系统设置中启用或更新 Android System WebView，再打开 AINT。</string>
+    <string name="webview_large_pages">旧版 WebView 在部分 16 KB 设备上可能闪退。请通过系统或应用商店更新 Android System WebView。</string>
     <string name="webview_timeout">界面加载失败。请重试，或更新 Android System WebView 后重新打开。请保留应用数据。</string>
-    <string name="engine_unavailable">无法载入本机引擎。请确认安装了与设备处理器匹配的完整 APK。</string>
+    <string name="engine_unavailable">本机核心已退出。重试将重新打开书架或恢复上次的存档。</string>
 </resources>

@@ -125,7 +125,7 @@ func (c *Channel) run(task *call, msg message) {
 		go c.writeUpload(task, msg.ID, wr)
 	}
 	r, err := c.e.request(task.ctx, msg.Method, msg.Path, body)
-	if err != nil || strings.HasSuffix(r.URL.Path, "/export") || !validMethod(msg.Method) {
+	if err != nil || exportPath.MatchString(r.URL.Path) || !validMethod(msg.Method) {
 		c.respond(task.ctx, reply{ID: msg.ID, Op: "error", Body: "本机请求无效"})
 		return
 	}

@@ -84,7 +84,11 @@ interface Options {
 export async function nativeRequest(path: string, { method, body, signal, progress, events }: Options) {
   signal?.throwIfAborted()
   const id = ++counter
-  const upload = body instanceof FormData || body instanceof Blob ? new Response(body) : undefined
+  // 大型编辑请求也走有背压的分块通道，避免在宿主的 UI 线程一次解码整本稿件。
+  const upload =
+    body instanceof FormData || body instanceof Blob || (typeof body === 'string' && body.length > 128 * 1024)
+      ? new Response(body)
+      : undefined
   const reader = upload?.body?.getReader()
   let loaded = 0
   const size =
@@ -159,7 +163,7 @@ export async function nativeRequest(path: string, { method, body, signal, progre
           : typeof body === 'string'
             ? 'application/json'
             : 'application/octet-stream',
-      body: typeof body === 'string' ? body : undefined,
+      body: !upload && typeof body === 'string' ? body : undefined,
     })
   })
 }

@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/** 由系统选择文档，仅在本次操作中借用文件描述符。页面重建后不把旧选择交给新页面。 */
+/** 文档只在本次操作中打开，核心不接收文件路径。页面重建后不把旧选择交给新页面。 */
 internal class Documents(
     private val activity: ComponentActivity,
     private val view: () -> LocalView?,
@@ -65,20 +65,25 @@ internal class Documents(
     }
 
     private fun run(request: Request, uri: Uri?) {
+        val engine = view()?.takeIf { it.id == request.page }?.engine ?: return
         activity.lifecycleScope.launch {
             try {
                 val response = withContext(Dispatchers.IO) {
-                    fun call(fd: Int) = JSONObject(Engine.document(
-                        request.page, request.action.toByteArray(), request.value.toByteArray(), fd,
-                    ).decodeToString())
-                    if (uri == null) call(-1) else {
-                        val mode = if (request.action == "preview") "r" else "wt"
-                        val document = activity.contentResolver.openFileDescriptor(uri, mode) ?: throw IOException()
-                        document.use { call(it.fd) }
+                    val header = JSONObject().put("kind", "document").put("page", request.page)
+                        .put("action", request.action).put("value", request.value)
+                    val resolver = activity.contentResolver
+                    when {
+                        uri == null -> engine.request(header)
+                        request.action == "preview" -> (resolver.openInputStream(uri) ?: throw IOException()).use {
+                            engine.request(header, source = it)
+                        }
+                        else -> (resolver.openOutputStream(uri, "wt") ?: throw IOException()).use {
+                            engine.request(header, destination = it)
+                        }
                     }
-                }
+                }.header
                 if (response.has("error")) finish(request, response.getString("error"), true)
-                else finish(request, response.getString("body"))
+                else finish(request, response.optString("value"))
             } catch (_: IOException) {
                 finish(request, activity.getString(R.string.no_document), true)
             } catch (_: SecurityException) {

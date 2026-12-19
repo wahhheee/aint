@@ -8,6 +8,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.system.Os
+import android.system.OsConstants
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -81,12 +83,10 @@ class MainActivity : ComponentActivity() {
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         lifecycleScope.launch {
             try {
-                withContext(Dispatchers.IO) { Engine.open(applicationContext) }
-                openView()
+                val engine = withContext(Dispatchers.IO) { Engine.open(applicationContext) }
+                openView(engine)
             } catch (failure: Exception) {
                 showFailure(failure.message ?: getString(R.string.webview_timeout))
-            } catch (_: LinkageError) {
-                showFailure(getString(R.string.engine_unavailable))
             }
         }
     }
@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun openView() {
+    private fun openView(engine: Engine) {
         val view = try { WebView(this) } catch (_: RuntimeException) {
             showFailure(getString(R.string.webview_unavailable))
             return
@@ -112,6 +112,11 @@ class MainActivity : ComponentActivity() {
         if (chromium != null && chromium < 111) {
             showFailure(getString(R.string.webview_obsolete, chromium))
             return
+        }
+        // Android 15 的部分 16 KB 镜像在 Chromium 124 内偶发原生崩溃。允许仍可使用的
+        // 旧系统导出数据，更新内核后不再提示。
+        if (chromium != null && chromium <= 124 && Os.sysconf(OsConstants._SC_PAGESIZE) >= 16384) {
+            Toast.makeText(this, R.string.webview_large_pages, Toast.LENGTH_LONG).show()
         }
         view.background = frame.background?.constantState?.newDrawable()
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
@@ -125,7 +130,7 @@ class MainActivity : ComponentActivity() {
         }
         view.isVerticalScrollBarEnabled = false
         view.overScrollMode = WebView.OVER_SCROLL_NEVER
-        val local = LocalView(lifecycleScope, ::action) {
+        val local = LocalView(engine, ::action, { showFailure(getString(R.string.engine_unavailable)) }) {
             disposeView()
             val now = SystemClock.elapsedRealtime()
             val repeated = renderExit != 0L && now - renderExit < 30_000
@@ -153,6 +158,10 @@ class MainActivity : ComponentActivity() {
                     chooser = null
                     callback.onReceiveValue(null)
                     Toast.makeText(this@MainActivity, R.string.no_picker, Toast.LENGTH_LONG).show()
+                } catch (_: SecurityException) {
+                    chooser = null
+                    callback.onReceiveValue(null)
+                    Toast.makeText(this@MainActivity, R.string.no_document, Toast.LENGTH_LONG).show()
                 }
                 return true
             }
@@ -160,7 +169,7 @@ class MainActivity : ComponentActivity() {
         frame.addView(view, 0)
         val route = preferences.getString("route", "/")?.takeIf {
             (it == "/studio" || it.startsWith("/play/") || it.startsWith("/works/") || it.startsWith("/edit/")) &&
-                Engine.isPage((ORIGIN + it).toByteArray())
+                isPage(ORIGIN + it)
         } ?: "/"
         frame.postDelayed(loadingTimeout, 30_000)
         view.loadUrl(ORIGIN + route)
@@ -196,7 +205,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        if (!isChangingConfigurations && web != null) lifecycleScope.launch(Dispatchers.IO) { Engine.background() }
+        if (!isChangingConfigurations) client?.let { it.engine.post(Frame("background", it.id)) }
         super.onStop()
     }
 

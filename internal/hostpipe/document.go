@@ -1,6 +1,7 @@
-package desktop
+package hostpipe
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"io"
@@ -12,12 +13,33 @@ import (
 	"github.com/wahhheee/aint/internal/pkg/fsx"
 )
 
-func (p *pipe) document(ctx context.Context, h header) (string, error) {
+type streamWriter struct {
+	pipe *pipe
+	id   int
+}
+
+func (w streamWriter) Write(data []byte) (int, error) {
+	n := 0
+	for len(data) != 0 {
+		length := min(len(data), 128<<10)
+		if err := w.pipe.send(header{Kind: "data", ID: w.id}, data[:length]); err != nil {
+			return n, err
+		}
+		n += length
+		data = data[length:]
+	}
+	return n, nil
+}
+
+func (p *pipe) document(ctx context.Context, h header, input *io.PipeReader) (string, error) {
 	r := p.endpoint.Session(ctx)
 	if !p.core.Authorized(r) {
 		return "", errors.New("请先解锁 AINT")
 	}
 	d := app.Document{Action: h.Action, Value: h.Value}
+	if p.core.Sandboxed() && (h.File != "" || h.Action == "folder" || h.Action == "openData" || h.Action == "openLogs") {
+		return "", errors.New("请使用系统文件选择器")
+	}
 	switch h.Action {
 	case "folder":
 		return "ok", nil
@@ -26,6 +48,14 @@ func (p *pipe) document(ctx context.Context, h header) (string, error) {
 	case "openLogs":
 		return p.core.Dirs.Logs, nil
 	case "backup", "download":
+		if h.File == "" {
+			buf := bufio.NewWriterSize(streamWriter{p, h.ID}, 128<<10)
+			d.Output = buf
+			if _, err := p.core.Document(r, d); err != nil {
+				return "", err
+			}
+			return "ok", buf.Flush()
+		}
 		if !strings.EqualFold(filepath.Ext(h.File), ".zip") || !filepath.IsAbs(h.File) {
 			return "", errors.New("请选择以 .zip 结尾的文件名")
 		}
@@ -36,6 +66,10 @@ func (p *pipe) document(ctx context.Context, h header) (string, error) {
 		})
 		return "ok", err
 	case "preview":
+		if input != nil {
+			d.Input = input
+			break
+		}
 		f, err := os.Open(h.File)
 		if err != nil {
 			return "", err

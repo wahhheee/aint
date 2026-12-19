@@ -1,5 +1,18 @@
 package server
 
+import "net/http"
+
+const (
+	globalEventRoute = "GET /api/v1/events"
+	saveEventRoute   = "GET /api/v1/saves/{id}/events"
+)
+
+// IsEventStream 与实际注册的路由共用匹配逻辑。名称恰好为 events 的作品仍是普通请求。
+func (s *Server) IsEventStream(r *http.Request) bool {
+	_, pattern := s.mux.Handler(r)
+	return pattern == globalEventRoute || pattern == saveEventRoute
+}
+
 // routes 注册全部路由（前缀 /api/v1）。
 func (s *Server) routes() {
 	m := s.mux
@@ -18,7 +31,7 @@ func (s *Server) routes() {
 	// 系统
 	m.HandleFunc("GET /api/v1/system/info", s.h(s.systemInfo))
 	m.HandleFunc("GET /api/v1/system/health", s.h(s.health))
-	m.HandleFunc("GET /api/v1/events", s.h(s.globalEvents)) // 全局事件：作品重载、存档标题
+	m.HandleFunc(globalEventRoute, s.h(s.globalEvents)) // 全局事件：作品重载、存档标题
 
 	// 设置
 	m.HandleFunc("GET /api/v1/settings", s.h(s.getSettings))
@@ -52,7 +65,7 @@ func (s *Server) routes() {
 	m.HandleFunc("DELETE /api/v1/saves/{id}", s.h(s.deleteSave))
 	m.HandleFunc("GET /api/v1/saves/{id}/timeline", s.h(s.timeline))
 	m.HandleFunc("GET /api/v1/saves/{id}/panels", s.h(s.panels))
-	m.HandleFunc("GET /api/v1/saves/{id}/events", s.h(s.saveEvents))
+	m.HandleFunc(saveEventRoute, s.h(s.saveEvents))
 	m.HandleFunc("POST /api/v1/saves/{id}/turns", s.h(s.submitTurn))
 	m.HandleFunc("POST /api/v1/saves/{id}/turns/{tid}/cancel", s.h(s.cancelTurn))
 	m.HandleFunc("GET /api/v1/saves/{id}/tree", s.h(s.tree))

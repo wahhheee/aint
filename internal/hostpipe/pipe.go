@@ -1,6 +1,6 @@
-// Package desktop 通过父进程独占的匿名管道服务 Windows 窗口。
+// Package hostpipe 通过父进程独占的匿名管道服务桌面窗口和移动端应用。
 // 每帧为两个小端 uint32 长度、JSON 头、原始负载。图片和字体不做 Base64 转换。
-package desktop
+package hostpipe
 
 import (
 	"context"
@@ -44,7 +44,7 @@ func readFrame(in io.Reader) (header, []byte, error) {
 		return h, nil, err
 	}
 	if sizes[0] == 0 || sizes[0] > maxHeader || sizes[1] > maxPayload {
-		return h, nil, errors.New("桌面应用消息长度无效")
+		return h, nil, errors.New("本机应用消息长度无效")
 	}
 	buf := make([]byte, sizes[0])
 	if _, err := io.ReadFull(in, buf); err != nil {
@@ -66,7 +66,7 @@ func (p *pipe) send(h header, data []byte) error {
 		return err
 	}
 	if len(meta) > maxHeader || len(data) > maxPayload {
-		return errors.New("桌面应用响应超过限制")
+		return errors.New("本机应用响应超过限制")
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -92,10 +92,15 @@ func Serve(core *app.Native, in io.Reader, out io.Writer) error {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	var bridge *native.Channel
+	var upload *io.PipeWriter
+	var uploading int
 	var page int
 	var work sync.WaitGroup
 	defer func() {
 		cancel()
+		if upload != nil {
+			_ = upload.CloseWithError(context.Canceled)
+		}
 		if bridge != nil {
 			bridge.Close()
 		}
@@ -110,6 +115,13 @@ func Serve(core *app.Native, in io.Reader, out io.Writer) error {
 			return err
 		}
 		switch h.Kind {
+		case "background":
+			work.Go(core.Background)
+		case "detach":
+			if h.Page == page && bridge != nil {
+				bridge.Close()
+				bridge = nil
+			}
 		case "attach":
 			if bridge != nil {
 				bridge.Close()
@@ -124,15 +136,44 @@ func Serve(core *app.Native, in io.Reader, out io.Writer) error {
 			if bridge != nil && page == h.Page {
 				bridge.Receive(data)
 			}
+		case "data", "end":
+			// 手机侧文档由系统选择器打开。读写都保持背压，不在内存里积攒整个备份。
+			if upload == nil || uploading != h.ID {
+				return errors.New("没有匹配的文件传输")
+			}
+			if h.Kind == "end" {
+				var cause error
+				if h.Error != "" {
+					cause = errors.New("文件读取中断")
+				}
+				_ = upload.CloseWithError(cause)
+				upload = nil
+			} else {
+				// 预览校验提前失败会关闭读端，宿主还在传输的尾块此后直接丢弃。
+				_, _ = upload.Write(data)
+			}
 		case "resource", "document":
-			work.Go(func() { p.handle(ctx, h) })
+			var input *io.PipeReader
+			if h.Kind == "document" && h.Action == "preview" && h.File == "" {
+				if upload != nil {
+					return errors.New("上一个文件仍在传输")
+				}
+				input, upload = io.Pipe()
+				uploading = h.ID
+			}
+			work.Go(func() {
+				if input != nil {
+					defer func() { _ = input.Close() }()
+				}
+				p.handle(ctx, h, input)
+			})
 		default:
-			return errors.New("桌面应用协议不匹配，请使用同一版本的程序")
+			return errors.New("本机应用协议不匹配，请使用同一版本的程序")
 		}
 	}
 }
 
-func (p *pipe) handle(ctx context.Context, h header) {
+func (p *pipe) handle(ctx context.Context, h header, input *io.PipeReader) {
 	reply := header{Kind: h.Kind, ID: h.ID}
 	var data []byte
 	switch h.Kind {
@@ -146,7 +187,7 @@ func (p *pipe) handle(ctx context.Context, h header) {
 			}
 		}
 	case "document":
-		v, err := p.document(ctx, h)
+		v, err := p.document(ctx, h, input)
 		if err != nil {
 			reply.Error = err.Error()
 		} else {

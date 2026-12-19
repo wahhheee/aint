@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -85,6 +84,8 @@ func (n *Native) start() error {
 	return nil
 }
 
+func (n *Native) Sandboxed() bool { return n.opts.Sandboxed }
+
 func (n *Native) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// 维护前发出的旧页面操作不能排队到新库执行。
 	if !n.gate.TryRLock() {
@@ -97,7 +98,7 @@ func (n *Native) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h := n.svc.server.Handler()
-	if strings.HasSuffix(r.URL.Path, "/events") {
+	if n.svc.server.IsEventStream(r) {
 		n.streams.Add(1)
 		defer n.streams.Done()
 		ctx, cancel := context.WithCancel(r.Context())

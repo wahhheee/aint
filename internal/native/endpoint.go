@@ -72,6 +72,7 @@ type Resource struct {
 }
 
 var (
+	exportPath    = regexp.MustCompile(`^/api/v1/works/[^/]+/versions/[^/]+/export$`)
 	mediaPath     = regexp.MustCompile(`^/api/v1/((assets|uploads)/[a-f0-9]{64}|saves/[^/]+/debug/calls/[^/]+/images/[^/]+)$`)
 	draftFilePath = regexp.MustCompile(`^/api/v1/drafts/[^/]+/file$`)
 	pagePath      = regexp.MustCompile(`^/(studio|settings|(?:settings|edit|works|play)/[^/]+)?$`)

@@ -43,15 +43,14 @@ import (
 
 // Options 是命令行服务和原生宿主传入的启动参数。
 type Options struct {
-	DataDir        string // --data：数据目录（默认程序旁的 aint-data/）
-	Listen         string // --listen：监听地址（默认 127.0.0.1）
-	Port           int    // --port：端口（0 = 从 7860 起自动选择空闲端口）
-	NoBrowser      bool   // --no-browser：不自动打开浏览器
-	FakeLLM        string // --fake-llm：使用假模型（"demo" 为内置脚本，或脚本文件路径）
-	TraceLLM       bool   // --trace-llm：把每次模型调用写入 logs/llm-trace/
-	LogLevel       string // --log-level：debug | info | warn | error
-	TemplateWorker string // APK 中单独打包的可执行文件，桌面端复用自身。
-	Sandboxed      bool   // 移动端只收系统选择器交付的文件，不接收任意本地路径。
+	DataDir   string // --data：数据目录（默认程序旁的 aint-data/）
+	Listen    string // --listen：监听地址（默认 127.0.0.1）
+	Port      int    // --port：端口（0 = 从 7860 起自动选择空闲端口）
+	NoBrowser bool   // --no-browser：不自动打开浏览器
+	FakeLLM   string // --fake-llm：使用假模型（"demo" 为内置脚本，或脚本文件路径）
+	TraceLLM  bool   // --trace-llm：把每次模型调用写入 logs/llm-trace/
+	LogLevel  string // --log-level：debug | info | warn | error
+	Sandboxed bool   // 移动端只收系统选择器交付的文件，不接收任意本地路径。
 }
 
 // DefaultPort 是自动选择端口的起点。
@@ -190,7 +189,7 @@ type services struct {
 func wire(ctx context.Context, db *store.DB, dirs Dirs, opts Options, info server.SystemInfo) (*services, error) {
 	blobs := store.NewBlobs(dirs.Blobs)
 	bus := event.NewBus(event.DefaultBufferSize)
-	tm, err := isolatedTemplates(opts.TemplateWorker)
+	tm, err := isolatedTemplates()
 	if err != nil {
 		return nil, err
 	}
@@ -266,13 +265,10 @@ func wire(ctx context.Context, db *store.DB, dirs Dirs, opts Options, info serve
 const TemplateWorkerCommand = "__tmpl-worker"
 
 // isolatedTemplates 创建在隔离工作进程中渲染作者模板的渲染器（D-46）：工作进程是本程序自身。
-func isolatedTemplates(exe string) (*tmpl.Engine, error) {
-	if exe == "" {
-		var err error
-		exe, err = os.Executable()
-		if err != nil {
-			return nil, fmt.Errorf("找不到程序自身的路径（模板渲染进程需要）: %w", err)
-		}
+func isolatedTemplates() (*tmpl.Engine, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, fmt.Errorf("找不到程序自身的路径（模板渲染进程需要）: %w", err)
 	}
 	return tmpl.NewIsolated(func() *exec.Cmd {
 		cmd := exec.Command(exe, TemplateWorkerCommand) //nolint:noctx // 工作进程的生命周期由渲染器管理（超时即杀），不随单个请求的 ctx 结束

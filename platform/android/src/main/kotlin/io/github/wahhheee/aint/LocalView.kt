@@ -9,21 +9,24 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.net.toUri
-import androidx.lifecycle.LifecycleCoroutineScope
-import java.io.ByteArrayInputStream
 import java.util.concurrent.atomic.AtomicLong
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 internal const val ORIGIN = "https://aint.invalid"
 private val nextId = AtomicLong()
+private val pagePath = Regex("""^/(studio|settings|(?:settings|edit|works|play)/[^/]+)?$""")
+
+internal fun isPage(raw: String): Boolean {
+    if (!raw.startsWith("$ORIGIN/")) return false
+    val uri = raw.toUri()
+    return uri.authority == "aint.invalid" && pagePath.matches(uri.path ?: "")
+}
 
 /** 消息端口仅交给固定来源的顶层文档。离开页面时关闭旧端口，热重建不复用上一页的订阅。 */
 internal class LocalView(
-    private val scope: LifecycleCoroutineScope,
+    val engine: Engine,
     private val onAction: (JSONObject) -> Unit,
+    private val onDisconnected: () -> Unit,
     private val onGone: () -> Unit,
 ) : WebViewClient() {
     var id = 0L
@@ -32,58 +35,53 @@ internal class LocalView(
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         // 内部页面使用 History API，禁止作品内容把文档导航到任意 URL。
-        return !request.isForMainFrame || !Engine.isPage(request.url.toString().toByteArray())
+        return !request.isForMainFrame || !isPage(request.url.toString())
     }
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
         val url = request.url.toString()
         if (!url.startsWith("$ORIGIN/") || request.method != "GET" ||
-            (request.isForMainFrame && !Engine.isPage(url.toByteArray()))) {
+            (request.isForMainFrame && !isPage(url))) {
             return WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", emptyMap(), null)
         }
-        val bytes = Engine.resource(url.toByteArray())
-        val end = bytes.indexOf(10)
-        val header = JSONObject(bytes.decodeToString(0, end))
-        val status = header.getInt("status")
-        val mime = header.getString("type").substringBefore(';').ifEmpty { "application/octet-stream" }
-        val headers = mutableMapOf(
-            "Cache-Control" to header.getString("cache").ifEmpty { "no-store" },
-            "X-Content-Type-Options" to "nosniff",
-        )
-        header.getString("csp").takeIf { it.isNotEmpty() }?.let { headers["Content-Security-Policy"] = it }
-        val data = ByteArrayInputStream(bytes, end + 1, bytes.size - end - 1)
-        return WebResourceResponse(mime, "utf-8", status, if (status == 200) "OK" else "Error", headers, data)
+        return try {
+            val frame = engine.request(JSONObject().put("kind", "resource").put("value", url))
+            val status = frame.header.getInt("status")
+            val headers = frame.header.optString("value").lineSequence().filter { it.contains(": ") }
+                .associate { it.substringBefore(": ") to it.substringAfter(": ") }
+            val mime = headers["Content-Type"]?.substringBefore(';') ?: "application/octet-stream"
+            WebResourceResponse(mime, "utf-8", status, if (status == 200) "OK" else "Error",
+                headers, frame.resource ?: frame.data.inputStream())
+        } catch (_: Exception) {
+            WebResourceResponse("text/plain", "utf-8", 503, "Unavailable", emptyMap(), null)
+        }
     }
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { disconnect() }
 
     override fun onPageFinished(view: WebView, url: String) {
-        if (port != null || view.url != url || !Engine.isPage(url.toByteArray())) return
+        if (port != null || view.url != url || !isPage(url)) return
         val ports = view.createWebMessageChannel()
         val token = nextId.incrementAndGet()
         id = token
-        Engine.attach(token)
+        engine.attach(this)
         port = ports[0]
         ports[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(channel: WebMessagePort, message: WebMessage) {
                 if (token != id) return
                 val text = message.data ?: return
                 when (text.firstOrNull()) {
-                    '!' -> Engine.post(token, text.substring(1).toByteArray())
+                    '!' -> engine.post(Frame("message", token, text.substring(1).toByteArray()))
                     '@' -> runCatching { JSONObject(text.substring(1)) }.getOrNull()?.let(onAction)
                 }
             }
         })
         view.postWebMessage(WebMessage("aint:connect", arrayOf(ports[1])), ORIGIN.toUri())
-        scope.launch(Dispatchers.IO) {
-            while (true) {
-                val data = Engine.next(token)
-                if (data.isEmpty()) break
-                val frame = WebMessage(data.decodeToString())
-                withContext(Dispatchers.Main) { if (token == id) port?.postMessage(frame) }
-            }
-        }
     }
+
+    fun deliver(data: String) { port?.postMessage(WebMessage(data)) }
+
+    fun disconnected() { onDisconnected() }
 
     fun reply(id: Int, body: String = "", error: Boolean = false) {
         val data = JSONObject().put("id", id).put("op", if (error) "error" else "response").put("body", body)
@@ -97,7 +95,7 @@ internal class LocalView(
     }
 
     fun disconnect() {
-        if (id != 0L) Engine.detach(id)
+        if (id != 0L) engine.detach(this)
         id = 0
         port?.close()
         port = null
