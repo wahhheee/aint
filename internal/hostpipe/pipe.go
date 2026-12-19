@@ -88,7 +88,7 @@ func (p *pipe) send(h header, data []byte) error {
 // stdin 关闭意味着窗口已退出或崩溃，取消剩余工作再释放数据库。
 func Serve(core *app.Native, in io.Reader, out io.Writer) error {
 	p := &pipe{core: core, endpoint: native.New(core), out: out}
-	if err := p.send(header{Kind: "ready", Value: "1"}, nil); err != nil {
+	if err := p.send(header{Kind: "ready", Value: "2"}, nil); err != nil {
 		return err
 	}
 	ctx, cancel := context.WithCancel(context.Background())

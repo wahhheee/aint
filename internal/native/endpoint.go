@@ -75,7 +75,6 @@ var (
 	exportPath    = regexp.MustCompile(`^/api/v1/works/[^/]+/versions/[^/]+/export$`)
 	mediaPath     = regexp.MustCompile(`^/api/v1/((assets|uploads)/[a-f0-9]{64}|saves/[^/]+/debug/calls/[^/]+/images/[^/]+)$`)
 	draftFilePath = regexp.MustCompile(`^/api/v1/drafts/[^/]+/file$`)
-	pagePath      = regexp.MustCompile(`^/(studio|settings|(?:settings|edit|works|play)/[^/]+)?$`)
 )
 
 func validPath(u *url.URL) bool {
@@ -83,39 +82,33 @@ func validPath(u *url.URL) bool {
 		!strings.Contains(strings.ToLower(u.EscapedPath()), "%2f")
 }
 
-func Trusted(raw string) bool {
-	u, err := url.Parse(raw)
-	return err == nil && u.Scheme == "https" && u.Host == "aint.invalid" && u.User == nil && validPath(u)
-}
-
-// DocumentURL 只允许内置界面的顶层路由。图片、下载和用户导入的文件均不能承载消息通道。
-func DocumentURL(raw string) bool {
-	if !Trusted(raw) {
-		return false
-	}
-	u, _ := url.Parse(raw)
-	return pagePath.MatchString(u.Path)
-}
-
 func (e *Endpoint) Resource(ctx context.Context, raw string) Resource {
 	denied := Resource{Status: http.StatusForbidden, Header: http.Header{"Content-Type": {"text/plain"}}}
-	if !Trusted(raw) {
+	u, err := url.Parse(raw)
+	if err != nil || u.User != nil || u.Scheme+"://"+u.Host != Origin || !validPath(u) {
 		return denied
 	}
-	u, _ := url.Parse(raw)
-	if u.Path == "/favicon.ico" || u.Path == "/index.html" {
-		return denied
-	}
+	// /app 整个命名空间只提供同一个内置文档，具体页面由界面路由解析。
+	// 即使路径看起来像文件名或 API，也不能在带消息端口的页面载入作品内容。
+	document := u.Path == "/app" || strings.HasPrefix(u.Path, "/app/")
+	builtin := strings.HasPrefix(u.Path, "/assets/") || u.Path == "/favicon.svg" || u.Path == "/apple-touch-icon.png"
 	imagePreview := draftFilePath.MatchString(u.Path) && u.Query().Has("image")
-	if strings.HasPrefix(u.Path, "/api/") && !mediaPath.MatchString(u.Path) && !imagePreview {
+	target := u.RequestURI()
+	if document {
+		target = "/"
+	} else if !builtin && !mediaPath.MatchString(u.Path) && !imagePreview {
 		return denied
 	}
-	r, err := e.request(ctx, http.MethodGet, u.RequestURI(), nil)
+	r, err := e.request(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return denied
 	}
 	w := newResponse()
 	e.serve(w, r)
+	if !document && strings.HasPrefix(w.header.Get("Content-Type"), "text/html") {
+		// 不向缺失的素材返回浏览器服务使用的单页应用回退。
+		return denied
+	}
 	w.header.Set("X-Content-Type-Options", "nosniff")
 	return Resource{Status: w.status, Header: w.header, Data: w.buf.Bytes()}
 }

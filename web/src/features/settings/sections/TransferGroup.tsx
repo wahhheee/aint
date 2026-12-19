@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { formatDateTime } from '@/lib/format'
-import { hostAction, tellHost } from '@/platform/bridge'
+import { appRoot, hostAction, tellHost } from '@/platform/bridge'
 
 import { SettingGroup, SettingRow } from './SettingRow'
 
@@ -42,7 +42,7 @@ export function TransferGroup() {
         tellHost('saveRoute', '/')
         // 断开旧事件流和查询缓存，重新从恢复后的数据库读取访问状态与设置。
         sessionStorage.setItem('aint.restored', '1')
-        window.location.replace('/')
+        window.location.replace(appRoot)
       } else {
         setPreview(JSON.parse(body) as Preview)
       }

@@ -4,6 +4,12 @@ const desktop = (globalThis as typeof globalThis & { chrome?: { webview?: Port }
 export const platform =
   globalThis.location?.origin !== 'https://aint.invalid' ? 'browser' : desktop ? 'windows' : 'android'
 export const native = platform !== 'browser'
+// 窗口和 Activity 只给 /app 下的内置文档发消息。素材和业务路径始终相对于源地址。
+export const appRoot = native ? '/app' : '/'
+
+export function currentRoute() {
+  return native ? window.location.pathname.slice(appRoot.length) || '/' : window.location.pathname
+}
 
 export interface Reply {
   id: number

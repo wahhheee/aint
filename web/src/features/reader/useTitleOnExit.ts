@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { api } from '@/api/endpoints'
 import { errorMessage } from '@/api/errors'
 import { useSettings } from '@/api/queries'
-import { native } from '@/platform/bridge'
+import { currentRoute, native } from '@/platform/bridge'
 
 /** 路由离开与 pagehide 都通知后台；延迟一个任务避免 StrictMode 的探测卸载。 */
 export function useTitleOnExit(saveId: string) {
@@ -25,7 +25,7 @@ export function useTitleOnExit(saveId: string) {
     return () => {
       window.removeEventListener('pagehide', pagehide)
       setTimeout(() => {
-        if (hidden || window.location.pathname === `/play/${saveId}`) return
+        if (hidden || currentRoute() === `/play/${saveId}`) return
         if (mode === 'auto') void api.saves.exit(saveId).catch((err) => toast.error(errorMessage(err)))
         else
           toast(t('background.askTitle'), {

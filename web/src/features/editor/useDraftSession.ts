@@ -3,7 +3,7 @@ import { useBlocker } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { qk } from '@/api/queries'
-import { platform, tellHost } from '@/platform/bridge'
+import { currentRoute, platform, tellHost } from '@/platform/bridge'
 import { useWindowTitle } from '@/platform/navigation'
 import { DraftSession } from './session'
 import { returningWorkspace, retainTrialWorkspace } from './trialWorkspace'
@@ -42,8 +42,8 @@ export function useDraftSession(id: string) {
       window.removeEventListener('aint:draft-change', external)
       document.removeEventListener('visibilitychange', flush)
       window.removeEventListener('beforeunload', leave)
-      if (location.pathname.startsWith('/play/') && !session.edits().length)
-        retainTrialWorkspace(session, location.pathname)
+      const path = currentRoute()
+      if (path.startsWith('/play/') && !session.edits().length) retainTrialWorkspace(session, path)
       session.dispose()
       void qc.invalidateQueries({ queryKey: qk.works })
     }

@@ -127,7 +127,7 @@ internal sealed class CoreClient : IAsyncDisposable
                 if (size > 0) await stream.ReadExactlyAsync(data);
                 switch (header.Kind)
                 {
-                    case "ready" when header.Value == "1": ready.TrySetResult(); break;
+                    case "ready" when header.Value == "2": ready.TrySetResult(); break;
                     case "message": Message?.Invoke(header.Page, Encoding.UTF8.GetString(data)); break;
                     case "resource" or "document":
                         if (requests.TryGetValue(header.Id, out var request)) request.TrySetResult(new(header, data));

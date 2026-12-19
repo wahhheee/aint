@@ -186,12 +186,12 @@ class MainActivity : ComponentActivity() {
             }
         }
         frame.addView(view, 0)
-        val route = preferences.getString("route", "/")?.takeIf {
-            (it == "/studio" || it.startsWith("/play/") || it.startsWith("/works/") || it.startsWith("/edit/")) &&
-                isPage(ORIGIN + it)
-        } ?: "/"
+        // 仅恢复用户正在写或读的内容。设置页和确认操作不跨进程恢复。
+        val route = preferences.getString("route", "")?.takeIf {
+            it == "/studio" || it.startsWith("/play/") || it.startsWith("/works/") || it.startsWith("/edit/")
+        }.orEmpty()
         frame.postDelayed(loadingTimeout, 30_000)
-        view.loadUrl(ORIGIN + route)
+        view.loadUrl(APP + route)
     }
 
     private fun action(message: JSONObject) {

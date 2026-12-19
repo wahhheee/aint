@@ -14,12 +14,10 @@ import org.json.JSONObject
 
 internal const val ORIGIN = "https://aint.invalid"
 private val nextId = AtomicLong()
-private val pagePath = Regex("""^/(studio|settings|(?:settings|edit|works|play)/[^/]+)?$""")
+internal const val APP = "$ORIGIN/app"
 
 internal fun isPage(raw: String): Boolean {
-    if (!raw.startsWith("$ORIGIN/")) return false
-    val uri = raw.toUri()
-    return uri.authority == "aint.invalid" && pagePath.matches(uri.path ?: "")
+    return raw == APP || raw.startsWith("$APP/") || raw.startsWith("$APP?") || raw.startsWith("$APP#")
 }
 
 /** 消息端口仅交给固定来源的顶层文档。离开页面时关闭旧端口，热重建不复用上一页的订阅。 */

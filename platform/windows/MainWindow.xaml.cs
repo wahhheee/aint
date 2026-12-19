@@ -96,7 +96,7 @@ public partial class MainWindow : Window
                 CoreWebView2WebResourceRequestSourceKinds.All);
             view.WebResourceRequested += ResourceRequested;
             view.WebMessageReceived += MessageReceived;
-            view.Navigate(Origin);
+            view.Navigate(Origin + "app");
         }
         catch (WebView2RuntimeNotFoundException) { Fail("请安装 Microsoft Edge WebView2 运行时，然后重新启动 AINT。"); }
         catch (Exception ex) { Fail(ex.Message); }
@@ -114,9 +114,7 @@ public partial class MainWindow : Window
         if (!uri.StartsWith(Origin, StringComparison.Ordinal) || !Uri.TryCreate(uri, UriKind.Absolute, out var parsed))
             return false;
         var path = parsed.AbsolutePath;
-        return path is "/" or "/studio" or "/settings" || path.StartsWith("/settings/", StringComparison.Ordinal)
-            || path.StartsWith("/works/", StringComparison.Ordinal) || path.StartsWith("/edit/", StringComparison.Ordinal)
-            || path.StartsWith("/play/", StringComparison.Ordinal);
+        return path == "/app" || path.StartsWith("/app/", StringComparison.Ordinal);
     }
 
     private async void ResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
