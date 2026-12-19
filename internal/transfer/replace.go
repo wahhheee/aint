@@ -1,0 +1,71 @@
+package transfer
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/wahhheee/aint/internal/pkg/ids"
+)
+
+func (l *Library) backupDir() string {
+	return filepath.Join(l.root, "backup", "transfer")
+}
+
+func (l *Library) copies() ([]string, error) {
+	dir := l.backupDir()
+	files, err := os.ReadDir(dir)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	var paths []string
+	for _, f := range files {
+		id, ok := strings.CutSuffix(f.Name(), ".aint.zip")
+		if ok && ids.Valid(id) && f.Type().IsRegular() {
+			paths = append(paths, filepath.Join(dir, f.Name()))
+		}
+	}
+	return paths, nil
+}
+
+// Previous 返回最近一次替换之前的副本。文件名是按时间排序的 UUID v7。
+func (l *Library) Previous() (string, error) {
+	paths, err := l.copies()
+	if err != nil {
+		return "", err
+	}
+	if len(paths) == 0 {
+		return "", errors.New("本机还没有导入前的备份")
+	}
+	return paths[len(paths)-1], nil
+}
+
+// Replace 每次导入（包括恢复上次备份）都先完整保存当前数据。
+// 没有足够空间时直接失败。只在事务成功后轮换本包创建的旧副本。
+func (l *Library) Replace(ctx context.Context, path string) error {
+	if _, err := Inspect(path); err != nil {
+		return err
+	}
+	old, err := l.copies()
+	if err != nil {
+		return err
+	}
+	backup := filepath.Join(l.backupDir(), ids.New()+".aint.zip")
+	if err := l.Export(ctx, backup); err != nil {
+		return fmt.Errorf("无法备份当前数据，已取消导入：%w", err)
+	}
+	if err := l.restore(ctx, path); err != nil {
+		_ = os.Remove(backup)
+		return err
+	}
+	for _, name := range old {
+		if err := os.Remove(name); err != nil {
+			slog.Warn("无法轮换旧的导入备份", "err", err)
+		}
+	}
+	return nil
+}

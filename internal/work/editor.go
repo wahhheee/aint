@@ -140,7 +140,7 @@ func (s *Service) OpenDraft(ctx context.Context, id string) (*Draft, error) {
 		return nil, errs.Invalid("无法打开创作目录：%v", err)
 	}
 	defer func() { _ = r.Close() }()
-	entries, err := draftEntries(r)
+	entries, err := DraftEntries(r)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +154,7 @@ func extractDraft(dir string, set *FileSet) error {
 	}
 	defer func() { _ = r.Close() }()
 	for _, p := range set.Paths() {
-		name, err := localDraftPath(p)
+		name, err := LocalDraftPath(p)
 		if err != nil {
 			return err
 		}
@@ -257,7 +257,8 @@ func (s *Service) CommitDraft(ctx context.Context, id string, trial bool, change
 	return m, &ImportResult{WorkID: id, VersionID: v.ID, Report: rep}, nil
 }
 
-func draftEntries(r *os.Root) ([]DraftEntry, error) {
+// DraftEntries 让编辑器和迁移包使用同一份稿件目录规则，不遍历链接或工具生成的目录。
+func DraftEntries(r *os.Root) ([]DraftEntry, error) {
 	list := []DraftEntry{}
 	err := fs.WalkDir(r.FS(), ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -266,13 +267,13 @@ func draftEntries(r *os.Root) ([]DraftEntry, error) {
 		if p == "." {
 			return nil
 		}
-		if _, err := localDraftPath(p); err != nil || !d.IsDir() && !d.Type().IsRegular() {
+		if _, err := LocalDraftPath(p); err != nil || !d.IsDir() && !d.Type().IsRegular() {
 			if d.IsDir() {
 				return fs.SkipDir
 			}
 			return nil
 		}
-		if len(list) >= DefaultLimits.maxEntries() {
+		if len(list) >= DefaultLimits.MaxEntries() {
 			return errs.Invalid("目录条目过多")
 		}
 		list = append(list, DraftEntry{Path: p, Directory: d.IsDir()})

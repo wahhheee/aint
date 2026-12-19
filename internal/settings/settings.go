@@ -110,10 +110,11 @@ func NewService(db *store.DB) *Service { return &Service{db: db} }
 
 // Get 返回当前设置（默认值 + 已保存的值）。
 func (s *Service) Get(ctx context.Context) (Settings, error) {
-	return s.get(ctx, s.db.Read())
+	return Read(ctx, s.db.Read())
 }
 
-func (s *Service) get(ctx context.Context, q store.Querier) (Settings, error) {
+// Read 使用同一组默认值读取运行中或待提交的设置。
+func Read(ctx context.Context, q store.Querier) (Settings, error) {
 	cur := Defaults()
 	var raw string
 	err := q.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, key).Scan(&raw)
@@ -133,7 +134,7 @@ func (s *Service) get(ctx context.Context, q store.Querier) (Settings, error) {
 func (s *Service) Patch(ctx context.Context, patch []byte) (Settings, error) {
 	var out Settings
 	err := s.db.Tx(ctx, func(tx *sql.Tx) error {
-		cur, err := s.get(ctx, tx)
+		cur, err := Read(ctx, tx)
 		if err != nil {
 			return err
 		}

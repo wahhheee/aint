@@ -30,9 +30,9 @@ type Limits struct {
 // DefaultLimits 是默认安全限制。
 var DefaultLimits = Limits{MaxTotal: 512 << 20, MaxFiles: 5000, MaxFileSize: 64 << 20, MaxDepth: 16}
 
-// maxEntries 是来源中允许出现的条目总数（含将被忽略的 .git/ 等）。
+// MaxEntries 是来源中允许出现的条目总数（含将被忽略的 .git/ 等）。
 // 在读取任何内容之前拒绝条目数异常的来源（如中央目录塞满空条目的 zip 炸弹），同时给被忽略的文件留出余量。
-func (l Limits) maxEntries() int { return l.MaxFiles * 10 }
+func (l Limits) MaxEntries() int { return l.MaxFiles * 10 }
 
 // UploadLimit 是上传请求体的上限：解压后总量加上 zip 头与表单分隔的余量。
 func (l Limits) UploadLimit() int64 { return l.MaxTotal + 16<<20 }
@@ -141,7 +141,7 @@ func collect(files []srcFile, lim Limits) (*FileSet, error) {
 }
 
 func collectAt(files []srcFile, lim Limits, root string) (*FileSet, error) {
-	if len(files) > lim.maxEntries() {
+	if len(files) > lim.MaxEntries() {
 		return nil, rejectf("文件数超过上限（%d）", lim.MaxFiles)
 	}
 	byPath := make(map[string]*srcFile, len(files))
@@ -318,7 +318,7 @@ func directoryOverlay(fsys fs.FS, lim Limits, root string, overlay map[string][]
 		if d.IsDir() {
 			return nil
 		}
-		if len(files) >= lim.maxEntries() {
+		if len(files) >= lim.MaxEntries() {
 			return rejectf("文件数超过上限（%d）", lim.MaxFiles)
 		}
 		info, err := d.Info()

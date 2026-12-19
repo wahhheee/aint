@@ -98,7 +98,7 @@ func (s *Service) copyDraftFiles(ctx context.Context, row workRow, dir string) e
 	}
 	defer func() { _ = dst.Close() }()
 
-	entries, err := draftEntries(src)
+	entries, err := DraftEntries(src)
 	if err != nil {
 		return err
 	}
@@ -116,7 +116,7 @@ func (s *Service) copyDraftFiles(ctx context.Context, row workRow, dir string) e
 			continue
 		}
 
-		data, err := readDraftFile(src, name)
+		data, err := ReadDraftFile(src, name)
 		if err != nil {
 			return err
 		}
@@ -139,7 +139,7 @@ func setCopyID(dir, id string) error {
 	defer func() { _ = root.Close() }()
 
 	const manifest = "work.yaml"
-	data, err := readDraftFile(root, manifest)
+	data, err := ReadDraftFile(root, manifest)
 	if err != nil {
 		return err
 	}

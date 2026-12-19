@@ -19,8 +19,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"time"
-
-	_ "modernc.org/sqlite" // 纯 Go 的 SQLite 驱动，支持 CGO_ENABLED=0 交叉编译
 )
 
 // Querier 是 *sql.DB 与 *sql.Tx 的公共子集。repo 函数接受它，调用方决定是否在事务中执行。
@@ -44,17 +42,16 @@ func Open(ctx context.Context, path string) (*DB, error) {
 		return nil, err
 	}
 	// synchronous=FULL：写入频率低（只在回合提交时写），换取断电持久性。
-	common := "_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
-	base := "file:" + filepath.ToSlash(abs) + "?" + common
+	base := "file:" + filepath.ToSlash(abs) + "?" + sqliteOptions
 
-	write, err := sql.Open("sqlite", base+"&_txlock=immediate")
+	write, err := sql.Open(sqliteDriver, base+"&_txlock=immediate")
 	if err != nil {
 		return nil, fmt.Errorf("打开数据库（写）失败: %w", err)
 	}
 	write.SetMaxOpenConns(1)
 	write.SetConnMaxIdleTime(0)
 
-	read, err := sql.Open("sqlite", base+"&_pragma=query_only(1)")
+	read, err := sql.Open(sqliteDriver, base+sqliteReadOnly)
 	if err != nil {
 		_ = write.Close()
 		return nil, fmt.Errorf("打开数据库（读）失败: %w", err)

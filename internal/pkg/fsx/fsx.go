@@ -3,6 +3,7 @@ package fsx
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -19,6 +20,14 @@ const (
 // 崩溃时目标文件要么是旧内容，要么是新内容，不会出现写了一半的文件。
 // 用于 blob、secrets.json、instance.json 等。
 func WriteFileAtomic(path string, data []byte, perm os.FileMode) (err error) {
+	return WriteAtomic(path, perm, func(w io.Writer) error {
+		_, err := w.Write(data)
+		return err
+	})
+}
+
+// WriteAtomic 允许大文件分批写入。回调失败或磁盘空间不足时不替换原文件。
+func WriteAtomic(path string, perm os.FileMode, write func(io.Writer) error) (err error) {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, DirPerm); err != nil {
 		return err
@@ -33,7 +42,7 @@ func WriteFileAtomic(path string, data []byte, perm os.FileMode) (err error) {
 			_ = os.Remove(tmp)
 		}
 	}()
-	if _, err = f.Write(data); err != nil {
+	if err = write(f); err != nil {
 		_ = f.Close()
 		return err
 	}

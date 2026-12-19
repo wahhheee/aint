@@ -266,7 +266,7 @@ func (s *Service) WatchDevelopment(parent context.Context, publish func(string, 
 						return fs.SkipDir
 					}
 					count++
-					if count > DefaultLimits.maxEntries() {
+					if count > DefaultLimits.MaxEntries() {
 						return fs.SkipAll
 					}
 					wanted[p] = true

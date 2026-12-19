@@ -27,12 +27,12 @@ type DraftChanges struct {
 }
 
 func checkDraftEdit(r *os.Root, e DraftEdit) (string, []byte, error) {
-	name, err := localDraftPath(e.Path)
+	name, err := LocalDraftPath(e.Path)
 	if err != nil {
 		return "", nil, err
 	}
 
-	b, err := readDraftFile(r, name)
+	b, err := ReadDraftFile(r, name)
 	if err != nil {
 		return "", nil, errs.Conflict("无法读取 %s，请核对磁盘文件", e.Path).WithDetails(e.Path)
 	}
@@ -106,7 +106,7 @@ func (s *Service) saveDraftChanges(ctx context.Context, id string, files []Draft
 
 	names := slices.Sorted(maps.Keys(before))
 	for i, name := range names {
-		current, err := readDraftFile(r, name)
+		current, err := ReadDraftFile(r, name)
 		if err == nil && !bytes.Equal(current, before[name]) {
 			err = errs.Conflict("%s 已在外部更改", name)
 		}
@@ -116,7 +116,7 @@ func (s *Service) saveDraftChanges(ctx context.Context, id string, files []Draft
 
 		if err != nil {
 			for _, prev := range names[:i] {
-				data, readErr := readDraftFile(r, prev)
+				data, readErr := ReadDraftFile(r, prev)
 				if readErr == nil && bytes.Equal(data, after[prev]) {
 					err = errors.Join(err, writeDraftFile(r, prev, before[prev], true))
 				}

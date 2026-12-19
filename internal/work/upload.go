@@ -31,7 +31,7 @@ func (u *FolderUpload) Add(p string, r io.Reader) error {
 	if alwaysIgnoredPath(clean) {
 		return nil
 	}
-	if len(u.files) >= u.lim.maxEntries() {
+	if len(u.files) >= u.lim.MaxEntries() {
 		return rejectf("文件数超过上限（%d）", u.lim.MaxFiles)
 	}
 	data, err := io.ReadAll(io.LimitReader(r, u.lim.MaxFileSize+1))

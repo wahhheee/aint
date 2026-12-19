@@ -50,6 +50,9 @@ type Service struct {
 // SetAnalyzer 设置编译后补充报告的分析器（app.wire 中设置为 contextx.Analyze）。在开始导入之前调用。
 func (s *Service) SetAnalyzer(a Analyzer) { s.analyze = a }
 
+// Trim 在系统内存不足时释放未使用的编译结果。已在运行的回合持有自己的模型引用。
+func (s *Service) Trim() { s.cache.Clear() }
+
 // compile 编译文件集并补充报告：导入（预览与入库）使用；加载已入库的版本只需要 Compile。
 func (s *Service) compile(set *FileSet) (*Model, *Report) {
 	m, rep := Compile(set)

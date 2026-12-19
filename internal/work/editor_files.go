@@ -15,8 +15,8 @@ import (
 	"github.com/wahhheee/aint/internal/store"
 )
 
-// localDraftPath 接受文件树显示的相对路径。每次实际访问再经 os.Root 限制在目录内。
-func localDraftPath(p string) (string, error) {
+// LocalDraftPath 接受文件树显示的相对路径。每次实际访问再经 os.Root 限制在目录内。
+func LocalDraftPath(p string) (string, error) {
 	if !fs.ValidPath(p) || p == "." || strings.ContainsAny(p, "\\:") || alwaysIgnoredPath(p) || strings.Count(p, "/") >= DefaultLimits.MaxDepth {
 		return "", errs.Invalid("作品路径不合法：%q", p)
 	}
@@ -46,7 +46,8 @@ func checkDraftParents(r *os.Root, name string) error {
 	return nil
 }
 
-func readDraftFile(r *os.Root, name string) ([]byte, error) {
+// ReadDraftFile 在已打开的稿件目录中读取 LocalDraftPath 返回的本地文件名。
+func ReadDraftFile(r *os.Root, name string) ([]byte, error) {
 	if err := checkDraftParents(r, name); err != nil {
 		return nil, err
 	}
@@ -70,7 +71,7 @@ func readDraftFile(r *os.Root, name string) ([]byte, error) {
 }
 
 func (s *Service) DraftFile(ctx context.Context, id, p string) ([]byte, error) {
-	name, err := localDraftPath(p)
+	name, err := LocalDraftPath(p)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +80,7 @@ func (s *Service) DraftFile(ctx context.Context, id, p string) ([]byte, error) {
 		return nil, err
 	}
 	defer func() { _ = r.Close() }()
-	b, err := readDraftFile(r, name)
+	b, err := ReadDraftFile(r, name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, errs.NotFound("文件不存在：%s", p)
 	}
@@ -95,7 +96,7 @@ type FileChange struct {
 func (s *Service) ChangeDraftFile(ctx context.Context, id string, c FileChange, upload []byte) (string, error) {
 	s.draftMu.Lock()
 	defer s.draftMu.Unlock()
-	name, err := localDraftPath(c.Path)
+	name, err := LocalDraftPath(c.Path)
 	if err != nil {
 		return "", err
 	}
@@ -138,7 +139,7 @@ func (s *Service) renameDraftEntry(ctx context.Context, r *os.Root, name string,
 	if change.To == change.Path || strings.HasPrefix(change.To, change.Path+"/") {
 		return errs.Invalid("请选择源路径之外的目标位置")
 	}
-	dst, err := localDraftPath(change.To)
+	dst, err := LocalDraftPath(change.To)
 	if err != nil {
 		return err
 	}
@@ -190,7 +191,7 @@ func writeDraftFile(r *os.Root, name string, data []byte, replace bool) error {
 func (s *Service) DraftReferences(ctx context.Context, id, old string) ([]Issue, error) {
 	s.draftMu.Lock()
 	defer s.draftMu.Unlock()
-	if _, err := localDraftPath(old); err != nil {
+	if _, err := LocalDraftPath(old); err != nil {
 		return nil, err
 	}
 	set, err := s.draftSet(ctx, id)

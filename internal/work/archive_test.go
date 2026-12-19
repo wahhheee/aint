@@ -11,6 +11,7 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 
 	"github.com/wahhheee/aint/internal/pkg/errs"
+	"github.com/wahhheee/aint/internal/pkg/zipx"
 )
 
 const minimalManifest = "format: 1\nopenings:\n  - {id: default, title: 故事开场, mode: generate}\nid: test.import\nversion: 0.1.0\ntitle: 导入测试\n"
@@ -150,14 +151,14 @@ func TestZipEntryCount(t *testing.T) {
 	// 条目数在读取中央目录之前检查（含将被忽略的条目）
 	lim := Limits{MaxTotal: 1 << 20, MaxFiles: 2, MaxFileSize: 1 << 10, MaxDepth: 4}
 	files := []zf{{name: "work.yaml", data: minimalManifest}}
-	for i := range lim.maxEntries() {
+	for i := range lim.MaxEntries() {
 		files = append(files, zf{name: ".git/objects/" + strings.Repeat("x", i+1)})
 	}
 	_, err := readZip(t, lim, files...)
 	wantReject(t, err, "条目过多")
 
 	b := makeZip(t, files[:5]...)
-	if n, ok := zipEntryCount(bytes.NewReader(b), int64(len(b))); !ok || n != 5 {
+	if n, ok := zipx.EntryCount(bytes.NewReader(b), int64(len(b))); !ok || n != 5 {
 		t.Fatalf("条目数应为 5，得到 %d（%v）", n, ok)
 	}
 }

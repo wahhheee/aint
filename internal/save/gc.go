@@ -3,7 +3,6 @@ package save
 import (
 	"context"
 	"database/sql"
-	"strings"
 	"time"
 
 	"github.com/wahhheee/aint/internal/pkg/jsonx"
@@ -30,7 +29,7 @@ func (s *Service) CollectStorage(ctx context.Context, weekly bool) (store.GCResu
 		marked := map[string]bool{}
 		var pending []string
 		mark := func(hash string) {
-			if len(hash) == 71 && strings.HasPrefix(hash, "sha256:") && !marked[hash] {
+			if store.ValidHash(hash) && !marked[hash] {
 				marked[hash] = true
 				pending = append(pending, hash)
 			}
