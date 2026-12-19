@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AINT</string>
+    <string name="startup_failure">无法启动 AINT</string>
+    <string name="retry">重试</string>
+    <string name="exit">退出</string>
+    <string name="no_picker">此设备没有可用的系统文件选择器。</string>
+    <string name="no_document">无法读写所选文件，请检查可用空间或选择其他文件夹。</string>
+    <string name="file_busy">正在处理其他文件，请稍后再试。</string>
+    <string name="render_recovery">界面进程已退出，正在重新打开。</string>
+    <string name="webview_obsolete">系统的 WebView 版本过低（Chromium %1$d）。请在应用商店或系统更新中将 Android System WebView 更新到 111 或更高版本，再打开 AINT。无需卸载 AINT。</string>
+    <string name="webview_unavailable">系统无法创建 WebView。请在系统设置中启用或更新 Android System WebView，再打开 AINT。</string>
+    <string name="webview_timeout">界面加载失败。请重试，或更新 Android System WebView 后重新打开。请保留应用数据。</string>
+    <string name="engine_unavailable">无法载入本机引擎。请确认安装了与设备处理器匹配的完整 APK。</string>
+</resources>
