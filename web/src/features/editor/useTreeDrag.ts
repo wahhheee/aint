@@ -121,7 +121,7 @@ export function useTreeDrag(
           finish()
         }
       },
-      options,
+      { ...options, capture: true },
     )
   }
 

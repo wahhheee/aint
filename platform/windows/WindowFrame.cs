@@ -44,6 +44,24 @@ internal static class WindowFrame
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint hwnd);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MouseTracking
+    {
+        public int Size, Flags;
+        public nint Window;
+        public int HoverTime;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool TrackMouseEvent(ref MouseTracking tracking);
+
+    public static void TrackCaptionLeave(nint hwnd)
+    {
+        const int leave = 0x2, nonClient = 0x10;
+        var tracking = new MouseTracking { Size = Marshal.SizeOf<MouseTracking>(), Flags = leave | nonClient, Window = hwnd };
+        TrackMouseEvent(ref tracking);
+    }
+
     // 不同缩放比例的屏幕可能有重叠的 WPF 逻辑坐标。成对使用系统工作区像素坐标，
     // 由 Windows 在外接屏断开、分辨率或任务栏位置改变后校正窗口。
     public static Rect NormalBounds(nint hwnd)

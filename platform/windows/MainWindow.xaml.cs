@@ -81,11 +81,15 @@ public partial class MainWindow : Window
                     Dispatcher.InvokeAsync(() => Fail("页面载入失败，请重新打开应用。"));
             };
             view.DOMContentLoaded += (_, _) => ShowContent();
-            view.HistoryChanged += (_, _) =>
+            void UpdateNavigation()
             {
-                BackButton.IsEnabled = view.CanGoBack;
+                // 替换当前路由不会增加历史记录。首项位于子页面时，界面仍可返回所属的书架或创作页。
+                BackButton.IsEnabled = view.CanGoBack ||
+                    (IsPage(view.Source) && new Uri(view.Source).AbsolutePath.TrimEnd('/') != "/app");
                 ForwardButton.IsEnabled = view.CanGoForward;
-            };
+            }
+            view.HistoryChanged += (_, _) => UpdateNavigation();
+            view.SourceChanged += (_, _) => UpdateNavigation();
             view.FrameNavigationStarting += (_, nav) => nav.Cancel = true;
             view.NewWindowRequested += (_, popup) => popup.Handled = true;
             view.DownloadStarting += (_, download) => download.Cancel = true;

@@ -11,7 +11,7 @@ namespace Aint;
 
 public partial class MainWindow
 {
-    private bool dark, maxPressed;
+    private bool dark, maxPressed, maxHover;
     private string WindowFile => Path.Combine(data, "cache", "window.json");
     private Rect workBounds = Rect.Empty;
     private bool maximizeOnShow;
@@ -128,15 +128,20 @@ public partial class MainWindow
         else if (msg == ncUp && wParam == max)
         {
             if (maxPressed) ToggleMaximize(this, new RoutedEventArgs());
-            maxPressed = false;
+            maxPressed = maxHover = false;
             handled = true;
             MaximizeButton.ClearValue(BackgroundProperty);
         }
-        else if (msg == ncMove && wParam == max && !maxPressed)
-            MaximizeButton.SetResourceReference(BackgroundProperty, "Hover");
-        else if (msg == ncLeave || (msg == ncMove && wParam != max) || msg == 0x200)
+        else if (msg == ncMove && wParam == max && !maxHover)
         {
-            maxPressed = false;
+            // 指针可能直接进入 WebView2 子窗口或移出整个窗口，父窗口收不到下一次客户区移动。
+            maxHover = true;
+            WindowFrame.TrackCaptionLeave(hwnd);
+            if (!maxPressed) MaximizeButton.SetResourceReference(BackgroundProperty, "Hover");
+        }
+        else if ((maxHover || maxPressed) && (msg == ncLeave || (msg == ncMove && wParam != max) || msg == 0x200))
+        {
+            maxPressed = maxHover = false;
             MaximizeButton.ClearValue(BackgroundProperty);
         }
         return 0;
