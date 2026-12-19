@@ -127,7 +127,7 @@ func (s *Service) Delete(ctx context.Context, workID, versionID string) error {
 		return nil
 	})
 	if err == nil {
-		clear(s.cache)
+		s.cache.Clear()
 	}
 	return err
 }

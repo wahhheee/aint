@@ -37,13 +37,17 @@ type Event struct {
 
 // Bus 是事件总线。零值不可用，请用 NewBus。
 type Bus struct {
-	mu     sync.Mutex
-	size   int
-	topics map[string]*topic
+	mu        sync.Mutex
+	size      int
+	topics    map[string]*topic
+	nextID    uint64 // 全局递增，回收主题后重建不能重复使用旧游标。
+	nextSweep time.Time
 }
 
 type topic struct {
 	lastID uint64
+	minID  uint64 // 仍能完整补发的最小游标。
+	active time.Time
 	ring   []Event // 环形缓冲
 	head   int     // 下一个写入位置
 	count  int
@@ -59,11 +63,17 @@ func NewBus(size int) *Bus {
 }
 
 func (b *Bus) topicLocked(name string) *topic {
+	now := time.Now()
+	if !now.Before(b.nextSweep) {
+		b.pruneLocked(now.Add(-5 * time.Minute))
+		b.nextSweep = now.Add(time.Minute)
+	}
 	t, ok := b.topics[name]
 	if !ok {
-		t = &topic{ring: make([]Event, b.size), subs: make(map[*Subscription]struct{})}
+		t = &topic{minID: b.nextID + 1, subs: make(map[*Subscription]struct{})}
 		b.topics[name] = t
 	}
+	t.active = now
 	return t
 }
 
@@ -72,13 +82,17 @@ func (b *Bus) Publish(topicName, typ string, data any) uint64 {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	t := b.topicLocked(topicName)
-	t.lastID++
-	ev := Event{ID: t.lastID, Type: typ, Data: data, At: time.Now()}
-	t.ring[t.head] = ev
-	t.head = (t.head + 1) % len(t.ring)
-	if t.count < len(t.ring) {
+	b.nextID++
+	t.lastID = b.nextID
+	ev := Event{ID: t.lastID, Type: typ, Data: data, At: t.active}
+	if t.count < b.size {
+		t.ring = append(t.ring, ev)
 		t.count++
+	} else {
+		t.minID = t.ring[t.head].ID
+		t.ring[t.head] = ev
 	}
+	t.head = (t.head + 1) % b.size
 	for s := range t.subs {
 		select {
 		case s.ch <- ev:
@@ -120,6 +134,7 @@ func (s *Subscription) Close() {
 	if t, ok := s.bus.topics[s.topic]; ok {
 		if _, ok := t.subs[s]; ok {
 			delete(t.subs, s)
+			t.active = time.Now()
 			close(s.ch)
 		}
 	}
@@ -136,14 +151,10 @@ func (b *Bus) Subscribe(topicName string, lastID uint64) (sub *Subscription, rep
 	t := b.topicLocked(topicName)
 
 	if lastID > 0 {
-		oldest := t.lastID + 1 // 缓冲中最早一条的 ID（缓冲为空时视为下一条）
-		if t.count > 0 {
-			oldest = t.ring[(t.head-t.count+len(t.ring))%len(t.ring)].ID
-		}
 		switch {
 		case lastID > t.lastID:
 			resync = true // 客户端的 ID 比当前还新：进程重启过
-		case lastID+1 < oldest:
+		case lastID < t.minID:
 			resync = true // 断线期间的事件已被覆盖
 		default:
 			for i := t.count - 1; i >= 0; i-- {
@@ -171,4 +182,17 @@ func (b *Bus) LastID(topicName string) uint64 {
 	return 0
 }
 
-// TODO：长时间无订阅且无活动的存档主题应被回收（目前常驻内存，单机少量存档时影响很小）。
+// Trim 在系统要求释放内存时丢弃无订阅者的存档缓冲。下次订阅由会话快照恢复。
+func (b *Bus) Trim() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.pruneLocked(time.Now())
+}
+
+func (b *Bus) pruneLocked(before time.Time) {
+	for name, t := range b.topics {
+		if name != GlobalTopic && len(t.subs) == 0 && !t.active.After(before) {
+			delete(b.topics, name)
+		}
+	}
+}

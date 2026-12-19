@@ -109,7 +109,7 @@ func (s *Service) importDev(ctx context.Context, set *FileSet, src Source, expec
 		return nil, err
 	}
 	m.WorkID, m.VersionID, m.IsDev = m.Manifest.ID, res.VersionID, true
-	s.cache[res.VersionID] = m
+	s.cache.Put(res.VersionID, m)
 	return res, nil
 }
 

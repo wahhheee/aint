@@ -253,7 +253,7 @@ func (s *Service) CommitDraft(ctx context.Context, id string, trial bool, change
 		return nil, nil, err
 	}
 	m.WorkID, m.VersionID, m.IsDev, m.IsPreview = id, v.ID, true, true
-	s.cache[v.ID] = m
+	s.cache.Put(v.ID, m)
 	return m, &ImportResult{WorkID: id, VersionID: v.ID, Report: rep}, nil
 }
 

@@ -16,6 +16,7 @@ import (
 
 	"github.com/wahhheee/aint/internal/pkg/errs"
 	"github.com/wahhheee/aint/internal/pkg/ids"
+	"github.com/wahhheee/aint/internal/pkg/lru"
 	"github.com/wahhheee/aint/internal/store"
 )
 
@@ -42,8 +43,8 @@ type Service struct {
 	watch      atomic.Pointer[directoryWatcher]
 	builtinIDs sync.Map   // 程序内嵌的作品 ID，包括已从书架删除的示例。
 	draftMu    sync.Mutex // 串行化编辑器对创作目录的读改写。
-	mu         sync.Mutex
-	cache      map[string]*Model // 版本 ID → 编译结果（TODO：缓存需要 LRU 淘汰与容量上限）
+	mu         sync.Mutex // 串行化冷加载和可变版本替换，避免旧编译结果覆盖新版本。
+	cache      *lru.Cache[string, *Model]
 }
 
 // SetAnalyzer 设置编译后补充报告的分析器（app.wire 中设置为 contextx.Analyze）。在开始导入之前调用。
@@ -60,7 +61,7 @@ func (s *Service) compile(set *FileSet) (*Model, *Report) {
 
 // NewService 创建作品服务。
 func NewService(db *store.DB, blobs *store.Blobs) *Service {
-	return &Service{db: db, blobs: blobs, cache: map[string]*Model{}}
+	return &Service{db: db, blobs: blobs, cache: lru.New[string, *Model](16)}
 }
 
 // ImportResult 是导入结果。
@@ -152,7 +153,7 @@ func (s *Service) EnsureBuiltins(ctx context.Context, fsys fs.FS) {
 		sub, _ := fs.Sub(fsys, e.Name())
 		set, err := FromFS(sub, DefaultLimits)
 		if err == nil {
-			m, rep := Compile(set)
+			m, rep := s.compile(set)
 			var deleted int
 			if !rep.HasErrors() {
 				s.builtinIDs.Store(m.Manifest.ID, true)
@@ -164,7 +165,7 @@ func (s *Service) EnsureBuiltins(ctx context.Context, fsys fs.FS) {
 			if deleted > 0 {
 				continue
 			}
-			_, err = s.ImportFileSet(ctx, set, Source{Type: "builtin", Name: e.Name()})
+			_, err = s.importFixed(ctx, set, Source{Type: "builtin", Name: e.Name()}, m, rep)
 		}
 		if err != nil {
 			slog.WarnContext(ctx, "导入内置作品失败", "name", e.Name(), "err", err)
@@ -339,7 +340,7 @@ func (s *Service) Report(ctx context.Context, workID, versionID string) (*Report
 func (s *Service) Model(ctx context.Context, versionID string) (*Model, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	m, ok := s.cache[versionID]
+	m, ok := s.cache.Get(versionID)
 	if ok {
 		return m, nil
 	}
@@ -371,7 +372,7 @@ func (s *Service) Model(ctx context.Context, versionID string) (*Model, error) {
 		return nil, errs.New(errs.CodeWorkInvalid, "作品版本无法加载").WithDetails(rep)
 	}
 	m.VersionID, m.WorkID, m.IsDev, m.IsPreview = v.ID, v.WorkID, v.IsDev || v.Source.Type == "preview", v.Source.Type == "preview"
-	s.cache[versionID] = m
+	s.cache.Put(versionID, m)
 	return m, nil
 }
 

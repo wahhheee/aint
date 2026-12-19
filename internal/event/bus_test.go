@@ -45,3 +45,26 @@ func TestSlowSubscriberIsDropped(t *testing.T) {
 	}
 	sub.Close() // 重复关闭不应 panic
 }
+
+func TestReplayAcrossInterleavedTopicsAndReclamation(t *testing.T) {
+	b := NewBus(2)
+	a, other := SaveTopic("a"), SaveTopic("other")
+	cursor := b.Publish(a, "turn.text", 0)
+	b.Publish(other, "turn.text", 1)
+	b.Publish(a, "turn.text", 2)
+	b.Publish(a, "turn.text", 3)
+	sub, events, resync := b.Subscribe(a, cursor)
+	if resync || len(events) != 2 || events[0].Data != 2 {
+		t.Fatalf("不同主题的游标应能独立续传: %+v", events)
+	}
+	b.Trim()
+	if b.LastID(other) != 0 || b.LastID(a) == 0 {
+		t.Fatal("只能回收无订阅的主题")
+	}
+	sub.Close()
+	b.Trim()
+	b.Publish(a, "turn.text", 4)
+	if _, _, resync := b.Subscribe(a, cursor); !resync {
+		t.Fatal("回收前的游标必须触发快照")
+	}
+}
