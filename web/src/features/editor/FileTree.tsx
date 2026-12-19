@@ -31,7 +31,7 @@ export function FileTree({ entries, current, folders, onOpen, onAction, onCreate
   const nameInput = useRef<HTMLInputElement>(null)
   const focusNameOnMenuClose = useRef(false)
   const paths = useMemo(() => new Set(entries.map((entry) => entry.path)), [entries])
-  const drag = useTreeDrag(paths, folders.expand, onMove)
+  const { target, start, tree, preview, suppressClick, resetClick } = useTreeDrag(paths, folders.expand, onMove)
   const groups = useMemo(() => {
     const groups = new Map<string, Entry[]>()
     for (const entry of entries) {
@@ -73,7 +73,7 @@ export function FileTree({ entries, current, folders, onOpen, onAction, onCreate
           const Arrow = open ? ChevronDown : ChevronRight
 
           return (
-            <div key={entry.path} className={drag.target === entry.path ? 'tree-drop-target' : undefined}>
+            <div key={entry.path} className={target === entry.path ? 'tree-drop-target' : undefined}>
               <div
                 data-entry-path={entry.path}
                 data-directory={!!entry.directory}
@@ -81,8 +81,7 @@ export function FileTree({ entries, current, folders, onOpen, onAction, onCreate
               >
                 <button
                   className="entry-open"
-                  draggable={!pending && !disabled}
-                  onDragStart={(e) => drag.start(e, entry)}
+                  onPointerDown={(e) => !pending && !disabled && start(e, entry.path)}
                   style={{ paddingInlineStart: indent }}
                   title={entry.path}
                   aria-expanded={entry.directory ? open : undefined}
@@ -176,11 +175,14 @@ export function FileTree({ entries, current, folders, onOpen, onAction, onCreate
         ))}
       </header>
       <div
-        className={'min-h-0 flex-1 overflow-auto' + (drag.target === '' ? ' tree-drop-target' : '')}
-        {...drag.container}
+        className={'min-h-0 flex-1 overflow-auto' + (target === '' ? ' tree-drop-target' : '')}
+        ref={tree}
+        onPointerDownCapture={resetClick}
+        onClickCapture={suppressClick}
       >
         {children('', 0)}
       </div>
+      <div ref={preview} className="tree-drag-preview" aria-hidden hidden />
     </>
   )
 }
