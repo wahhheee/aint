@@ -8,11 +8,13 @@ AINT 是一款在本机运行的 AI 互动小说与角色扮演工具。你可�
 
 ## 第一次游玩
 
-1. 在仓库的 **Releases** 页面下载适合自己系统的压缩包并解压。Windows 双击 `aint.exe`，macOS 和 Linux 在终端运行 `./aint`。程序会打开浏览器。
+1. 在[发布页](https://github.com/wahhheee/aint/releases)选择对应的安装包。Windows 11 x64 解压 `aint-windows-x64.zip`，双击 `aint.exe`。Android 12 及以上的 64 位设备直接安装 `aint-android.apk`。两端均在本机运行，无需另开服务。
 2. 打开「设置 → 模型」，填写模型服务商的 API 地址和密钥，选一个支持工具调用的模型来生成正文。模型服务商按其规则计费。
 3. 回到书架，打开一部内置作品，新建存档并选择开场。作品、设置和存档都保存在本机。
 
-Android / Termux 的启动方法、局域网访问和存档备份见[使用说明](docs/usage.md)。
+**换设备前先备份。** 在「设置 → 存储」导出 `.aint.zip`，到另一台设备预览并确认替换。存档的作品版本、分支、记忆、图片和已保存的稿件会一起迁移。请在新设备重新填写模型密钥。
+
+旧版 Windows 用户请先关闭旧程序，保留 `aint-data` 并同时更新 `aint.exe` 和 `aint-cli.exe`。旧版 Termux 用户可在手机上导出原数据。具体步骤、命令行工具和可选的浏览器服务见[使用说明](docs/usage.md)。
 
 ## 一个回合是怎么写出来的
 
@@ -32,7 +34,7 @@ AINT 把 Agent 的思路用在了故事续写上。每个回合要查什么、�
 
 如果有些事希望模型一直记得，可以在 `prompts/memory.md` 里写清楚，比如哪些人物关系要跟踪、哪些线索要保留、笔记该怎么分类。`prompts/compaction.md` 则用于故事太长、需要整理上下文的时候：你可以指定哪些细节要保留在摘要里。
 
-如果作品要记录物品、关系或任务进度，可以在 `state.yaml` 里定义字段，用 `ui/` 下的 Liquid 模板把它们显示在面板上。你可以在书架的创作编辑器里边写边试玩，也可以用文本编辑器和 Git 管理这些文件，写好后打成 zip 分享。
+如果作品要记录物品、关系或任务进度，可以在 `state.yaml` 里定义字段，用 `ui/` 下的 Liquid 模板把它们显示在面板上。打开「创作」就能边写边试玩。也可以用文本编辑器和 Git 管理这些文件，写好后打成 zip 分享。
 
 [创作指南](docs/authoring.md) · [作品格式参考](skills/aint-work/references/format.md) · [AI 创作技能](skills/aint-work/SKILL.md)
 

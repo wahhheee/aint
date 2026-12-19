@@ -23,7 +23,7 @@ AINT 以"作品"为单位运行 AI 互动小说。作品是一个纯文本目录
 
 ### 1. 准备
 
-- 找到命令行工具：PATH 中的 `aint`（Windows 为 `aint.exe`），或 AINT 发布包解压目录里的可执行文件；在 AINT 源码仓库中可以用 `go run ./cmd/aint`。找不到时照常创作，交付前按 [格式参考](references/format.md) 逐项自查。
+- 命令示例使用 `aint`。Windows 便携包请在解压目录使用 `.\aint-cli.exe`，Linux 和 macOS 使用 PATH 中的 `aint` 或解压目录里的 `./aint`。在 AINT 源码仓库中可以用 `go run ./cmd/aint`。找不到时照常创作，交付前按 [格式参考](references/format.md) 逐项自查。
 - 创作只用 `aint work` 子命令：`validate <目录>`、`prompt <目录>`、`pack <目录> -o <zip>`（zip 放在作品目录之外）；`aint help` 显示用法。不带子命令运行 `aint` 会启动服务，并在可执行文件旁创建数据目录，创作时用不到。`aint work init` 只生成占位模板，直接写文件即可。
 - 作品目录默认建在当前工作目录下，以作品 slug 命名；用户指定了位置时按用户的。
 - 按需阅读：写文件前读 [格式参考](references/format.md)；写执笔指令、开场与设定前读 [写作](references/writing.md)；设计状态、命令、面板、标签与素材前读 [设计](references/design.md)。

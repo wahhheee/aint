@@ -9,6 +9,7 @@
 | 让 AI 助手创作作品 | [aint-work 技能](../skills/aint-work/SKILL.md) |
 | 配置作品编辑器补全 | [JSON Schema](../schemas/README.md) |
 | 了解实现、契约和扩展位置 | [架构](architecture.md) |
+| 修改 Windows 与 Android、处理后台回收、跨端迁移或验收升级 | [本机应用](native.md) |
 | 开发、调试、测试和构建发布包 | [开发与调试](development.md) |
 | 参与开发、提交修改 | [贡献指南](../CONTRIBUTING.md) |
 | 了解设计取舍 | [设计决策](notes/decisions.md) |
