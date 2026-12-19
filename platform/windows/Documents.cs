@@ -1,23 +1,15 @@
 using Microsoft.Win32;
 using System.Diagnostics;
-using System.Text.Json;
 
 namespace Aint;
 
 public partial class MainWindow
 {
-    private async Task DocumentAsync(int source, Command command)
+    private async Task<string> DocumentAsync(Command command)
     {
-        void Reply(string op, string body) =>
-            Post(source, JsonSerializer.Serialize(new { id = command.Id, op, body }));
-        if (choosing)
-        {
-            Reply("error", "请先完成当前文件操作");
-            return;
-        }
+        if (choosing) throw new InvalidOperationException("请先完成当前文件操作");
         choosing = true;
-        try { Reply("response", await SelectFileAsync(command)); }
-        catch (Exception ex) { Reply("error", ex.Message); }
+        try { return await SelectFileAsync(command); }
         finally
         {
             choosing = false;

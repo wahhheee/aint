@@ -60,7 +60,7 @@
               AutomationProperties.Name="后退" ToolTip="后退 (Alt+←)" Click="Back"/>
       <Button x:Name="ForwardButton" Width="36" FontSize="13" Content="&#xE72A;" IsEnabled="False"
               AutomationProperties.Name="前进" ToolTip="前进 (Alt+→)" Click="Forward"/>
-      <TextBlock Margin="13,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+      <TextBlock x:Name="CaptionTitle" Margin="13,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                  Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"/>
     </DockPanel>
     <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">

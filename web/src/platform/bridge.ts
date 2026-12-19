@@ -61,7 +61,7 @@ function post(prefix: '!' | '@', request: object) {
 }
 
 type Action =
-  'backup' | 'preview' | 'restore' | 'discard' | 'download' | 'openData' | 'openLogs' | 'folder' | 'rollback'
+  'fonts' | 'backup' | 'preview' | 'restore' | 'discard' | 'download' | 'openData' | 'openLogs' | 'folder' | 'rollback'
 
 export function hostAction(action: Action, value = ''): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -76,7 +76,7 @@ export function hostAction(action: Action, value = ''): Promise<string> {
 }
 
 export function tellHost(
-  action: 'theme' | 'title' | 'dirty' | 'minimize' | 'ready' | 'saveRoute' | 'sidebar',
+  action: 'theme' | 'title' | 'dirty' | 'minimize' | 'ready' | 'saveRoute' | 'sidebar' | 'uiFont',
   value = '',
 ) {
   if (native) post('@', { id: 0, action, value })

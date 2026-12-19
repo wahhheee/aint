@@ -24,6 +24,9 @@ import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useReadingStyle } from '@/features/reader/useReadingStyle'
 import { useTheme } from '@/lib/theme'
+import { platform } from '@/platform/bridge'
+
+import { DesktopFonts } from './DesktopFonts'
 
 import { SectionTitle, SettingGroup, SettingRow } from './SettingRow'
 
@@ -130,6 +133,8 @@ export function ReadingSection() {
           />
         </SettingRow>
       </SettingGroup>
+
+      {platform === 'windows' && <DesktopFonts />}
 
       <SettingGroup title={t('settings.reading.groupText')}>
         <div

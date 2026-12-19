@@ -178,6 +178,7 @@ public partial class MainWindow : Window
                 break;
             case "dirty": dirty = command.Value == "1"; break;
             case "sidebar": SidebarLabel(command.Value); break;
+            case "uiFont": SetCaptionFont(command.Value); break;
             case "theme": SetTheme(command.Value == "dark"); break;
             case "minimize": SystemCommands.MinimizeWindow(this); break;
             default:
@@ -185,9 +186,25 @@ public partial class MainWindow : Window
                 // 系统文件选择器会启动嵌套消息循环，须在 WebView2 回调退出之后打开。
                 await Dispatcher.Yield();
                 if (closing || source != page) return;
-                await DocumentAsync(source, command);
+                await HandleCommandAsync(source, command);
                 break;
         }
+    }
+
+    private async Task HandleCommandAsync(int source, Command command)
+    {
+        void Reply(string op, string body) =>
+            Post(source, JsonSerializer.Serialize(new { id = command.Id, op, body }));
+        try
+        {
+            string result = command.Action switch
+            {
+                "fonts" => await Task.Run(SystemFontsJson),
+                _ => await DocumentAsync(command)
+            };
+            Reply("response", result);
+        }
+        catch (Exception ex) { Reply("error", ex.Message); }
     }
 
     private void Post(int source, string message)
