@@ -1,5 +1,7 @@
 version: 2
 project_name: aint
+# 清理发布快照时保留本地已签名的 APK 和便携包。
+dist: dist/release
 
 before:
   hooks:
@@ -9,17 +11,8 @@ builds:
   - main: ./cmd/aint
     binary: aint
     env: [CGO_ENABLED=0]
-    goos: [windows, darwin, linux, android]
+    goos: [darwin, linux]
     goarch: [amd64, arm64]
-    ignore:
-      - goos: android
-        goarch: amd64
-    overrides:
-      - goos: android
-        goarch: arm64
-        env:
-          - CGO_ENABLED=1
-          - CC=aarch64-linux-android24-clang
     flags: [-trimpath]
     ldflags:
       - >-
@@ -29,11 +22,8 @@ builds:
         -X github.com/wahhheee/aint/internal/buildinfo.Date={{.Date}}
 
 archives:
-  - name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+  - name_template: '{{ .ProjectName }}-cli_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
     formats: [tar.gz]
-    format_overrides:
-      - goos: windows
-        formats: [zip]
     files:
       - LICENSE
       - src: .release/使用说明.md
@@ -51,6 +41,9 @@ archives:
 checksum:
   name_template: checksums.txt
   algorithm: sha256
+  extra_files:
+    - glob: .release/apps/*.zip
+    - glob: .release/apps/*.apk
 
 changelog:
   sort: asc
@@ -60,6 +53,11 @@ changelog:
 release:
   draft: true
   prerelease: auto
+  extra_files:
+    - glob: .release/apps/*.zip
+    - glob: .release/apps/*.apk
   header: |
-    下载匹配系统与处理器的压缩包，解压后查看「使用说明.md」。
-    更新前停止程序并备份数据目录；升级只替换可执行文件。
+    Windows 11 x64 请解压 aint-windows-x64.zip，双击 aint.exe。更新前关闭旧版，备份 aint-data，保留数据目录并同时更新两个程序文件。
+    Android 12 及以上的 64 位设备可直接安装 aint-android.apk。更新请覆盖安装，卸载会清除应用私有数据。
+    跨设备迁移请在「设置 → 存储」导出 .aint.zip 数据包。导入会替换目标设备的内容，模型密钥需单独配置。
+    Linux 和 macOS 压缩包提供命令行工具。

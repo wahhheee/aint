@@ -2,22 +2,27 @@
 
 ## 1. 环境
 
-安装 Go、Node.js、pnpm 和 [Task](https://taskfile.dev)。Go 工具链要求见 [`go.mod`](../go.mod)，pnpm 版本见 [`web/package.json`](../web/package.json) 的 `packageManager`。Node.js 可使用 [CI 的配置](../.github/workflows/ci.yml)。Go 静态检查需要 `golangci-lint`，版本见 [`.golangci-lint-version`](../.golangci-lint-version)。
+公共部分使用 [Go](../go.mod)、Node.js 24、[pnpm](../web/package.json) 的 `packageManager` 指定版本和 [Task](https://taskfile.dev)。静态检查使用 [golangci-lint](../.golangci-lint-version)。在项目根目录运行 `task setup`，按需安装目标平台的工具。直接使用 pnpm 时先进入 `web/`。
+
+| 要调试的部分 | 额外工具 |
+| --- | --- |
+| 核心、创作者命令或共享界面 | 仅跑 Go 测试无需安装其他工具。浏览器端到端测试首次先在 `web/` 运行 `pnpm exec playwright install chromium`。 |
+| Windows 11 x64 | .NET 10 SDK 和 WebView2 Runtime。根目录的 [global.json](../global.json) 允许 [10.0 系列稳定 SDK](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json)。 |
+| Android | JDK 21、Android SDK Platform 37、Build Tools 36.0.0、NDK 30.0.16248370。使用仓库的 Gradle Wrapper，Android Studio 可打开 `platform/android/`。 |
+
+设置 `ANDROID_HOME` 和 `JAVA_HOME`。Windows 的 Task 命令也会检查当前用户的默认 SDK 路径和 Android Studio 自带的 JBR。SDK 的包名以 [CI 安装脚本](../.github/actions/android-ndk/action.yml) 为准。连接设备调试时另装 `platform-tools`。首次构建需要联网下载各工具的依赖。
 
 ## 2. 日常开发
 
-```bash
-task setup
-```
+| 命令 | 用途 |
+| --- | --- |
+| `task dev:windows` | 构建并运行 Windows 窗口，以演示模型读写 `.devdata/`。 |
+| `task dev:android` | 输出 `dist/aint-android-demo.apk`。用 `adb install -r dist/aint-android-demo.apk` 装到测试设备，在「AINT 演示」中体验脚本回合。 |
+| `task build:android` | 输出 `dist/aint-android-debug.apk`。安装后是「AINT 调试」，连接自行配置的模型。演示、调试和正式版使用独立的包名与存储。 |
+| `task dev` | 调试共用界面与兼容服务。浏览器访问 <http://localhost:5173>，Vite 代理到 7860，默认使用演示模型。 |
+| `task build:cli` | 构建 `bin/aint-cli`，Windows 上带 `.exe` 后缀。用 `serve` 子命令单独运行浏览器服务。 |
 
-```bash
-task dev
-```
-
-- 访问 <http://localhost:5173>（Vite，热更新）；后端在 7860 端口，`/api` 由 Vite 代理过去。
-- 后端默认使用**假模型**（`--fake-llm demo`），不需要 API Key；数据在 `.devdata/`，删掉即可从头开始。
-- 改了 Go 代码需要重启后端（`task dev:server`）；VS Code 用户可以直接用 `.vscode/launch.json` 里的配置断点调试。
-- 只想看构建后的效果：`task build`，然后运行 `bin/aint --data .devdata --fake-llm demo`。
+`task dev` 修改界面可热更新，改动 Go 代码后需要重启服务。窗口和浏览器演示共用 `.devdata/`，在两者之间切换前先退出上一实例。如需并行调试，可用 `task dev:windows DATA=.devdata/window`。调试旧库前先复制整个已关闭的数据目录，勿向测试环境提供真实模型密钥和私人存档。
 
 ### 2.1 连接模型服务
 
@@ -110,7 +115,7 @@ go run ./cmd/aint serve --data .devdata --fake-llm testdata/fake/my-case.yaml
 - `aint.db` 是普通 SQLite（WAL），可以用任意 SQLite 工具只读打开查看；表结构见 `internal/store/migrations/`。
 - 大于 64 KiB 的 blob 在 `blobs/ab/cd/<sha256>`，小的内联在 `blobs` 表。
 - 结构迁移前会自动备份到 `backup/`；用旧程序打开新数据会拒绝启动（防止破坏数据）。
-- `instance.json` 用于单实例检测；进程异常退出后残留的文件会在下次启动时被识别并覆盖。
+- 所有写入方式共用数据目录锁。浏览器模式另外用 `instance.json` 记录服务地址，异常退出后下次启动会识别残留文件。
 - 导入作品是两段式的：解析后的文件暂存在 `tmp/imports/<任务 ID>/`（按内容哈希命名），确认、放弃或 30 分钟后删除，启动时整个清空。
   想知道一个 zip 包为什么导入失败，用 `aint work validate <zip 包>`：与导入走同一条流水线（作品根定位、忽略规则、安全限制、校验）。
 
@@ -130,40 +135,38 @@ go run ./cmd/aint serve --data .devdata --fake-llm testdata/fake/my-case.yaml
 
 ## 4. 测试
 
-`task check` 运行静态检查、Go 测试和前端单元测试。Go 测试使用临时数据库，协议适配器回放本地 SSE 夹具。叙事标记的 Go 和 TypeScript 解析器共用 [`testdata/markup`](../testdata/markup) 下的测试向量。
-
-首次运行浏览器测试，在 `web/` 执行 `pnpm exec playwright install chromium`，再从仓库根目录执行 `task test:e2e`。Playwright 使用独立数据目录与假模型。定位单个流程时，可在 `web/` 执行 `pnpm exec playwright test operations.spec.ts --project=desktop`。失败追踪保存在 `web/test-results/`。
+- `task check` 检查 Go 模块、静态分析、Go 测试、界面类型、格式和单元测试。Go 测试使用临时数据库，模型适配器回放本地 SSE 夹具。Go 与 TypeScript 解析器共用 [叙事标记向量](../testdata/markup)。
+- `task check:windows` 将编译警告视为错误，并检查 C# 格式。`task check:android` 构建双架构调试包并检查调试和正式两个变体的 Android Lint。
+- `task test:e2e` 串行验证窄屏、桌面和手机交互。定位单个流程时可在 `web/` 运行 `pnpm test:e2e studio.spec.ts --project=mobile`。包装脚本等待服务退出后清理独立的临时目录，失败追踪保存在 `web/test-results/`。排版、系统文件选择器、窗口交互与输入法使用[本机验收清单](native.md#升级与验收)人工检查。
+- 变更事件、取消、互斥或数据迁移时，在有 C 编译工具链的环境运行 `go test -race -timeout=300s ./internal/native ./internal/hostpipe ./internal/app ./internal/transfer ./internal/work ./internal/runtime`。用 `go test -run '^$' -bench '^BenchmarkShelf' -benchmem ./internal/work` 分别观察重复查询和每次清空封面索引时的开销。
 
 ## 5. 构建与发布
 
-```bash
-task build
+### 5.1 本机构建
+
+`task build` 在 Windows 调用 `task build:windows`，在其他平台调用 `task build:cli`。两个原生宿主均从 Go 二进制读取嵌入资源，不依赖开发服务器。单独执行 `package:` 开头的任务前要先运行 `task build:web`。`VERSION` 默认为 Git 描述，`VERSION_CODE` 是 Android 安装器使用的整数，发布新包时必须递增。以下版本仅作本地构建示例。
+
+```sh
+task build:web
+task package:windows VERSION=v0.5.0-alpha.1
+task package:android VERSION=v0.5.0-alpha.1 VERSION_CODE=1
 ```
 
-- `task build` 构建本机桌面程序，不需要 Android NDK。Windows、macOS、Linux 的 amd64 / arm64 均关闭 CGO；七个平台共用 `modernc.org/sqlite`。
-- Android/arm64 启用 CGO，以 Android API 24 为编译目标，域名由 Android 系统的 `getaddrinfo` 解析。Termux 使用独立的 Android 构建，不使用 Linux/arm64 包。
-- `task build:android` 单独构建 Android，包含前端，产物为 `dist/aint-android-arm64`；`task build:cross` 构建全部七个目标。两者都需要先配置下方的 NDK。
-- 版本号由 `git describe` 注入 `internal/buildinfo`。
+Windows 文件在 `bin/windows/`。分发 `dist/aint-windows-x64.zip` 时保留完整目录，压缩包仅从显式文件清单构建，不包含运行时目录。APK 暂存为 `dist/aint-android-unsigned.apk`，签名后才能安装。`task clean` 保留发布包以及开发数据。改动作品格式后运行 `go run ./cmd/schema-gen` 并检查示例、文档和 Schema 的差异。
 
-Android 构建机通过 SDK Manager 安装 [CI 使用的 NDK](../.github/actions/android-ndk/action.yml)，将 `toolchains/llvm/prebuilt/<宿主>/bin` 加入 `PATH`。宿主目录按构建机选择 `linux-x86_64`、`darwin-x86_64` 或 `windows-x86_64`，可用 `aarch64-linux-android24-clang --version` 核对工具链。
+### 5.2 Android 签名与换机
 
-### 5.1 发布包
+**首次选择的签名决定同包名应用以后能否覆盖安装。** 已有发布密钥时复用原密钥，先核对证书指纹。请勿提交密钥文件、密码或编码后的副本。
 
-`.goreleaser.yaml` 定义 Windows、macOS、Linux 的 amd64 / arm64，以及 Android/arm64 共七种产物。Android 包名为 `aint_<版本>_android_arm64.tar.gz`，面向 Termux。每份压缩包包含可执行文件、许可证、使用说明、创作指南、作品 Schema、aint-work 技能和两部示例 zip；`checksums.txt` 覆盖发布压缩包。
+- 已有密钥可在构建环境提供 `AINT_KEYSTORE`、`AINT_STORE_PASS`。别名默认 `aint`，密钥密码默认同密钥库。可分别用 `AINT_KEY_ALIAS`、`AINT_KEY_PASS` 覆盖。`task release:android VERSION_CODE=2` 重新构建并签名。若已经生成待签名的包，运行 `task sign:android` 即可。
+- Windows 本地可使用 PowerShell 7.2 以上版本。只有从未创建过本地密钥时才执行 `pwsh -File scripts/sign-local.ps1 -CreateKey`。每次签名用 `pwsh -File scripts/sign-local.ps1`，产物为 `dist/aint-android.apk`。脚本会校验 APK 的 16 KB 对齐和签名，并显示证书指纹。
+- `.exclude/native/signing/` 内的 PKCS#12 以及 DPAPI 密码文件依赖当前 Windows 用户环境。在更换电脑、重装或清理仓库前执行 `pwsh -File scripts/sign-local.ps1 -Backup 'D:\离线保管\aint.p12'`，改用自己的安全路径。目录需已存在，目标文件须为新文件。在控制台为离线副本设置独立密码，妥善保管。换机后按第一项使用离线副本并核对签名。
 
-### 5.2 本地验证
+### 5.3 本地快照与自动构建
 
-使用[发布工作流](../.github/workflows/release.yml)指定的 GoReleaser。先运行 `task check` 和 `task build:web`，再运行 `goreleaser check` 与 `goreleaser release --snapshot --clean`。快照不会上传发布页，不需要模型密钥。构建产物位于 `dist/`，示例暂存于 `.release/`。Schema 变更后运行 `go run ./cmd/schema-gen`；测试会检查定义与已提交的文件一致。
+仓库使用 [GoReleaser 配置](../.goreleaser.yaml) 生成 Linux 和 macOS 的 amd64、arm64 命令行包。模拟完整发布时，先构建界面，确保 `.release/apps/` 只放本次的 Windows zip 和**已签名** APK，再运行 `goreleaser check` 与 `goreleaser release --snapshot --clean`。快照不上传。只清理 `dist/release/`，该目录的 `checksums.txt` 应覆盖四个命令行包及两个应用包。把六份文件放到同一目录后核对校验值。Windows 构建尚未配置 Authenticode 签名。
 
-验证七份包均有可执行文件、使用与创作说明、10 个 Schema、完整技能与两部示例 zip。在本机解压后使用临时数据目录启动，确认静态页面、`version` 和示例导入可用。
-
-Android CI 检查可执行文件的 `GOOS=android`、`GOARCH=arm64`、`CGO_ENABLED=1` 以及对系统 `getaddrinfo` 的动态引用，并上传 `aint-android-arm64` 测试产物。
-
-### 5.3 GitHub Actions
-
-`release.yml` 在推送 `v*` 标签时运行检查并创建 **草稿发布**。维护者检查产物、补齐发布说明和预览阶段数据变更提示后，再手动发布草稿。手动运行 workflow 只生成 snapshot 并上传 Actions artifact，不创建 Release。
-
-发布流程需要仓库自带 `GITHUB_TOKEN` 的 contents 写权限，不读取 `.local/`、个人模型密钥或运行时数据。
+[CI](../.github/workflows/ci.yml) 及[发布工作流](../.github/workflows/release.yml) 调用[应用构建](../.github/workflows/apps.yml)。手动运行发布工作流只生成快照，Android 产物使用调试包名。推送 `v*` 标签会以同一提交构建两端并创建草稿。配置仓库机密 `ANDROID_KEYSTORE_BASE64`、`ANDROID_STORE_PASS`，需要时设置 `ANDROID_KEY_ALIAS` 和 `ANDROID_KEY_PASS`。只有标签构建的签名步骤读取它们，缺少密钥会中止发布。正式版本号为 `10000 + GITHUB_RUN_NUMBER`，迁移工作流或使用其他构建机时要核对它大于上次发布值。仅发布任务需要 `contents: write`。
 
 ## 6. 分发与创作者工具调试
 
@@ -174,7 +177,7 @@ go run ./cmd/aint work pack /path/to/new-story -o /path/to/story.zip
 go run ./cmd/schema-gen
 ```
 
-`init` 只接受新目录或空目录；`pack` 先校验，输出必须在作品目录之外且不覆盖已有包。浏览器「导入 → 开发目录」填写服务端所在电脑的路径；错误报告位于作品详情的校验页，校验失败保留之前可用内容。保存新目录中的文件、编辑器原子替换、恢复上次有效内容均受监听。
+`init` 只接受新目录或空目录；`pack` 先校验，输出必须在作品目录之外且不覆盖已有包。Windows 在导入时选择开发目录，浏览器兼容模式填写服务端所在电脑的路径。错误报告位于作品详情的校验页，校验失败保留之前可用内容。保存新目录中的文件、编辑器原子替换、恢复上次有效内容均受监听。
 
 GitHub 导入只支持公开仓库，带斜杠的 ref 可自动消歧（最多五次尝试）；深层路径在高级选项明确填写 ref 和子目录。下载失败先用 curl 验证 API 与 codeload 的状态及 DNS；不要把令牌输出到日志或放进 URL。测试可使用临时公开仓库里的合成作品。默认下载预算为 120 秒 / 528 MiB，解压仍受原有 512 MiB / 5,000 文件限制。
 

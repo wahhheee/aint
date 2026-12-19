@@ -9,6 +9,8 @@ vars:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
   COMMIT:
     sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
+  VERSION_CODE: '1'
+  GRADLE: '{{if eq OS "windows"}}cmd.exe /d /c gradlew.bat{{else}}./gradlew{{end}}'
   GOLANGCI_VERSION:
     sh: cat .golangci-lint-version
   PKG: github.com/wahhheee/aint/internal/buildinfo
@@ -84,7 +86,7 @@ tasks:
         vars: { SCRIPT: test:e2e }
 
   check:
-    desc: 提交前检查：全部静态检查 + 全部测试（与 CI 相同）
+    desc: 检查 Go 核心和共享界面（平台构建及端到端测试单独执行）
     cmds:
       - task: lint
       - task: test
@@ -126,45 +128,115 @@ tasks:
   # ---------------------------------------------------------------- 构建
 
   build:web:
-    desc: 构建前端到 web/dist（会被嵌入可执行文件）
+    desc: 构建共用界面到 web/dist（嵌入 Windows 核心和 APK）
+    run: once
     dir: web
     cmds:
       - pnpm build
 
   build:
-    desc: 构建单文件可执行程序到 bin/（含前端）
-    deps: [build:web]
-    env:
-      CGO_ENABLED: "0"
+    desc: 构建当前平台的程序（Windows 桌面端，其他系统为命令行）
     cmds:
-      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/aint{{exeExt}} ./cmd/aint
+      - task: '{{if eq OS "windows"}}build:windows{{else}}build:cli{{end}}'
+
+  build:cli:
+    desc: 构建独立命令行工具（含可选的浏览器服务）
+    deps: [build:web]
+    env: { CGO_ENABLED: "0" }
+    cmds:
+      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/aint-cli{{exeExt}} ./cmd/aint
+
+  build:windows:
+    desc: 构建 Windows 11 x64 桌面程序及免安装压缩包
+    deps: [build:web]
+    cmds:
+      - task: package:windows
+
+  package:windows:
+    desc: 使用已构建的 web/dist 生成 dist/aint-windows-x64.zip
+    preconditions:
+      - sh: test -f web/dist/index.html
+        msg: 缺少界面资源，请先运行 task build:web
+      - sh: dotnet --version
+        msg: 需要 .NET 10 SDK，详见 global.json
+    cmds:
+      - CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/windows/aint-cli.exe ./cmd/aint
+      - dotnet publish platform/windows/Aint.csproj -c Release -p:EnableWindowsTargeting=true -p:InformationalVersion={{.VERSION}} -o bin/windows
+      - go run ./cmd/release-assets -windows
+
+  dev:windows:
+    desc: 用演示模型和开发数据启动桌面应用
+    deps: [build:windows]
+    platforms: [windows]
+    cmds:
+      - bin/windows/aint.exe --data {{.DATA}} --fake-llm demo --log-level debug
+
+  android:
+    internal: true
+    dir: platform/android
+    cmds:
+      - |
+        unset AINT_KEYSTORE AINT_STORE_PASS AINT_KEY_ALIAS AINT_KEY_PASS
+        if [ "{{OS}}" = windows ]; then
+          if [ -z "$ANDROID_HOME" ] && [ -d "$LOCALAPPDATA/Android/Sdk" ]; then export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"; fi
+          if [ -z "$JAVA_HOME" ] && [ -d "C:/Program Files/Android/Android Studio/jbr" ]; then export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"; fi
+        fi
+        {{.GRADLE}} {{.GOAL}} -PappVersion="{{.VERSION}}" -Pcommit="{{.COMMIT}}" -PversionCode="{{.VERSION_CODE}}" --console=plain
 
   build:android:
-    desc: 构建 Android/arm64（Termux）程序到 dist/（含前端）
+    desc: 生成可直接安装的本机调试 APK（使用真实供应商设置）
     deps: [build:web]
     cmds:
-      - task: build:android-bin
+      - task: android
+        vars: { GOAL: assembleDebug }
+      - mkdir -p dist
+      - cp platform/android/build/outputs/apk/debug/aint-debug.apk dist/aint-android-debug.apk
 
-  build:android-bin:
-    internal: true
-    preconditions:
-      - sh: aarch64-linux-android24-clang --version
-        msg: "未找到 Android NDK 编译器；将 NDK 的 bin 目录加入 PATH（见 docs/development.md 第 5 节）"
-    cmds:
-      - GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC=aarch64-linux-android24-clang go build -trimpath -ldflags "{{.LDFLAGS}}" -o dist/aint-android-arm64 ./cmd/aint
-
-  build:cross:
-    desc: 交叉编译七个目标平台（发布打包见 docs/development.md 第 5 节）
+  dev:android:
+    desc: 构建演示模型 APK（独立包名与数据目录）
     deps: [build:web]
     cmds:
-      - task: build:android-bin
-      - for: [windows/amd64, windows/arm64, darwin/amd64, darwin/arm64, linux/amd64, linux/arm64]
-        cmd: |
-          GOOS=$(echo {{.ITEM}} | cut -d/ -f1) GOARCH=$(echo {{.ITEM}} | cut -d/ -f2) CGO_ENABLED=0 \
-            go build -trimpath -ldflags "{{.LDFLAGS}}" -o "dist/aint-$(echo {{.ITEM}} | tr / -)$( [ "$(echo {{.ITEM}} | cut -d/ -f1)" = windows ] && echo .exe)" ./cmd/aint
+      - task: android
+        vars: { GOAL: "assembleDebug -Pdemo=true" }
+      - mkdir -p dist
+      - cp platform/android/build/outputs/apk/debug/aint-debug.apk dist/aint-android-demo.apk
+
+  package:android:
+    desc: 用已构建的 web/dist 生成待签名的正式 APK
+    cmds:
+      - task: android
+        vars: { GOAL: assembleRelease }
+      - mkdir -p dist
+      - cp platform/android/build/outputs/apk/release/aint-release-unsigned.apk dist/aint-android-unsigned.apk
+
+  release:android:
+    desc: 构建并签名正式 APK（签名配置见 docs/development.md）
+    deps: [build:web]
+    cmds:
+      - task: package:android
+      - task: sign:android
+
+  sign:android:
+    desc: 签名和验证 dist/aint-android-unsigned.apk
+    cmds:
+      - node scripts/sign-android.mjs
+
+  check:windows:
+    desc: 检查 Windows 端构建与代码格式
+    cmds:
+      - dotnet build platform/windows/Aint.csproj -c Release -p:EnableWindowsTargeting=true -warnaserror
+      - dotnet format whitespace platform/windows/Aint.csproj --no-restore --verify-no-changes
+
+  check:android:
+    desc: 编译 Android 端并运行 Android Lint
+    deps: [build:web]
+    cmds:
+      - task: android
+        vars: { GOAL: "lintDebug lintRelease assembleDebug" }
 
   clean:
-    desc: 清理构建产物与开发数据（不会动 web/dist/.gitkeep）
+    desc: 清理本机应用构建文件，保留所有玩家数据、开发数据和发布包
     cmds:
-      - rm -rf bin dist {{.DATA}}
-      - find web/dist -mindepth 1 ! -name .gitkeep -exec rm -rf {} +
+      - rm -f bin/aint-cli{{exeExt}} bin/windows/aint-cli.exe bin/windows/aint.exe
+      - rm -rf platform/windows/obj platform/android/build web/dist/assets .release/examples
+      - rm -f web/dist/index.html

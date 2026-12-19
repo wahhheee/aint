@@ -22,6 +22,9 @@ aint-data/
 /platform/android/local.properties
 *.jks
 *.keystore
+*.p12
+*.dpapi
+/.exclude/native/signing/
 
 # 前端
 node_modules/

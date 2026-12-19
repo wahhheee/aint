@@ -2,8 +2,11 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
+	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -15,10 +18,61 @@ import (
 )
 
 func main() {
-	if err := prepare(); err != nil {
+	windows := flag.Bool("windows", false, "生成 Windows 桌面应用便携包")
+	flag.Parse()
+	err := prepare()
+	if err == nil && *windows {
+		err = packWindows("dist/aint-windows-x64.zip")
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+// 打包目录里可能已经有玩家的 aint-data，始终只加入构建所需的指定文件。
+func packWindows(output string) error {
+	return fsx.WriteAtomic(output, fsx.PrivateFilePerm, func(w io.Writer) error {
+		archive := zip.NewWriter(w)
+		for _, pattern := range []string{
+			"bin/windows/aint.exe", "bin/windows/aint-cli.exe", "LICENSE",
+			".release/使用说明.md", ".release/创作指南.md", ".release/examples/*.zip",
+			"skills/aint-work/SKILL.md", "skills/aint-work/references/*.md", "schemas/*.md", "schemas/*.json",
+		} {
+			files, err := filepath.Glob(pattern)
+			if err != nil || len(files) == 0 {
+				return fmt.Errorf("找不到发布文件 %s", pattern)
+			}
+			for _, file := range files {
+				name := strings.TrimPrefix(strings.TrimPrefix(filepath.ToSlash(file), "bin/windows/"), ".release/")
+				if err := addFile(archive, file, name); err != nil {
+					return err
+				}
+			}
+		}
+		return archive.Close()
+	})
+}
+
+func addFile(archive *zip.Writer, file, name string) error {
+	info, err := os.Lstat(file)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || info.Size() == 0 {
+		return fmt.Errorf("发布文件无效 %s", file)
+	}
+	src, err := os.Open(file)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = src.Close() }()
+	dst, err := archive.Create(name)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(dst, src)
+	return err
 }
 
 func prepare() error {
