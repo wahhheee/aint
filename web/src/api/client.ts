@@ -4,6 +4,7 @@
  * 调试：开发环境下每个失败请求都会在控制台打印 method、path、状态码与 request_id，
  * 拿 request_id 去 <数据目录>/logs 中搜索即可看到服务端日志。
  */
+import { native, nativeRequest } from '@/platform/bridge'
 import { ApiError, type ErrorCode } from './errors'
 
 export const API_BASE = '/api/v1'
@@ -11,6 +12,7 @@ export const API_BASE = '/api/v1'
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 
 async function request<T>(method: Method, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  if (native) return callNative<T>(method, path, body === undefined ? undefined : JSON.stringify(body), { signal })
   let res: Response
   try {
     res = await fetch(API_BASE + path, {
@@ -37,6 +39,7 @@ export interface UploadOptions {
  * 取消时以 AbortError 拒绝（与 fetch 一致）。
  */
 function upload<T>(path: string, body: FormData, { onProgress, signal }: UploadOptions = {}): Promise<T> {
+  if (native) return callNative<T>('POST', path, body, { onProgress, signal })
   return new Promise<T>((resolve, reject) => {
     if (signal?.aborted) {
       reject(new DOMException('上传已取消', 'AbortError'))
@@ -61,6 +64,21 @@ function upload<T>(path: string, body: FormData, { onProgress, signal }: UploadO
     xhr.onloadend = () => signal?.removeEventListener('abort', abort)
     xhr.send(body)
   })
+}
+
+async function callNative<T>(
+  method: Method,
+  path: string,
+  body?: string | FormData | Blob,
+  options: UploadOptions = {},
+) {
+  const result = await nativeRequest(API_BASE + path, {
+    method,
+    body,
+    signal: options.signal,
+    progress: options.onProgress,
+  })
+  return parseResponse<T>(method, path, result.status, result.body ?? '', result.requestId ?? null)
 }
 
 function networkError(cause: unknown): ApiError {
@@ -115,6 +133,7 @@ export const http = {
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   del: <T = void>(path: string) => request<T>('DELETE', path),
   binary: async <T>(path: string, body: Blob) => {
+    if (native) return callNative<T>('POST', path, body)
     const res = await fetch(API_BASE + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/octet-stream' },

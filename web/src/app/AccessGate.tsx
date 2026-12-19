@@ -7,6 +7,7 @@ import { qk, useAccessActions, useAccessStatus } from '@/api/queries'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { native, tellHost } from '@/platform/bridge'
 
 import { AppViewport } from './AppViewport'
 
@@ -18,12 +19,16 @@ export function AccessGate({ children }: { children: ReactNode }) {
   const [password, setPassword] = useState('')
   const qc = useQueryClient()
   useEffect(() => {
+    if (!status.isPending) tellHost('ready')
+  }, [status.isPending])
+  useEffect(() => {
     const expired = () => {
       void qc.invalidateQueries({ queryKey: qk.access })
     }
     window.addEventListener('aint:unauthorized', expired)
     return () => window.removeEventListener('aint:unauthorized', expired)
   }, [qc])
+  if (native && status.isPending) return null
   if (status.data?.authenticated)
     return (
       <AppViewport>

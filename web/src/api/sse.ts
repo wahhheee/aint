@@ -1,4 +1,6 @@
 /** SSE 连接管理。普通断线按游标续传，重新同步时清除游标以取得完整快照。 */
+import { native } from '@/platform/bridge'
+import { NativeEvents } from '@/platform/events'
 import { API_BASE } from './client'
 import { EVENT_TYPES, type AnyEvent } from './events'
 
@@ -18,7 +20,7 @@ const STALE_AFTER = 45_000
 
 /** 打开事件流，返回关闭函数。path 形如 `/saves/{id}/events`。 */
 export function openEventStream(path: string, handlers: StreamHandlers): () => void {
-  let es: EventSource | null = null
+  let es: EventSource | NativeEvents | null = null
   let lastId = 0
   let attempt = 0
   let retryTimer: number | undefined
@@ -54,7 +56,7 @@ export function openEventStream(path: string, handlers: StreamHandlers): () => v
   function connect() {
     handlers.onStatus?.(attempt === 0 ? 'connecting' : 'reconnecting')
     const url = API_BASE + path + (lastId > 0 ? `?last_event_id=${lastId}` : '')
-    const source = new EventSource(url)
+    const source = native ? new NativeEvents(url) : new EventSource(url)
     es = source
     if (handlers.watchHeartbeat) {
       lastActivity = Date.now()

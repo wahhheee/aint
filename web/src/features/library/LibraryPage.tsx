@@ -1,5 +1,7 @@
-import { PackageOpen, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronRight, LayoutGrid, List, PackageOpen, PenLine, Plus, Search, X } from 'lucide-react'
+import { useDeferredValue, useEffect, useRef, useState } from 'react'
+import { useWindowTitle } from '@/platform/navigation'
+import { platform } from '@/platform/bridge'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -13,6 +15,7 @@ import type { Save, WorkSummary } from '@/api/types'
 import { LoadError } from '@/components/common/LoadError'
 import { PageHeader, SectionHeading } from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatRelative, saveTitle } from '@/lib/format'
 
@@ -24,22 +27,37 @@ import { WorkCover } from './WorkCover'
 
 /** 作品网格：列宽固定（auto-fill），作品多少都不改变封面大小。 */
 const SHELF_GRID =
-  'grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-x-8 gap-y-12 sm:grid-cols-[repeat(auto-fill,minmax(152px,1fr))]'
-
-/**
- * "继续阅读"只占一行：每种宽度下只显示刚好排满一行的张数，不留半行。
- *   窄屏 1 列（3 张，竖排）· sm 2 列 · xl 及更宽 3 列（再多列存档名就要被截断了）
- */
-function slipVisibility(i: number) {
-  if (i < 2) return undefined
-  if (i === 2) return 'sm:max-xl:hidden'
-  return 'hidden'
-}
+  'grid grid-cols-2 gap-x-5 gap-y-7 min-[460px]:grid-cols-[repeat(auto-fill,minmax(136px,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(152px,1fr))] sm:gap-x-7 sm:gap-y-9'
 
 /** 书架（首页）：继续阅读 + 全部作品。把 zip 包或作品文件夹拖到页面任意位置即可导入。 */
-export function LibraryPage() {
+export function LibraryPage({ studio = false }: { studio?: boolean }) {
   const { t } = useTranslation()
+  const title = t(studio ? 'nav.studio' : 'library.shelf')
+  useWindowTitle(title)
+  const [filter, setFilter] = useState('')
+  const term = useDeferredValue(filter.trim().toLocaleLowerCase())
+  const [searching, setSearching] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const [list, setList] = useState(() => localStorage.getItem('aint.shelfView') === 'list')
+  const showList = studio || list
+  const search = () => {
+    setSearching(true)
+    searchRef.current?.focus()
+  }
+  const hideSearch = () => {
+    setSearching(false)
+    setFilter('')
+  }
   const works = useWorks()
+  const available = studio ? works.data?.filter((w) => w.has_draft) : works.data
+  const filtered = term
+    ? available?.filter((w) =>
+        [w.title, w.subtitle, ...(w.tags ?? []), ...(w.authors ?? []).map((a) => a.name)]
+          .join(' ')
+          .toLocaleLowerCase()
+          .includes(term),
+      )
+    : available
   const { data: settings } = useSettings()
   const preferOriginal = settings?.prefer_original_cover !== false
   const qc = useQueryClient()
@@ -47,6 +65,30 @@ export function LibraryPage() {
   const [creating, setCreating] = useState(false)
   const recent = useRecentSaves()
   const [importing, setImporting] = useState(false)
+  useEffect(() => {
+    if (platform !== 'windows') return
+    const key = (e: KeyboardEvent) => {
+      if (
+        !e.ctrlKey ||
+        e.altKey ||
+        e.shiftKey ||
+        e.repeat ||
+        e.defaultPrevented ||
+        document.querySelector('[role="dialog"]')
+      )
+        return
+      if (e.key === 'f') {
+        e.preventDefault()
+        search()
+      } else if (e.key === 'o' || e.key === 'n') {
+        e.preventDefault()
+        if (e.key === 'o') setImporting(true)
+        else setCreating(true)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
   const imp = useWorkImport()
   const dragging = useFileDrop((dt) => {
     if (imp.busy) {
@@ -60,28 +102,90 @@ export function LibraryPage() {
   return (
     <>
       <PageHeader
-        title={t('library.shelf')}
+        title={title}
         actions={
           <>
-            {' '}
-            <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus />
-              {t('editor.create')}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('library.search')}
+              title={t('library.search')}
+              aria-expanded={searching}
+              onClick={() => (searching ? hideSearch() : search())}
+            >
+              <Search className="size-[18px]" />
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
-              <Plus />
-              {t('library.import')}
+            {!studio && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t(list ? 'library.grid' : 'library.list')}
+                title={t(list ? 'library.grid' : 'library.list')}
+                onClick={() => {
+                  localStorage.setItem('aint.shelfView', list ? 'grid' : 'list')
+                  setList(!list)
+                }}
+              >
+                {list ? <LayoutGrid className="size-[18px]" /> : <List className="size-5" />}
+              </Button>
+            )}
+            {!studio && (
+              <Button className="max-sm:hidden" variant="outline" size="sm" onClick={() => setCreating(true)}>
+                <Plus />
+                {t('editor.create')}
+              </Button>
+            )}
+            <Button
+              className="max-sm:min-h-10"
+              size="sm"
+              onClick={() => (studio ? setCreating(true) : setImporting(true))}
+            >
+              {studio ? <Plus /> : <PackageOpen />}
+              {t(studio ? 'editor.create' : 'library.import')}
             </Button>
           </>
         }
       />
 
-      {recent.data && recent.data.length > 0 && (
-        <section aria-labelledby="continue-heading" className="mb-14">
+      {searching && (
+        <div className="relative mb-5">
+          <Search aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" />
+          <Input
+            ref={searchRef}
+            type="search"
+            value={filter}
+            autoFocus
+            placeholder={t('library.searchHint')}
+            aria-label={t('library.search')}
+            className="px-10 [&::-webkit-search-cancel-button]:hidden"
+            onChange={(e) => setFilter(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                hideSearch()
+              }
+            }}
+          />
+          <Button
+            aria-label={t('common.close')}
+            variant="ghost"
+            size="icon-sm"
+            onClick={hideSearch}
+            className="absolute top-1/2 right-0 -translate-y-1/2"
+          >
+            <X />
+          </Button>
+        </div>
+      )}
+      {!studio && !term && recent.data && recent.data.length > 0 && (
+        <section aria-labelledby="continue-heading" className="mb-6 sm:mb-9">
           <SectionHeading id="continue-heading">{t('library.continueReading')}</SectionHeading>
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {recent.data.map((s, i) => (
-              <li key={s.id} className={slipVisibility(i)}>
+          <ul className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto sm:grid sm:grid-cols-2 xl:grid-cols-3">
+            {recent.data.slice(0, 3).map((s, i) => (
+              <li
+                key={s.id}
+                className={`min-w-0 shrink-0 snap-start max-sm:w-[88%] max-sm:only:w-full ${i === 2 ? 'sm:max-xl:hidden' : ''}`}
+              >
                 <SaveSlip
                   save={s}
                   image={works.data?.find((w) => w.id === s.work_id)?.cover_url}
@@ -94,18 +198,35 @@ export function LibraryPage() {
       )}
 
       <section aria-labelledby="shelf-heading">
-        <SectionHeading id="shelf-heading" count={works.data?.length}>
-          {t('library.all')}
+        <SectionHeading id="shelf-heading" count={filtered?.length}>
+          {t(studio ? 'library.drafts' : 'library.all')}
         </SectionHeading>
 
         {works.isPending && <ShelfSkeleton />}
         {works.isError && <LoadError error={works.error} onRetry={() => void works.refetch()} />}
-        {works.data?.length === 0 && <EmptyShelf onImport={() => setImporting(true)} />}
-        {works.data && works.data.length > 0 && (
-          <ul className={SHELF_GRID}>
-            {works.data.map((w) => (
+        {available?.length === 0 &&
+          (studio ? (
+            <EmptyStudio onCreate={() => setCreating(true)} />
+          ) : (
+            <EmptyShelf onImport={() => setImporting(true)} />
+          ))}
+        {!!available?.length && !filtered?.length && (
+          <div className="py-14 text-center text-sm text-ink-muted">
+            <p role="status">{t('library.noResults')}</p>
+            <Button variant="link" className="mt-2" onClick={hideSearch}>
+              {t('library.showAll')}
+            </Button>
+          </div>
+        )}
+        {filtered && filtered.length > 0 && (
+          <ul className={showList ? 'divide-y divide-rule' : SHELF_GRID}>
+            {filtered.map((w) => (
               <li key={w.id}>
-                <ShelfBook work={w} preferOriginal={preferOriginal} />
+                {showList ? (
+                  <WorkRow work={w} studio={studio} preferOriginal={preferOriginal} />
+                ) : (
+                  <ShelfBook work={w} preferOriginal={preferOriginal} />
+                )}
               </li>
             ))}
           </ul>
@@ -242,6 +363,61 @@ function EmptyShelf({ onImport }: { onImport: () => void }) {
         <Plus />
         {t('library.import')}
       </Button>
+    </div>
+  )
+}
+
+function EmptyStudio({ onCreate }: { onCreate: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col items-center px-5 py-14 text-center">
+      <PenLine className="mb-5 size-8 text-gold" strokeWidth={1.4} />
+      <p className="title-book text-lg">{t('library.noDrafts')}</p>
+      <p className="mt-2 max-w-xs text-sm leading-6 text-ink-muted">{t('library.draftHint')}</p>
+      <Button variant="outline" className="mt-5" onClick={onCreate}>
+        <Plus />
+        {t('editor.create')}
+      </Button>
+    </div>
+  )
+}
+
+function WorkRow({ work, studio, preferOriginal }: { work: WorkSummary; studio: boolean; preferOriginal: boolean }) {
+  const { t } = useTranslation()
+  const id = encodeURIComponent(work.id)
+  return (
+    <div className="flex items-center gap-2">
+      <Link
+        to={studio ? '/edit/' + id : '/works/' + id}
+        className="group flex min-w-0 flex-1 items-center gap-4 rounded-lg py-3 outline-offset-2"
+      >
+        <WorkCover
+          id={work.id}
+          title={work.title}
+          image={work.cover_url}
+          preferOriginal={preferOriginal}
+          compact
+          className="w-11 shrink-0"
+        />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="truncate font-medium group-hover:text-gold-text">{work.title}</span>
+          <span className="truncate text-[13px] text-ink-muted">
+            {studio
+              ? t('editor.resume')
+              : work.subtitle ||
+                work.authors?.map((a) => a.name).join(' · ') ||
+                (work.latest ? t('library.saveCount', { count: work.save_count }) : t('editor.draft'))}
+          </span>
+        </span>
+        {studio ? <PenLine className="size-4 text-gold-text" /> : <ChevronRight className="size-4 text-ink-faint" />}
+      </Link>
+      {studio && (
+        <Button asChild variant="ghost" size="icon">
+          <Link aria-label={t('library.details', { title: work.title })} to={'/works/' + id}>
+            <ChevronRight />
+          </Link>
+        </Button>
+      )}
     </div>
   )
 }

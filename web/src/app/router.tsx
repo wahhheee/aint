@@ -10,12 +10,18 @@ import { ShellLayout } from './ShellLayout'
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
+    hydrateFallbackElement: (
+      <div role="status" className="grid h-full place-items-center bg-paper">
+        <div className="size-6 rounded-full border-2 border-rule border-t-gold motion-safe:animate-spin" />
+      </div>
+    ),
     errorElement: <RouteError />,
     children: [
       {
         element: <ShellLayout />,
         children: [
           { index: true, element: <LibraryPage /> },
+          { path: 'studio', element: <LibraryPage key="studio" studio /> },
           { path: 'works/:workId', element: <WorkDetailPage /> },
           {
             path: 'settings/:section?',

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { ImageViewer } from '@/components/common/ImageViewer'
 import { uploadURL } from '@/api/endpoints'
 import type { Command, DisplayItem } from '@/api/types'
 import { cn } from '@/lib/utils'
@@ -32,13 +33,7 @@ export function PlayerLine({ item, commands }: { item: InputItem; commands?: Com
         {item.attachments && item.attachments.length > 0 && (
           <span className="mt-1.5 flex flex-wrap gap-1.5">
             {item.attachments.map((h) => (
-              <a key={h} href={uploadURL(h)} target="_blank" rel="noreferrer" title={t('reader.attachment')}>
-                <img
-                  src={uploadURL(h, 160)}
-                  alt={t('reader.attachment')}
-                  className="h-14 rounded-md border border-rule object-cover"
-                />
-              </a>
+              <ImageViewer key={h} src={uploadURL(h)} thumbnail={uploadURL(h, 160)} caption={t('reader.attachment')} />
             ))}
           </span>
         )}

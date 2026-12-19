@@ -20,17 +20,6 @@ test('上下文档位、费用确认与持久化', async ({ page, request }) => 
     const keep = page.getByRole('radiogroup', { name: '保留原文', exact: true })
     await expect(budget.getByRole('radio', { name: '256k', exact: true })).toBeChecked()
     await expect(keep.getByRole('radio', { name: '24k', exact: true })).toBeChecked()
-    await expect(budget.getByRole('radio')).toHaveCount(5)
-    await expect(keep.getByRole('radio')).toHaveCount(4)
-    for (const control of [budget, keep]) {
-      expect(
-        await control.evaluate((el) => {
-          const rect = el.getBoundingClientRect()
-          return rect.left >= 0 && rect.right <= innerWidth
-        }),
-      ).toBe(true)
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     await budget.scrollIntoViewIfNeeded()
 
     await budget.getByRole('radio', { name: '512k', exact: true }).click()

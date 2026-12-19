@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { ImportDialog } from '@/features/library/ImportDialog'
 import { useWorkImport } from '@/features/library/useWorkImport'
 import { formatDateTime } from '@/lib/format'
+import { hostAction, native } from '@/platform/bridge'
 
 export function VersionList({ work }: { work: WorkDetail }) {
   const { t } = useTranslation()
@@ -86,11 +87,29 @@ export function VersionList({ work }: { work: WorkDetail }) {
                   {t('distribution.checkUpdate')}
                 </Button>
               )}
-              <Button variant="outline" size="sm" asChild>
-                <a href={api.works.exportURL(work.id, v.id)} download>
+              {native ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={async () => {
+                    try {
+                      if (await hostAction('download', work.id + '/' + v.id))
+                        toast.success(t('settings.storage.workExported'))
+                    } catch (error) {
+                      toast.error(errorMessage(error))
+                    }
+                  }}
+                >
                   {t('distribution.export')}
-                </a>
-              </Button>
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" asChild>
+                  <a href={api.works.exportURL(work.id, v.id)} download>
+                    {t('distribution.export')}
+                  </a>
+                </Button>
+              )}
               <Button variant="ghost" size="sm" disabled={busy} onClick={() => void remove(v.id)}>
                 {t('distribution.deleteVersion')}
               </Button>

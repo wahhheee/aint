@@ -41,6 +41,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ReportList } from '@/features/work/ReportList'
 import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { hostAction, platform } from '@/platform/bridge'
 
 import { countIssues, progressPercent, reportText, shelfRelation, sortIssues } from './importReport'
 import { IMPORT_LIMITS, pickedFromFileList, pickedFromZip } from './importSource'
@@ -75,7 +76,9 @@ export function ImportDialog({ open, onOpenChange, imp }: Props) {
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('import.title')}</DialogTitle>
-          <DialogDescription>{t('import.description')}</DialogDescription>
+          <DialogDescription>
+            {t(platform === 'android' ? 'import.mobileDescription' : 'import.description')}
+          </DialogDescription>
         </DialogHeader>
         {imp.stage.step === 'select' ? (
           <SourceTabs tab={tab} onTab={setTab} imp={imp} />
@@ -99,10 +102,12 @@ function SourceTabs({ tab, onTab, imp }: { tab: Tab; onTab: (t: Tab) => void; im
           <PackageOpen />
           {t('import.tabs.file')}
         </TabsTrigger>
-        <TabsTrigger value="folder">
-          <FolderOpen />
-          {t('import.tabs.folder')}
-        </TabsTrigger>
+        {platform !== 'android' && (
+          <TabsTrigger value="folder">
+            <FolderOpen />
+            {t('import.tabs.folder')}
+          </TabsTrigger>
+        )}
         <TabsTrigger value="github">
           <GitBranch />
           {t('import.tabs.github')}
@@ -111,10 +116,12 @@ function SourceTabs({ tab, onTab, imp }: { tab: Tab; onTab: (t: Tab) => void; im
           <Link2 />
           {t('import.tabs.url')}
         </TabsTrigger>
-        <TabsTrigger value="dev">
-          <SquareTerminal />
-          {t('import.tabs.dev')}
-        </TabsTrigger>
+        {platform !== 'android' && (
+          <TabsTrigger value="dev">
+            <SquareTerminal />
+            {t('import.tabs.dev')}
+          </TabsTrigger>
+        )}
       </TabsList>
 
       <TabsContent value="file">
@@ -128,7 +135,13 @@ function SourceTabs({ tab, onTab, imp }: { tab: Tab; onTab: (t: Tab) => void; im
       </TabsContent>
       <TabsContent value="folder">
         <PickZone icon={FolderOpen} drop={t('import.folderDrop')} hint={t('import.folderHint')}>
-          <FilePicker label={t('import.pickFolder')} directory onFiles={(f) => imp.start(pickedFromFileList(f))} />
+          {platform === 'windows' ? (
+            <Button onClick={() => void pickFolder((path) => imp.startRemote({ source: 'dir', path }))}>
+              {t('import.pickFolder')}
+            </Button>
+          ) : (
+            <FilePicker label={t('import.pickFolder')} directory onFiles={(f) => imp.start(pickedFromFileList(f))} />
+          )}
         </PickZone>
       </TabsContent>
       {(['github', 'url', 'dev'] as const).map((s) => (
@@ -156,10 +169,12 @@ function PickZone({
   return (
     <div className="mt-4 flex h-48 flex-col items-center justify-center rounded-xl border border-dashed border-rule-strong bg-paper-sunken/60 px-6 text-center">
       <Icon aria-hidden className="size-6 text-ink-faint" strokeWidth={1.5} />
-      <p className="mt-3 text-[13px] text-ink-muted">
-        {drop}
-        <span className="mx-1.5 text-ink-faint">{t('import.or')}</span>
-      </p>
+      {platform !== 'android' && (
+        <p className="mt-3 text-[13px] text-ink-muted">
+          {drop}
+          <span className="mx-1.5 text-ink-faint">{t('import.or')}</span>
+        </p>
+      )}
       <div className="mt-3">{children}</div>
       <p className="mt-3 text-xs leading-5 text-ink-faint">{hint}</p>
     </div>
@@ -204,6 +219,15 @@ function FilePicker({
 }
 
 /** 链接从服务端下载；目录路径相对于运行服务的电脑。 */
+async function pickFolder(select: (path: string) => void) {
+  try {
+    const path = await hostAction('folder')
+    if (path) select(path)
+  } catch (error) {
+    toast.error(errorMessage(error))
+  }
+}
+
 function RemoteSource({ source, imp }: { source: 'github' | 'url' | 'dev'; imp: WorkImport }) {
   const { t } = useTranslation()
   const [value, setValue] = useState('')
@@ -247,6 +271,17 @@ function RemoteSource({ source, imp }: { source: 'github' | 'url' | 'dev'; imp: 
           onChange={(e) => setValue(e.target.value)}
           required
         />
+        {source === 'dev' && platform === 'windows' && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={t('import.pickFolder')}
+            onClick={() => void pickFolder(setValue)}
+          >
+            <FolderOpen />
+          </Button>
+        )}
         <Button type="submit" disabled={!value.trim() || imp.busy}>
           {t('import.parse')}
         </Button>

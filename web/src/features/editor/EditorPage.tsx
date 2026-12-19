@@ -561,6 +561,7 @@ function Workspace({ id }: { id: string }) {
 
               return
             }
+            if (choice === 'discard') await session.discardRecovery()
             blocker.proceed()
           }}
         />

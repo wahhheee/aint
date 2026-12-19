@@ -90,145 +90,158 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
+      <DialogContent
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-h-[90dvh] sm:max-w-lg"
+        onOpenAutoFocus={(e) => {
+          if (window.matchMedia('(pointer: coarse)').matches) {
+            e.preventDefault()
+            if (e.currentTarget instanceof HTMLElement) e.currentTarget.focus()
+          }
+        }}
+      >
+        <DialogHeader className="shrink-0 border-b border-rule px-5 py-4 pr-16 sm:px-6 sm:pr-16">
           <DialogTitle className="title-book">{t('newGame.title')}</DialogTitle>
           <p className="text-[13px] text-ink-muted">{work.title}</p>
           <DialogDescription className="sr-only">{t('newGame.title')}</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={submit} className="space-y-8">
-          <div className="space-y-2">
-            <Label htmlFor="save-title">{t('newGame.saveName')}</Label>
-            <Input
-              id="save-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t('newGame.saveNamePlaceholder')}
-            />
-          </div>
+        <form onSubmit={submit} className="flex min-h-0 flex-col">
+          <div className="min-h-0 space-y-8 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+            <div className="space-y-2">
+              <Label htmlFor="save-title">{t('newGame.saveName')}</Label>
+              <Input
+                id="save-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t('newGame.saveNamePlaceholder')}
+              />
+            </div>
 
-          {fields.length > 0 && (
+            {fields.length > 0 && (
+              <fieldset className="space-y-5">
+                <legend className="mb-4 w-full border-b border-rule pb-2 text-[13px] font-medium text-ink-muted">
+                  {t('newGame.workSection')}
+                </legend>
+                {fields.map((f) => (
+                  <FieldInput
+                    key={f.key}
+                    field={f}
+                    value={form[f.key]}
+                    onChange={(v) => setForm((s) => ({ ...s, [f.key]: v }))}
+                  />
+                ))}
+              </fieldset>
+            )}
+
+            {work.openings.length > 1 && (
+              <fieldset className="space-y-3">
+                <legend className="mb-3 text-[13px] font-medium text-ink-muted">{t('openings.select')}</legend>
+                <OpeningSelect
+                  options={work.openings}
+                  value={openingId}
+                  onChange={setOpeningId}
+                  disabled={create.isPending}
+                />
+                <p className="text-xs leading-5 text-ink-faint">{t('openings.hint')}</p>
+              </fieldset>
+            )}
+
             <fieldset className="space-y-5">
               <legend className="mb-4 w-full border-b border-rule pb-2 text-[13px] font-medium text-ink-muted">
-                {t('newGame.workSection')}
+                {t('newGame.runSection')}
               </legend>
-              {fields.map((f) => (
-                <FieldInput
-                  key={f.key}
-                  field={f}
-                  value={form[f.key]}
-                  onChange={(v) => setForm((s) => ({ ...s, [f.key]: v }))}
+              <div className="flex items-baseline justify-between gap-4">
+                <Label htmlFor="new-model">{t('newGame.model')}</Label>
+                {noModel ? (
+                  <span className="text-sm text-warn">
+                    {t('newGame.noModel')}
+                    <Link to="/settings/providers" className="ml-2 underline underline-offset-4">
+                      {t('newGame.goSettings')}
+                    </Link>
+                  </span>
+                ) : (
+                  <select
+                    id="new-model"
+                    className="h-9 max-w-[65%] rounded-lg border border-rule bg-paper px-2 text-sm"
+                    value={model?.id ?? ''}
+                    onChange={(e) => setModelId(e.target.value)}
+                  >
+                    {models.data?.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {modelLabel(m, providers.data)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              {/* 作品需要看图而主笔模型不能看图：提示，但不阻止开始 */}
+              {model && !model.caps.vision && work.requires.vision !== 'none' && (
+                <p className="-mt-2 text-[13px] leading-6 text-warn">
+                  {t(work.requires.vision === 'required' ? 'newGame.visionRequired' : 'newGame.visionPreferred')}
+                </p>
+              )}
+              <div className="flex items-center justify-between gap-4">
+                <Label>{t('newGame.pace')}</Label>
+                <ToggleGroup
+                  type="single"
+                  variant="segmented"
+                  size="sm"
+                  value={pace}
+                  onValueChange={(v) => v && setPace(v)}
+                >
+                  {PACES.map((p) => (
+                    <ToggleGroupItem key={p} value={p} aria-label={t(`paceHint.${p as 'short'}`)}>
+                      {t(`pace.${p as 'short'}`)}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <Label>
+                  {t('newGame.reasoning')}
+                  {work.narrator.reasoning && (
+                    <span className="ml-2 text-xs font-normal text-ink-faint">
+                      {t('newGame.recommended')}：{t(`reasoning.${work.narrator.reasoning}`)}
+                    </span>
+                  )}
+                </Label>
+                <ReasoningControl
+                  label={t('newGame.reasoning')}
+                  value={reasoning ?? 'medium'}
+                  onChange={setReasoning}
                 />
-              ))}
-            </fieldset>
-          )}
-
-          {work.openings.length > 1 && (
-            <fieldset className="space-y-3">
-              <legend className="mb-3 text-[13px] font-medium text-ink-muted">{t('openings.select')}</legend>
-              <OpeningSelect
-                options={work.openings}
-                value={openingId}
-                onChange={setOpeningId}
-                disabled={create.isPending}
+              </div>
+              <label className="flex items-center justify-between text-sm">
+                <span>{t('background.helpers')}</span>
+                <Switch
+                  disabled={!settings.data?.models.light}
+                  checked={helpers ?? settings.data?.play.helpers ?? false}
+                  onCheckedChange={setHelpers}
+                />
+              </label>
+              <AdvancedPlaySettings
+                value={advanced}
+                onChange={(v) => {
+                  setAdvanced((s) => ({ ...s, ...v }))
+                }}
               />
-              <p className="text-xs leading-5 text-ink-faint">{t('openings.hint')}</p>
             </fieldset>
-          )}
 
-          <fieldset className="space-y-5">
-            <legend className="mb-4 w-full border-b border-rule pb-2 text-[13px] font-medium text-ink-muted">
-              {t('newGame.runSection')}
-            </legend>
-            <div className="flex items-baseline justify-between gap-4">
-              <Label htmlFor="new-model">{t('newGame.model')}</Label>
-              {noModel ? (
-                <span className="text-sm text-warn">
-                  {t('newGame.noModel')}
+            {create.isError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink"
+              >
+                {errorMessage(create.error)}
+                {isApiError(create.error, 'model_missing') && (
                   <Link to="/settings/providers" className="ml-2 underline underline-offset-4">
                     {t('newGame.goSettings')}
                   </Link>
-                </span>
-              ) : (
-                <select
-                  id="new-model"
-                  className="h-9 max-w-[65%] rounded-lg border border-rule bg-paper px-2 text-sm"
-                  value={model?.id ?? ''}
-                  onChange={(e) => setModelId(e.target.value)}
-                >
-                  {models.data?.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {modelLabel(m, providers.data)}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            {/* 作品需要看图而主笔模型不能看图：提示，但不阻止开始 */}
-            {model && !model.caps.vision && work.requires.vision !== 'none' && (
-              <p className="-mt-2 text-[13px] leading-6 text-warn">
-                {t(work.requires.vision === 'required' ? 'newGame.visionRequired' : 'newGame.visionPreferred')}
+                )}
               </p>
             )}
-            <div className="flex items-center justify-between gap-4">
-              <Label>{t('newGame.pace')}</Label>
-              <ToggleGroup
-                type="single"
-                variant="segmented"
-                size="sm"
-                value={pace}
-                onValueChange={(v) => v && setPace(v)}
-              >
-                {PACES.map((p) => (
-                  <ToggleGroupItem key={p} value={p} aria-label={t(`paceHint.${p as 'short'}`)}>
-                    {t(`pace.${p as 'short'}`)}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <Label>
-                {t('newGame.reasoning')}
-                {work.narrator.reasoning && (
-                  <span className="ml-2 text-xs font-normal text-ink-faint">
-                    {t('newGame.recommended')}：{t(`reasoning.${work.narrator.reasoning}`)}
-                  </span>
-                )}
-              </Label>
-              <ReasoningControl label={t('newGame.reasoning')} value={reasoning ?? 'medium'} onChange={setReasoning} />
-            </div>
-            <label className="flex items-center justify-between text-sm">
-              <span>{t('background.helpers')}</span>
-              <Switch
-                disabled={!settings.data?.models.light}
-                checked={helpers ?? settings.data?.play.helpers ?? false}
-                onCheckedChange={setHelpers}
-              />
-            </label>
-            <AdvancedPlaySettings
-              value={advanced}
-              onChange={(v) => {
-                setAdvanced((s) => ({ ...s, ...v }))
-              }}
-            />
-          </fieldset>
-
-          {create.isError && (
-            <p
-              role="alert"
-              className="rounded-xl border border-danger/30 bg-danger/8 px-4 py-3 text-[13px] leading-6 text-ink"
-            >
-              {errorMessage(create.error)}
-              {isApiError(create.error, 'model_missing') && (
-                <Link to="/settings/providers" className="ml-2 underline underline-offset-4">
-                  {t('newGame.goSettings')}
-                </Link>
-              )}
-            </p>
-          )}
-
-          <DialogFooter>
+          </div>
+          <DialogFooter className="shrink-0 flex-row justify-end border-t border-rule px-5 py-3 max-sm:[&>button]:min-h-11 sm:px-6">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}
             </Button>

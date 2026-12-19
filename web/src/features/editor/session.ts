@@ -1,6 +1,9 @@
 import type { historyField } from '@codemirror/commands'
 import type { StateField } from '@codemirror/state'
 import i18n from '@/i18n'
+import { toast } from 'sonner'
+import { native } from '@/platform/bridge'
+import { loadEdits, saveEdits } from './recovery'
 import { containsPath } from './treePaths'
 import { errorMessage, isApiError } from '@/api/errors'
 import type { Issue } from '@/api/types'
@@ -46,7 +49,7 @@ export function isDirty(file: OpenFile) {
   return file.text !== file.savedText
 }
 
-/** 编辑内容只存在本次会话；浏览器仅记住文件路径、选区和滚动位置。 */
+/** 原生应用额外保存未提交的编辑缓冲，以便在系统回收进程后恢复。不替代显式保存和冲突检测。 */
 export class DraftSession {
   readonly api: ReturnType<typeof draftAPI>
   private data: Snapshot = { tabs: [], error: '', saveError: '', saving: false, moving: false }
@@ -57,6 +60,9 @@ export class DraftSession {
   private treeGeneration = 0
   private inspection = 0
   private timer?: ReturnType<typeof setTimeout>
+  private recoveryTimer?: ReturnType<typeof setTimeout>
+  private recover = native
+  private recoveryPending = false
   private composing = false
   private pending?: Promise<boolean>
   private active = false
@@ -78,7 +84,34 @@ export class DraftSession {
 
   private update(change: Partial<Snapshot>) {
     this.data = { ...this.data, ...change }
+    if (this.recover && this.initialized && change.tabs) {
+      this.recoveryPending = true
+      // 连续输入时也定期保存，不能一直等到停止输入。
+      this.recoveryTimer ??= setTimeout(() => this.flushRecovery(), 350)
+    }
     for (const listener of this.listeners) listener()
+  }
+
+  flushRecovery() {
+    clearTimeout(this.recoveryTimer)
+    this.recoveryTimer = undefined
+    if (!this.recover || !this.recoveryPending) return
+    this.recoveryPending = false
+    void saveEdits(this.id, this.edits()).catch(() => {
+      this.recoveryPending = true
+      toast.warning(i18n.t('editor.noRecovery'), { id: 'recovery' })
+    })
+  }
+
+  async discardRecovery() {
+    if (!this.recover) return
+    this.recover = false
+    clearTimeout(this.recoveryTimer)
+    try {
+      await saveEdits(this.id, [])
+    } catch {
+      toast.warning(i18n.t('editor.cannotDiscard'))
+    }
   }
 
   private get memoryKey() {
@@ -163,10 +196,33 @@ export class DraftSession {
             : [...files][0]
         if (p) paths = [p]
       }
-      const tabs = await Promise.all(paths.map(async (p) => this.makeFile(p, await this.api.read(p))))
+      let recovery: DraftEdit[] = []
+      if (this.recover) {
+        try {
+          recovery = await loadEdits(this.id)
+        } catch {
+          this.recover = false
+          toast.warning(i18n.t('editor.noRecovery'), { id: 'recovery' })
+        }
+      }
+      if (generation !== this.generation) return
+      const changes = new Map(recovery.map((e) => [e.path, e]))
+      paths = [...new Set([...paths, ...changes.keys()])]
+      const tabs = await Promise.all(
+        paths.map(async (p) => {
+          const edit = changes.get(p)
+          const contents = files.has(p) ? await this.api.read(p) : { mime: 'text/plain', hash: '' }
+          const tab = this.makeFile(p, contents)
+          if (!edit || tab.text === edit.text) return tab
+          // 保留编辑开始时的哈希。外部改名、删除或改写后，保存仍会走服务端的冲突检查。
+          return { ...tab, hash: edit.base, text: edit.text }
+        }),
+      )
       if (generation !== this.generation) return
       this.initialized = true
       this.show(tabs, paths.includes(selected) ? selected : paths[0])
+      if (tabs.some(isDirty)) toast.info(i18n.t('editor.recovered'))
+      this.flushRecovery()
       await this.inspect()
     } catch (e) {
       if (generation === this.generation) this.update({ error: errorMessage(e) })
@@ -174,6 +230,7 @@ export class DraftSession {
   }
 
   dispose() {
+    this.flushRecovery()
     this.active = false
     this.generation++
     this.navigation++
@@ -218,6 +275,7 @@ export class DraftSession {
     const index = this.data.tabs.findIndex((f) => f.path === path)
     const selected = this.data.file?.path === path ? tabs[Math.min(index, tabs.length - 1)]?.path : this.data.file?.path
     this.show(tabs, selected)
+    this.flushRecovery()
     this.scheduleInspection()
   }
 
@@ -300,6 +358,7 @@ export class DraftSession {
       return e && hashes[f.path] ? { ...f, hash: hashes[f.path], savedText: e.text } : f
     })
     this.update({ tabs, file: tabs.find((f) => f.path === this.data.file?.path), saveError: '' })
+    this.flushRecovery()
     this.scheduleInspection()
   }
 

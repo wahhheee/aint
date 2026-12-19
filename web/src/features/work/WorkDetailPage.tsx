@@ -1,5 +1,6 @@
-import { ChevronRight } from 'lucide-react'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
+import { useWindowTitle } from '@/platform/navigation'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
@@ -32,6 +33,7 @@ export function WorkDetailPage() {
   const { workId = '' } = useParams()
   const { t } = useTranslation()
   const work = useWork(workId)
+  useWindowTitle(work.data?.title)
   const { data: settings } = useSettings()
   const saves = useWorkSaves(workId)
   const [starting, setStarting] = useState(false)
@@ -53,19 +55,23 @@ export function WorkDetailPage() {
     <div>
       <Breadcrumb title={w.title} />
 
-      <div className="grid gap-8 sm:grid-cols-[176px_minmax(0,1fr)] md:grid-cols-[208px_minmax(0,1fr)] md:gap-12">
+      <div className="grid grid-cols-[30%_minmax(0,1fr)] gap-x-5 gap-y-5 sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-x-8 md:grid-cols-[208px_minmax(0,1fr)] md:gap-x-12">
         <WorkCover
           id={w.id}
           title={w.title}
           dev={w.latest?.is_dev}
           image={w.cover_url}
           preferOriginal={originalCover}
-          className="w-40 sm:w-full"
+          className="w-full sm:row-span-3"
         />
-        <div className="min-w-0">
-          <h1 className="title-book text-[32px] leading-[1.25] tracking-[0.1em] md:text-[36px]">{w.title}</h1>
-          {w.subtitle && <p className="mt-2 font-serif text-base leading-7 text-ink-muted">{w.subtitle}</p>}
-          {w.description && <p className="mt-5 max-w-[60ch] text-[15px] leading-7 text-ink">{w.description}</p>}
+        <div className="min-w-0 self-center [overflow-wrap:anywhere] sm:self-start">
+          <h1 className="title-book text-[24px] leading-[1.35] sm:text-[32px] md:text-[36px]">{w.title}</h1>
+          {w.subtitle && (
+            <p className="mt-2 font-serif text-sm leading-6 text-ink-muted sm:text-base sm:leading-7">{w.subtitle}</p>
+          )}
+        </div>
+        <div className="col-span-full min-w-0 sm:col-start-2">
+          {w.description && <p className="max-w-[60ch] text-[15px] leading-7 text-ink">{w.description}</p>}
           {w.latest ? (
             <Meta work={w} showDev={originalCover && w.latest.is_dev} />
           ) : (
@@ -83,27 +89,27 @@ export function WorkDetailPage() {
           {w.latest && w.requires.vision !== 'none' && (
             <p className="mt-4 text-xs text-warn">{t(`work.vision.${w.requires.vision}`)}</p>
           )}
-          <div className="mt-8 flex flex-wrap gap-3">
-            {w.latest && (
-              <Button size="lg" onClick={() => setStarting(true)}>
-                {t('work.startNew')}
-              </Button>
-            )}
-            <Button asChild variant="outline" size="lg">
-              <Link to={'/edit/' + encodeURIComponent(w.id)}>{t('editor.edit')}</Link>
+        </div>
+        <div className="col-span-full row-start-2 flex flex-wrap gap-2 max-sm:[&>*]:min-h-11 max-sm:[&>*]:flex-auto sm:col-start-2 sm:row-start-auto sm:mt-3 sm:gap-3">
+          {lastSave && (
+            <Button asChild size="lg" className="max-sm:w-full">
+              <Link to={`/play/${lastSave.id}`}>{t('work.resumeLast')}</Link>
             </Button>
-            {lastSave && (
-              <Button asChild size="lg" variant="outline">
-                <Link to={`/play/${lastSave.id}`}>{t('work.resumeLast')}</Link>
-              </Button>
-            )}
-          </div>
+          )}
+          {w.latest && (
+            <Button size="lg" variant={lastSave ? 'outline' : 'default'} onClick={() => setStarting(true)}>
+              {t('work.startNew')}
+            </Button>
+          )}
+          <Button asChild variant="outline" size="lg">
+            <Link to={'/edit/' + encodeURIComponent(w.id)}>{t('editor.edit')}</Link>
+          </Button>
         </div>
       </div>
 
       <Tabs
         defaultValue={saves.data?.length ? 'saves' : 'about'}
-        className="mt-14 gap-0"
+        className="mt-7 gap-0 sm:mt-12"
         key={saves.data ? 'ready' : 'loading'}
       >
         <TabsList variant="line" className="w-full justify-start">
@@ -147,14 +153,18 @@ export function WorkDetailPage() {
 function Breadcrumb({ title }: { title?: string }) {
   const { t } = useTranslation()
   return (
-    <nav aria-label="位置" className="mb-10 flex h-10 items-center gap-1.5 text-[13px]">
-      <Link to="/" className="rounded-md text-ink-muted transition-colors hover:text-ink">
+    <nav aria-label={t('nav.location')} className="mb-4 flex h-11 items-center gap-1.5 text-sm sm:mb-8 sm:text-[13px]">
+      <Link
+        to="/"
+        className="-ml-3 flex h-full items-center gap-2 rounded-lg px-3 text-ink-muted transition-colors hover:bg-hover hover:text-ink sm:mr-[-0.75rem]"
+      >
+        <ArrowLeft size={19} className="sm:hidden" />
         {t('nav.library')}
       </Link>
       {title && (
         <>
-          <ChevronRight aria-hidden className="size-3.5 text-ink-faint" />
-          <span className="truncate text-ink" aria-current="page">
+          <ChevronRight aria-hidden className="hidden size-3.5 text-ink-faint sm:block" />
+          <span className="hidden truncate text-ink sm:block" aria-current="page">
             {title}
           </span>
         </>
@@ -173,7 +183,7 @@ function Meta({ work, showDev }: { work: WorkDetail; showDev: boolean }) {
   if (work.license) items.push([t('work.license'), work.license])
   if (work.content_rating) items.push([t('work.ratingLabel'), t(`work.rating.${work.content_rating}`)])
   return (
-    <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
+    <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-3 sm:gap-x-10">
       {items.map(([k, v]) => (
         <div key={k} className="min-w-0">
           <dt className="text-xs leading-5 text-ink-faint">{k}</dt>

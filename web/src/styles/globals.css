@@ -71,8 +71,6 @@
   --font-code: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
 
   /* 布局 */
-  --sidebar-width: 240px;
-  --topbar-height: 56px;
 
   /* shadcn 变量映射 */
   --background: var(--paper);

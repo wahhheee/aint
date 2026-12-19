@@ -84,7 +84,12 @@ test('阅读、选项、调试、设置、目录与分支', async ({ page, reque
   expect(created.ok()).toBeTruthy()
   const save = await created.json()
   await request.patch('/api/v1/settings', {
-    data: { reading: { typewriter: 'instant' }, theme: 'dark', onboarded: true },
+    data: {
+      reading: { typewriter: 'instant' },
+      theme: 'dark',
+      onboarded: true,
+      dismissed_warnings: { model_switch: false },
+    },
   })
   const [fake] = await request.get('/api/v1/models').then((r) => r.json())
   await page.route('**/api/v1/models', (route) =>

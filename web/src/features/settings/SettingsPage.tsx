@@ -1,6 +1,7 @@
 import {
   BookOpen,
-  ChevronDown,
+  ArrowLeft,
+  ChevronRight,
   Cpu,
   HardDrive,
   Info,
@@ -11,12 +12,13 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, useParams } from 'react-router'
+import { NavLink, useLocation, useNavigate, useParams } from 'react-router'
 
-import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PageHeader } from '@/components/common/PageHeader'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
+import { native } from '@/platform/bridge'
+import { useWindowTitle } from '@/platform/navigation'
 
 import { BackgroundSection } from './sections/BackgroundSection'
 import { AboutSection } from './sections/AboutSection'
@@ -46,89 +48,90 @@ export function SettingsPage() {
   const { section } = useParams()
   const current: Section = SECTIONS.includes(section as Section) ? (section as Section) : 'providers'
 
-  const CurrentIcon = ICONS[current]
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const state = useLocation().state as { fromSettings?: boolean } | null
+  const navigate = useNavigate()
+  const listing = !wide && !section
+  useWindowTitle(listing ? t('settings.title') : t('settings.title') + '  /  ' + t(`settings.sections.${current}`))
+
+  function back() {
+    if (state?.fromSettings) void navigate(-1)
+    else void navigate('/settings', { replace: true })
+  }
 
   return (
     <>
-      <PageHeader
-        title={t('settings.title')}
-        className="mb-6 lg:mb-10"
-        actions={
-          <div className="lg:hidden">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={t('settings.chooseSection', { section: t(`settings.sections.${current}`) })}
-                >
-                  <CurrentIcon className="text-gold" />
-                  {t(`settings.sections.${current}`)}
-                  <ChevronDown className="text-ink-muted" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                {SECTIONS.map((s) => {
-                  const Icon = ICONS[s]
-                  return (
-                    <DropdownMenuItem key={s} asChild>
-                      <NavLink
-                        to={`/settings/${s}`}
-                        aria-current={current === s ? 'page' : undefined}
-                        className={cn(current === s && 'bg-selected')}
-                      >
-                        <Icon aria-hidden className={cn(current === s && 'text-gold')} />
-                        {t(`settings.sections.${s}`)}
-                      </NavLink>
-                    </DropdownMenuItem>
-                  )
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        }
-      />
+      {listing || wide ? (
+        <PageHeader title={t('settings.title')} className="lg:mb-10" />
+      ) : (
+        <button
+          type="button"
+          className="mb-3 -ml-3 flex h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink-muted hover:bg-hover"
+          onClick={back}
+        >
+          <ArrowLeft size={19} />
+          {t('settings.back')}
+        </button>
+      )}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[184px_minmax(0,680px)] lg:gap-14">
-        <nav aria-label={t('settings.title')} className="hidden lg:sticky lg:top-10 lg:block lg:self-start">
-          <ul className="flex flex-col gap-0.5">
-            {SECTIONS.map((s) => {
-              const Icon = ICONS[s]
-              const active = s === current
-              return (
-                <li key={s} className={cn(s === 'storage' && 'mt-2 border-t border-rule pt-2')}>
-                  <NavLink
-                    to={`/settings/${s}`}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'group flex h-9 items-center gap-3 rounded-lg px-3 text-sm whitespace-nowrap text-ink-muted transition-colors hover:bg-hover hover:text-ink',
-                      active && 'bg-selected text-ink',
-                    )}
-                  >
-                    <Icon
-                      className={cn(
-                        'size-4 shrink-0',
-                        active ? 'text-gold' : 'text-ink-faint group-hover:text-ink-muted',
-                      )}
-                      strokeWidth={1.75}
-                    />
-                    {t(`settings.sections.${s}`)}
-                  </NavLink>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-        <div className="@container min-w-0">
-          {current === 'providers' && <ProvidersSection />}
-          {current === 'background' && <BackgroundSection />}
-          {current === 'context' && <ContextSection />}
-          {current === 'reading' && <ReadingSection />}
-          {current === 'storage' && <StorageSection />}
-          {current === 'access' && <AccessSection />}
-          {current === 'developer' && <DeveloperSection />}
-          {current === 'about' && <AboutSection />}
-        </div>
+        {(wide || listing) && <SettingsMenu current={wide ? current : undefined} />}
+        {!listing && (
+          <div className="@container min-w-0">
+            {current === 'providers' && <ProvidersSection />}
+            {current === 'background' && <BackgroundSection />}
+            {current === 'context' && <ContextSection />}
+            {current === 'reading' && <ReadingSection />}
+            {current === 'storage' && <StorageSection />}
+            {current === 'access' && <AccessSection />}
+            {current === 'developer' && <DeveloperSection />}
+            {current === 'about' && <AboutSection />}
+          </div>
+        )}
       </div>
     </>
+  )
+}
+
+function SettingsMenu({ current }: { current?: Section }) {
+  const { t } = useTranslation()
+  return (
+    <nav aria-label={t('settings.title')} className="lg:sticky lg:top-10 lg:self-start">
+      <ul className="flex flex-col gap-0.5">
+        {SECTIONS.map((s) => {
+          const Icon = ICONS[s]
+          const active = s === current
+          const title = t(`settings.sections.${s}`)
+          const desc = native && s === 'storage' ? t('settings.transferHint') : t(`settings.hints.${s}`)
+          return (
+            <li key={s} className={cn((s === 'storage' || s === 'about') && 'mt-2 border-t border-rule pt-2')}>
+              <NavLink
+                to={`/settings/${s}`}
+                state={!current ? { fromSettings: true } : undefined}
+                aria-label={title}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'group flex items-center gap-3.5 rounded-xl px-2 py-3 text-ink transition-colors hover:bg-hover active:bg-selected lg:h-9 lg:gap-3 lg:rounded-lg lg:px-3 lg:py-0 lg:text-sm',
+                  active ? 'bg-selected' : 'lg:text-ink-muted lg:hover:text-ink',
+                )}
+              >
+                <Icon
+                  aria-hidden
+                  className={cn(
+                    'size-5 shrink-0 text-gold lg:size-4',
+                    !active && 'lg:text-ink-faint lg:group-hover:text-ink-muted',
+                  )}
+                  strokeWidth={1.75}
+                />
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span>{title}</span>
+                  {!current && <span className="text-xs leading-5 text-ink-muted">{desc}</span>}
+                </span>
+                {!current && <ChevronRight aria-hidden className="size-4 text-ink-faint" />}
+              </NavLink>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }

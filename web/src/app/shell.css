@@ -1,0 +1,192 @@
+.shelf-frame {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+.shelf-content {
+  padding: 28px clamp(22px, 3.6vw, 48px) 64px;
+}
+
+.shelf-nav {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+  width: 226px;
+  padding: 12px 10px;
+  background: color-mix(in srgb, var(--paper-sunken) 50%, var(--paper));
+  border-right: 1px solid var(--rule);
+  user-select: none;
+}
+.shelf-nav-heading,
+.shelf-nav-item,
+.shelf-nav-toggle,
+.shelf-nav-bottom {
+  display: flex;
+  align-items: center;
+}
+.shelf-nav-heading {
+  gap: 11px;
+  margin: 0 10px 9px 0;
+}
+.shelf-nav-item,
+.shelf-nav-toggle {
+  position: relative;
+  gap: 10px;
+  height: 39px;
+  flex: none;
+  border-radius: 6px;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.shelf-nav-item {
+  flex: 0 0 auto;
+}
+.shelf-nav-icon,
+.shelf-nav-toggle {
+  display: grid;
+  width: 38px;
+  place-items: center;
+}
+.shelf-nav-item {
+  gap: 2px;
+}
+.shelf-nav-item:hover,
+.shelf-nav-toggle:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.shelf-nav-item:active,
+.shelf-nav-item.is-current {
+  background: var(--selected);
+  color: var(--ink);
+}
+.shelf-nav-item.is-current::before {
+  position: absolute;
+  left: 0;
+  width: 3px;
+  height: 18px;
+  content: '';
+  border-radius: 3px;
+  background: var(--gold);
+}
+.shelf-works {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.shelf-nav-bottom {
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px solid var(--rule);
+}
+.shelf-nav-bottom > .shelf-nav-item {
+  flex: 1;
+}
+.shelf-nav[data-compact='true'] {
+  width: 59px;
+}
+.shelf-nav[data-compact='true'] :is(.shelf-works, .shelf-nav-label) {
+  display: none;
+}
+
+/* 小窗口仍保留一列图标。窄屏手机将主导航移至手指能够触及的底部。 */
+@media (max-width: 959px) {
+  .shelf-nav {
+    width: 60px;
+  }
+  .shelf-nav :is(.shelf-works, .shelf-nav-label, .shelf-nav-heading) {
+    display: none;
+  }
+  .shelf-content {
+    padding: 20px 22px 46px;
+  }
+}
+
+@media (max-width: 767px) and (min-height: 481px) {
+  :root:not([data-platform='windows']) {
+    .shelf-frame {
+      flex-direction: column-reverse;
+    }
+    .shelf-content {
+      padding: 12px 18px 32px;
+    }
+    .shelf-frame .shelf-nav {
+      flex-direction: row;
+      justify-content: space-around;
+      width: 100%;
+      padding: 5px 6px;
+      border: none;
+      border-top: 1px solid var(--rule);
+    }
+    .shelf-nav-bottom {
+      display: contents;
+    }
+    .shelf-nav .shelf-nav-item {
+      height: 57px;
+      flex: 1;
+      gap: 1px;
+      justify-content: center;
+      flex-direction: column;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .shelf-nav-item .shelf-nav-label {
+      display: block;
+    }
+    .shelf-nav-icon {
+      width: 62px;
+      height: 31px;
+      border-radius: 20px;
+    }
+    .shelf-nav-icon svg {
+      width: 21px;
+      height: 21px;
+    }
+    .shelf-nav-item.is-current {
+      color: var(--gold-text);
+      font-weight: 600;
+    }
+    .shelf-nav-item.is-current::before {
+      display: none;
+    }
+    .shelf-nav-item:is(.is-current, :active) .shelf-nav-icon {
+      background: var(--gold-soft);
+    }
+  }
+}
+
+:root[data-platform] {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+:root[data-platform] :is(button, [role='button'], nav, a, img, input[type='button']) {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+:root[data-platform='windows'] .shelf-scroll {
+  background-color: var(--paper-raised);
+  border-top: 1px solid var(--rule);
+}
+:root[data-platform='android'] .scroll-stable {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
+}
+:root[data-platform='android'] .scroll-stable::-webkit-scrollbar {
+  display: none;
+}
+:root[data-platform='android'] :is(input:not([type='checkbox'], [type='radio'], [type='range']), [role='menuitem']) {
+  min-height: 44px;
+}
+:root[data-platform='android'] :is([data-size='icon'], [data-size='icon-sm'], [data-size='icon-xs']) {
+  min-height: 44px;
+  min-width: 44px;
+}

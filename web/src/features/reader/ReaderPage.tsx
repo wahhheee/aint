@@ -33,6 +33,7 @@ import { useTitleOnExit } from './useTitleOnExit'
 import { useReaderSession } from './useReaderSession'
 import { useReadingStyle } from './useReadingStyle'
 import { useTurnActions } from './useTurnActions'
+import { useWindowTitle } from '@/platform/navigation'
 
 export function ReaderPage() {
   const { saveId = '' } = useParams()
@@ -102,6 +103,7 @@ function ReaderView({
 }: ViewProps) {
   const { t } = useTranslation()
   const { ui, save } = presentation
+  useWindowTitle([save.work_title, save.title].filter(Boolean).join('  ·  '))
   const dockRef = useRef<InputDockHandle>(null)
   const saveSettings = useCallback(() => dockRef.current?.saveSettings() ?? Promise.resolve(true), [])
   const navigate = useNavigate()

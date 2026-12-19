@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { native } from '@/platform/bridge'
 
 import { SectionTitle, SettingGroup, SettingRow } from './SettingRow'
 
@@ -216,36 +217,38 @@ export function AccessSection() {
         )}
       </SettingGroup>
       <SettingGroup title={t('access.networkAndImport')}>
-        <SettingRow wide icon={Network} label={t('access.listen')} hint={t('access.listenHint')}>
-          <form
-            className="flex w-full max-w-56 items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (listen === null || listen === address) return
-              update.mutate(
-                { listen },
-                {
-                  onError: failure,
-                  onSuccess: () => {
-                    setListen(null)
-                    toast(t('access.restart'))
+        {!native && (
+          <SettingRow wide icon={Network} label={t('access.listen')} hint={t('access.listenHint')}>
+            <form
+              className="flex w-full max-w-56 items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (listen === null || listen === address) return
+                update.mutate(
+                  { listen },
+                  {
+                    onError: failure,
+                    onSuccess: () => {
+                      setListen(null)
+                      toast(t('access.restart'))
+                    },
                   },
-                },
-              )
-            }}
-          >
-            <Input
-              className="h-8 font-mono sm:w-36"
-              aria-label={t('access.listen')}
-              value={listen ?? address}
-              disabled={update.isPending}
-              onChange={(e) => setListen(e.target.value)}
-            />
-            <Button variant="outline" size="sm" disabled={update.isPending || listen === null || listen === address}>
-              {t('common.save')}
-            </Button>
-          </form>
-        </SettingRow>
+                )
+              }}
+            >
+              <Input
+                className="h-8 font-mono sm:w-36"
+                aria-label={t('access.listen')}
+                value={listen ?? address}
+                disabled={update.isPending}
+                onChange={(e) => setListen(e.target.value)}
+              />
+              <Button variant="outline" size="sm" disabled={update.isPending || listen === null || listen === address}>
+                {t('common.save')}
+              </Button>
+            </form>
+          </SettingRow>
+        )}
         <SettingRow
           icon={KeyRound}
           label={t('access.github')}

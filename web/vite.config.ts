@@ -31,10 +31,12 @@ export default defineConfig({
     proxy: { '/api': { target: api, changeOrigin: false } },
   },
   build: {
+    // 与移动端最低系统 WebView 版本一起维护。
+    target: 'chrome111',
     outDir: 'dist',
     emptyOutDir: true,
-    // 发布包也带 sourcemap：玩家反馈前端报错时可以直接定位到源码（体积代价可接受）。
-    sourcemap: true,
+    // 本机应用直接嵌入 dist，只在排查问题时生成源码映射。
+    sourcemap: process.env.AINT_SOURCEMAP === '1',
   },
   test: {
     environment: 'jsdom',

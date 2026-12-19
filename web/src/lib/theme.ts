@@ -7,6 +7,7 @@
 import { create } from 'zustand'
 
 import type { ReadingSettings, ThemePreference } from '@/api/types'
+import { tellHost } from '@/platform/bridge'
 
 export type ResolvedTheme = 'light' | 'dark'
 
@@ -20,6 +21,7 @@ function resolve(pref: ThemePreference): ResolvedTheme {
 
 /** 切换主题的这一帧暂停所有过渡：否则带 transition 的元素慢慢变色、其余元素立刻变色，画面会"闪"一下。 */
 function apply(resolved: ResolvedTheme) {
+  tellHost('theme', resolved)
   const root = document.documentElement
   if (root.classList.contains('dark') === (resolved === 'dark')) return
   root.classList.add('theme-switching')

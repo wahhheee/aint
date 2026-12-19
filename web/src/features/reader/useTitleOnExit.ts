@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { api } from '@/api/endpoints'
 import { errorMessage } from '@/api/errors'
 import { useSettings } from '@/api/queries'
+import { native } from '@/platform/bridge'
 
 /** 路由离开与 pagehide 都通知后台；延迟一个任务避免 StrictMode 的探测卸载。 */
 export function useTitleOnExit(saveId: string) {
@@ -17,7 +18,8 @@ export function useTitleOnExit(saveId: string) {
     let hidden = false
     const pagehide = () => {
       hidden = true
-      if (mode === 'auto') navigator.sendBeacon(`/api/v1/saves/${saveId}/exit`)
+      // 宿主退出时进程可能立即被回收。原生应用只在内部离开阅读页时请求生成标题。
+      if (!native && mode === 'auto') navigator.sendBeacon(`/api/v1/saves/${saveId}/exit`)
     }
     window.addEventListener('pagehide', pagehide)
     return () => {
