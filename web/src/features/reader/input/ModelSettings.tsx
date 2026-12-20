@@ -1,13 +1,14 @@
 import { ArrowLeft, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Slider } from 'radix-ui'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 import { useModels, useProviders } from '@/api/queries'
 import type { Save } from '@/api/types'
 import { Button } from '@/components/ui/button'
-import { modelLabel } from '@/lib/modelLabel'
+import { modelLabel, needsKey } from '@/lib/modelLabel'
 import { cn } from '@/lib/utils'
 
 import { PlaySettingsPopover } from './PlaySettingsPopover'
@@ -67,7 +68,10 @@ function ModelControls({ settings }: { settings: PlaySettings }) {
   const level = Math.max(0, LEVELS.indexOf(value.reasoning))
   // 拖动位置连续变化，提交的推理档位取最近一档。
   const [position, setPosition] = useState<number | null>(null)
-  const groups = [...new Set(models.data?.map((m) => m.provider_id))]
+  const groups = [...new Set(models.data?.map((m) => m.provider_id))].map((id) => {
+    const p = providers.data?.find((p) => p.id === id)
+    return { id, name: p?.name || id, missing: needsKey(p) }
+  })
 
   const controls = selecting ? (
     <div className="space-y-3">
@@ -82,9 +86,12 @@ function ModelControls({ settings }: { settings: PlaySettings }) {
         {t('playSettings.model')}
       </Button>
       <div className="space-y-4" aria-label={t('newGame.model')}>
-        {groups.map((id) => (
-          <div key={id} role="group" aria-label={providers.data?.find((p) => p.id === id)?.name || id}>
-            <p className="mb-1 px-2 text-xs text-ink-faint">{providers.data?.find((p) => p.id === id)?.name || id}</p>
+        {groups.map(({ id, name, missing }) => (
+          <div key={id} role="group" aria-label={name}>
+            <p className="mb-1 px-2 text-xs text-ink-faint">
+              {name}
+              {missing && <span className="ml-2 text-warn">{t('playSettings.needsKey')}</span>}
+            </p>
             {models.data
               ?.filter((m) => m.provider_id === id)
               .map((m) => (
@@ -92,9 +99,11 @@ function ModelControls({ settings }: { settings: PlaySettings }) {
                   key={m.id}
                   type="button"
                   aria-pressed={m.id === value.narrator_model}
+                  disabled={missing}
                   className={cn(
                     'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-ring',
                     m.id === value.narrator_model && 'bg-selected',
+                    missing && 'opacity-50 disabled:hover:bg-transparent',
                   )}
                   onClick={() => {
                     change({ narrator_model: m.id })
@@ -109,6 +118,15 @@ function ModelControls({ settings }: { settings: PlaySettings }) {
           </div>
         ))}
       </div>
+      {groups.some((g) => g.missing) && (
+        <Link
+          to="/settings/providers"
+          onClick={settings.cancel}
+          className="block px-2 py-1 text-sm text-gold-text underline underline-offset-4"
+        >
+          {t('background.chooseModel')}
+        </Link>
+      )}
     </div>
   ) : (
     <div className="space-y-4 py-1">
@@ -126,6 +144,14 @@ function ModelControls({ settings }: { settings: PlaySettings }) {
           <ChevronRight className="size-3.5 shrink-0" />
         </button>
         <p className="mt-0.5 truncate text-[11px] text-ink-faint">{provider?.name || model?.provider_id}</p>
+        {needsKey(provider) && (
+          <p className="mt-2 text-xs leading-5 text-warn">
+            {t('playSettings.missingKey')}{' '}
+            <Link to="/settings/providers" onClick={settings.cancel} className="underline underline-offset-4">
+              {t('newGame.goSettings')}
+            </Link>
+          </p>
+        )}
       </div>
       <Slider.Root
         min={0}

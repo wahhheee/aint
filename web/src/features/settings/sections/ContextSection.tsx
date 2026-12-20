@@ -1,7 +1,8 @@
 import { BookMarked, Gauge, Layers, MessageSquare, TextCursorInput, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useModels, useSettings, useSystemInfo, useUpdateSettings } from '@/api/queries'
+import { useSettings, useSystemInfo, useUpdateSettings } from '@/api/queries'
+import { useLightModel } from '@/features/save/useLightModel'
 import type { ContextSettings } from '@/api/types'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -17,12 +18,11 @@ const KEEPS = [6_000, 12_000, 24_000, 48_000]
 export function ContextSection() {
   const { t } = useTranslation()
   const { data } = useSettings()
-  const models = useModels()
+  const lightModel = useLightModel()
   const system = useSystemInfo()
   const update = useUpdateSettings()
   if (!data) return null
   const ctx = data.context
-  const lightModel = models.data?.find((m) => m.id === data.models.light)
   const patch = (c: Partial<ContextSettings>) => update.mutate({ context: c })
   const changeTokens = async (key: 'budget' | 'keep_recent', value: string) => {
     if (!value) return

@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useSettings } from '@/api/queries'
+import { useLightModel } from '@/features/save/useLightModel'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { AdvancedPlaySettings } from '@/features/save/AdvancedPlaySettings'
@@ -11,7 +11,7 @@ import type { PlaySettings } from './usePlaySettings'
 
 export function BudgetSettings({ settings }: { settings: PlaySettings }) {
   const { t } = useTranslation()
-  const global = useSettings()
+  const light = useLightModel()
   return (
     <PlaySettingsPopover
       settings={settings}
@@ -37,10 +37,11 @@ export function BudgetSettings({ settings }: { settings: PlaySettings }) {
         <span>{t('background.helpers')}</span>
         <Switch
           checked={settings.value.helpers}
-          disabled={settings.disabled || !global.data?.models.light}
+          disabled={settings.disabled || (!light && !settings.value.helpers)}
           onCheckedChange={(helpers) => settings.change({ helpers })}
         />
       </label>
+      {!light && settings.value.helpers && <p className="text-xs leading-5 text-warn">{t('background.noLight')}</p>}
     </PlaySettingsPopover>
   )
 }

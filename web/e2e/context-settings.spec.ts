@@ -128,7 +128,7 @@ test('高预算确认取消时开局保留表单，游玩丢弃配置并关闭�
   await request.delete(`/api/v1/saves/${id}`)
 })
 
-test('离开游玩设置时校验输入，保存失败保留草稿并可重试', async ({ page, request }) => {
+test('游玩设置校验输入，临时故障可主动重试，返回时放弃草稿', async ({ page, request }) => {
   const created = await request.post('/api/v1/saves', { data: { work_id: 'aint.misty-harbor' } })
   const { id } = await created.json()
   let attempts = 0
@@ -160,14 +160,11 @@ test('离开游玩设置时校验输入，保存失败保留草稿并可重试',
   await expect(calls).toHaveValue('8')
   expect(attempts).toBe(1)
   fail = false
-  await page.getByRole('button', { name: '模型与推理', exact: true }).click()
-  await expect(page.getByRole('button', { name: '选择主笔模型', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '重试', exact: true }).click()
+  await expect(calls).toHaveCount(0)
   expect(attempts).toBe(2)
   const saved = await request.get(`/api/v1/saves/${id}`).then((r) => r.json())
   expect(saved.save.settings.max_calls).toBe(8)
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: '选择主笔模型', exact: true })).toHaveCount(0)
-  expect(attempts).toBe(2)
   await page.mouse.move(4, 4)
   await expect(page.getByText('设置暂时无法保存', { exact: true })).toHaveCount(0)
   await trigger.click()
@@ -175,9 +172,10 @@ test('离开游玩设置时校验输入，保存失败保留草稿并可重试',
   await calls.fill('9')
   await page.keyboard.press('Escape')
   await expect(calls).toHaveCount(0)
+  expect(attempts).toBe(2)
   await page.reload()
   await trigger.click()
-  await expect(calls).toHaveValue('9')
+  await expect(calls).toHaveValue('8')
   await page.goto('/')
   await request.delete(`/api/v1/saves/${id}`)
 })

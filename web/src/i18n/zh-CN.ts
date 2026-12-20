@@ -207,7 +207,7 @@ const zhCN = {
     title: '退出时生成标题',
     titleHint: '离开阅读页时生成。没有新进度或已手动命名时不自动生成。',
     titleCost: '生成标题会向轻量模型发送少量近期正文，产生少量费用。自动模式会在有新进度的退出时调用。是否继续？',
-    noLight: '请先在模型设置中指定轻量模型。',
+    noLight: '请先在模型设置中指定可用的轻量模型并填写密钥。',
     off: '关闭',
     ask: '每次询问',
     auto: '自动',
@@ -218,9 +218,12 @@ const zhCN = {
   },
   playSettings: {
     model: '模型与推理',
+    discard: '放弃更改',
+    needsKey: '需填写密钥',
+    missingKey: '本机缺少此供应商的密钥。',
     toolbar: '输入与游玩设置',
     pace: '篇幅（当前存档）',
-    autoSaveHint: '离开面板自动保存，仅影响当前存档，下回合生效。',
+    autoSaveHint: '点面板外自动保存，返回或按 Esc 放弃更改。仅影响当前存档，下回合生效。',
     saving: '正在保存…',
     selectModel: '选择主笔模型',
     switchWarning:

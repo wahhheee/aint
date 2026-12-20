@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useSettings, useSystemInfo } from '@/api/queries'
 import type { SaveSettings } from '@/api/types'
 import { Input } from '@/components/ui/input'
+import { useLightModel } from './useLightModel'
 
 const selectClass = 'h-9 w-full rounded-lg border border-rule bg-paper px-2 text-sm text-ink'
 
@@ -18,6 +19,7 @@ export function AdvancedPlaySettings({
   const { t } = useTranslation()
   const global = useSettings()
   const system = useSystemInfo()
+  const light = useLightModel()
   const defaults = {
     context_budget: global.data?.context.budget,
     keep_recent: global.data?.context.keep_recent,
@@ -50,7 +52,9 @@ export function AdvancedPlaySettings({
         >
           <option value="">{t('playSettings.inherit')}</option>
           <option value="inline">{t('settings.context.inline')}</option>
-          <option value="separate">{t('settings.context.separate')}</option>
+          <option value="separate" disabled={!light}>
+            {t('settings.context.separate')}
+          </option>
         </select>
       </label>
       <label className="block space-y-2">

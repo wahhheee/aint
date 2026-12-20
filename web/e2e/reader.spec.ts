@@ -241,6 +241,61 @@ test('阅读、选项、调试、设置、目录与分支', async ({ page, reque
   await request.delete(`/api/v1/saves/${save.id}`)
 })
 
+test('缺少本机密钥时可以退出设置，失败的自动保存不会重试或发送回合', async ({ page, request }) => {
+  await request.patch('/api/v1/settings', { data: { onboarded: true, dismissed_warnings: { model_switch: true } } })
+  const save = await request.post('/api/v1/saves', { data: { work_id: 'aint.misty-harbor' } }).then((r) => r.json())
+  const [model] = await request.get('/api/v1/models').then((r) => r.json())
+  await page.route('**/api/v1/providers', (route) =>
+    route.fulfill({
+      json: [
+        { id: 'a', name: '本机未配置', protocol: 'anthropic', key_masked: '' },
+        { id: 'b', name: '密钥已变更', protocol: 'anthropic', key_masked: '***' },
+      ],
+    }),
+  )
+  await page.route('**/api/v1/models', (route) =>
+    route.fulfill({
+      json: [
+        { ...model, id: save.settings.narrator_model, display_name: '原模型', provider_id: 'a' },
+        { ...model, id: 'other', display_name: '备选模型', provider_id: 'b' },
+      ],
+    }),
+  )
+  let attempts = 0
+  await page.route(`**/api/v1/saves/${save.id}`, (route) => {
+    if (route.request().method() !== 'PATCH') return route.continue()
+    attempts++
+    return route.fulfill({ status: 400, json: { error: { code: 'model_missing', message: '密钥已不可用' } } })
+  })
+  await page.goto(`/play/${save.id}`)
+  const toolbar = page.getByRole('group', { name: '输入与游玩设置' })
+  const trigger = toolbar.getByRole('button', { name: '模型与推理' })
+  const input = page.getByRole('textbox', { name: '写下你的行动……' })
+  await input.fill('需要保留下来的输入')
+  await trigger.click()
+  const switcher = page.getByRole('button', { name: '选择主笔模型' })
+  await expect(page.getByRole('link', { name: '去设置' })).toBeVisible()
+  await switcher.click()
+  await expect(page.getByRole('button', { name: '原模型', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: '备选模型' }).click()
+  await expect(switcher).toContainText('备选模型')
+  await toolbar.getByRole('button', { name: '发送', exact: true }).click()
+  await expect(page.getByText('密钥已不可用')).toBeVisible()
+  await expect(switcher).toHaveCount(0)
+  await expect(input).toHaveValue('需要保留下来的输入')
+  await trigger.click()
+  await expect(switcher).toContainText('原模型')
+  await page.keyboard.press('Escape')
+  await expect(switcher).toHaveCount(0)
+  const budget = toolbar.getByRole('button', { name: '上下文与成本' })
+  const calls = page.getByRole('spinbutton', { name: '每回合模型调用上限' })
+  await budget.click()
+  await calls.fill('99')
+  await page.getByRole('button', { name: '放弃更改' }).click()
+  await expect(calls).toHaveCount(0)
+  expect(attempts).toBe(1)
+})
+
 test('后台任务默认关闭与模型设置入口', async ({ page, request }) => {
   await page.goto('/settings/background')
   await expect(page.getByRole('combobox', { name: '退出时生成标题' })).toHaveValue('off')

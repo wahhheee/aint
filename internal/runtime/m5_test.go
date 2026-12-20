@@ -2,6 +2,7 @@ package runtime_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"testing"
@@ -57,6 +58,41 @@ func TestRetryInterruptedChoice(t *testing.T) {
 	}
 	if len(tl.Nodes) != 2 || tl.Nodes[1].Versions.Count != 2 {
 		t.Fatalf("重试应产生同父节点的版本：%+v", tl)
+	}
+}
+
+type unavailableModels struct{}
+
+func (unavailableModels) Resolve(context.Context, string) (llm.Provider, *llm.Model, error) {
+	return nil, nil, errors.New("缺少本机密钥")
+}
+
+func TestSettingsWithoutLocalKeys(t *testing.T) {
+	ctx := t.Context()
+	e, err := openEnvWith(ctx, t.TempDir(), unavailableModels{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = e.close() }()
+	sv, err := e.saves.Create(ctx, save.CreateParams{WorkID: "aint.first-story", Settings: save.Settings{
+		NarratorModel: "old", Helpers: true, Reasoning: "low", Pace: "short",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, patch := range []string{`{"reasoning":"high","max_calls":7}`, `{"pace":"long","helpers":false}`} {
+		if err := e.mgr.PatchSettings(ctx, sv.ID, []byte(patch)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, patch := range []string{`{"narrator_model":"other","pace":"medium"}`, `{"helpers":true}`} {
+		if err := e.mgr.PatchSettings(ctx, sv.ID, []byte(patch)); err == nil {
+			t.Fatal("不能切换到不可用的模型")
+		}
+	}
+	current, err := e.saves.Get(ctx, sv.ID)
+	if err != nil || current.Settings.NarratorModel != "old" || current.Settings.Helpers || current.Settings.Pace != "long" || current.Settings.Reasoning != "high" {
+		t.Fatalf("未能保留最后一次成功的修改：%+v %v", current, err)
 	}
 }
 

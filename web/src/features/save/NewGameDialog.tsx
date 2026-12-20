@@ -9,7 +9,8 @@ import { errorMessage, isApiError } from '@/api/errors'
 import { useCreateSave, useSystemInfo, useModels, useProviders, useSettings } from '@/api/queries'
 import type { FormField, Pace, Reasoning, SaveSettings, WorkDetail } from '@/api/types'
 import { confirmContextBudget } from '@/lib/confirmContextBudget'
-import { modelLabel } from '@/lib/modelLabel'
+import { modelLabel, needsKey } from '@/lib/modelLabel'
+import { useLightModel } from './useLightModel'
 import { AdvancedPlaySettings } from './AdvancedPlaySettings'
 import { OpeningSelect } from './OpeningSelect'
 import { confirmAction } from '@/components/common/confirm'
@@ -63,12 +64,18 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
   const model = models.data?.find((m) => m.id === (modelId || settings.data?.models.narrator)) ?? models.data?.[0]
   const system = useSystemInfo()
   const noModel = !system.data?.fake_llm && models.data !== undefined && models.data.length === 0
+  const missing = (id: string) => needsKey(providers.data?.find((p) => p.id === id))
+  const missingKey = !!model && missing(model.provider_id)
+  const light = useLightModel()
+  const enableHelpers = !!light && (helpers ?? settings.data?.play.helpers ?? false)
+  const blocked = noModel || missingKey || (!system.data?.fake_llm && (!model || !providers.data))
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (blocked) return
     const budget = advanced.context_budget || settings.data?.context.budget || 0
     if (!(await confirmContextBudget(budget, settings.data?.context.budget))) return
-    if (helpers && !settings.data?.play.helpers && !(await confirmAction(t('background.helperCost')))) return
+    if (enableHelpers && !settings.data?.play.helpers && !(await confirmAction(t('background.helperCost')))) return
     create.mutate(
       {
         work_id: work.id,
@@ -81,7 +88,7 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
           pace,
           reasoning,
           narrator_model: model?.id,
-          helpers: helpers ?? settings.data?.play.helpers ?? false,
+          helpers: enableHelpers,
         },
       },
       { onSuccess: (sv) => void navigate(`/play/${sv.id}`) },
@@ -159,13 +166,22 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
                     onChange={(e) => setModelId(e.target.value)}
                   >
                     {models.data?.map((m) => (
-                      <option key={m.id} value={m.id}>
+                      <option key={m.id} value={m.id} disabled={missing(m.provider_id)}>
                         {modelLabel(m, providers.data)}
+                        {missing(m.provider_id) && ` · ${t('playSettings.needsKey')}`}
                       </option>
                     ))}
                   </select>
                 )}
               </div>
+              {missingKey && (
+                <p className="-mt-2 text-sm text-warn">
+                  {t('playSettings.missingKey')}
+                  <Link to="/settings/providers" className="ml-2 underline underline-offset-4">
+                    {t('newGame.goSettings')}
+                  </Link>
+                </p>
+              )}
               {/* 作品需要看图而主笔模型不能看图：提示，但不阻止开始 */}
               {model && !model.caps.vision && work.requires.vision !== 'none' && (
                 <p className="-mt-2 text-[13px] leading-6 text-warn">
@@ -205,11 +221,7 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
               </div>
               <label className="flex items-center justify-between text-sm">
                 <span>{t('background.helpers')}</span>
-                <Switch
-                  disabled={!settings.data?.models.light}
-                  checked={helpers ?? settings.data?.play.helpers ?? false}
-                  onCheckedChange={setHelpers}
-                />
+                <Switch disabled={!light} checked={enableHelpers} onCheckedChange={setHelpers} />
               </label>
               <AdvancedPlaySettings
                 value={advanced}
@@ -237,7 +249,7 @@ export function NewGameDialog({ work, open, onOpenChange, trialHash }: Props) {
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={create.isPending || noModel} className="min-w-24">
+            <Button type="submit" disabled={create.isPending || blocked} className="min-w-24">
               {t('newGame.start')}
             </Button>
           </DialogFooter>

@@ -13,6 +13,7 @@ import {
   useUpdateSettings,
 } from '@/api/queries'
 import type { Model, ProviderView } from '@/api/types'
+import { needsKey } from '@/lib/modelLabel'
 import { LoadError } from '@/components/common/LoadError'
 import { ReasoningControl } from '@/components/common/ReasoningControl'
 import {
@@ -223,6 +224,7 @@ export function ProvidersSection() {
                   </span>
                 }
               >
+                {needsKey(prov) && <span className="text-xs text-warn">{t('playSettings.needsKey')}</span>}
                 {light === m.id && !fake && (
                   <span
                     className="rounded-md bg-selected px-1.5 py-0.5 text-xs leading-4 text-ink-muted"
@@ -239,6 +241,7 @@ export function ProvidersSection() {
                   <Button
                     variant="ghost"
                     size="xs"
+                    disabled={needsKey(prov)}
                     onClick={() => updateSettings.mutate({ models: { narrator: m.id } })}
                   >
                     {t('settings.providers.setNarrator')}
@@ -264,6 +267,7 @@ export function ProvidersSection() {
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => setEditing(m)}>{t('settings.providers.edit')}</DropdownMenuItem>
                       <DropdownMenuItem
+                        disabled={light !== m.id && needsKey(prov)}
                         onSelect={() => updateSettings.mutate({ models: { light: light === m.id ? '' : m.id } })}
                       >
                         {light === m.id ? t('settings.providers.unsetLight') : t('settings.providers.setLight')}

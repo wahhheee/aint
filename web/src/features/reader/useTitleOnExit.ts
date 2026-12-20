@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { api } from '@/api/endpoints'
 import { errorMessage } from '@/api/errors'
 import { useSettings } from '@/api/queries'
+import { useLightModel } from '@/features/save/useLightModel'
 import { currentRoute, native } from '@/platform/bridge'
 
 /** 路由离开与 pagehide 都通知后台；延迟一个任务避免 StrictMode 的探测卸载。 */
@@ -12,7 +13,7 @@ export function useTitleOnExit(saveId: string) {
   const { data } = useSettings()
   const { t } = useTranslation()
   const mode = data?.play.title_on_exit ?? 'off'
-  const light = !!data?.models.light
+  const light = !!useLightModel()
   useEffect(() => {
     if (!light || mode === 'off') return
     let hidden = false
