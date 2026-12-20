@@ -2,7 +2,9 @@
 import { chromium } from '@playwright/test'
 import { readFile, writeFile } from 'node:fs/promises'
 
-const sizes = [256, 128, 96, 72, 64, 56, 48, 40, 36, 32, 28, 24, 20, 16]
+// 在常用缩放比例下为 20 DIP 标题栏和 56 DIP 启动画面各提供一张像素对齐的图。
+const windowSizes = [1, 1.25, 1.5, 1.75, 2, 2.5, 3].flatMap((scale) => [20 * scale, 56 * scale])
+const sizes = [...new Set([256, 128, 96, 72, 64, 48, 40, 36, 32, 28, 24, 16, ...windowSizes])].sort((a, b) => b - a)
 const source = await readFile(new URL('../public/favicon.svg', import.meta.url))
 const browser = await chromium.launch()
 try {

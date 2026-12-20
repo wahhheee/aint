@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 
 namespace Aint;
@@ -68,6 +69,8 @@ public partial class MainWindow
         var source = (HwndSource)PresentationSource.FromVisual(this);
         if (!workBounds.IsEmpty) WindowFrame.Restore(source.Handle, workBounds);
         if (maximizeOnShow) WindowState = WindowState.Maximized;
+        UpdateIconFrames(VisualTreeHelper.GetDpi(this));
+        DpiChanged += (_, change) => UpdateIconFrames(change.NewDpi);
         source.AddHook(HandleCaption);
         WindowChrome.SetWindowChrome(this, new WindowChrome
         {
@@ -84,6 +87,21 @@ public partial class MainWindow
         DwmSetWindowAttribute(source.Handle, dwmWindowCornerPreference, ref round, sizeof(int));
         UpdateState(this, EventArgs.Empty);
         SetTheme(dark);
+    }
+
+    private void UpdateIconFrames(DpiScale dpi)
+    {
+        // WPF 直接把 ICO 用作 Image 时会取 16 像素的首帧。按实际像素选帧，非标准缩放优先缩小大图。
+        if (Icon is not BitmapFrame { Decoder: { } decoder })
+        {
+            CaptionIcon.Source = StartupIcon.Source = Icon;
+            return;
+        }
+        var frames = decoder.Frames.OrderBy(frame => frame.PixelWidth).ToArray();
+        BitmapFrame Pick(double width) =>
+            frames.FirstOrDefault(frame => frame.PixelWidth >= Math.Round(width * dpi.DpiScaleX)) ?? frames[^1];
+        CaptionIcon.Source = Pick(CaptionIcon.Width);
+        StartupIcon.Source = Pick(StartupIcon.Width);
     }
 
     [DllImport("dwmapi.dll")]

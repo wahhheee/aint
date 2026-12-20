@@ -43,7 +43,7 @@
   <Grid x:Name="Layout">
     <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/></Grid.RowDefinitions>
     <DockPanel>
-      <Image Source="app.ico" Margin="14,0,8,0" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <Image x:Name="CaptionIcon" Margin="14,0,8,0" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
       <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
         <Button Content="&#xE921;" AutomationProperties.Name="最小化" ToolTip="最小化" Click="Minimize"/>
         <Button x:Name="MaximizeButton" Content="&#xE922;" AutomationProperties.Name="最大化" Click="ToggleMaximize"/>
@@ -64,7 +64,7 @@
                  Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"/>
     </DockPanel>
     <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
-      <Image Source="app.ico" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <Image x:Name="StartupIcon" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality"/>
       <TextBlock Text="AINT" FontSize="16" FontWeight="Medium" Margin="0,12,0,0" HorizontalAlignment="Center"/>
     </StackPanel>
     <wv:WebView2 x:Name="Web" Grid.Row="1" Visibility="Hidden"/>
