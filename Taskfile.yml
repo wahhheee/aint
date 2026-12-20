@@ -9,7 +9,7 @@ vars:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
   COMMIT:
     sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
-  VERSION_CODE: '2'
+  VERSION_CODE: '3'
   GRADLE: '{{if eq OS "windows"}}cmd.exe /d /c gradlew.bat{{else}}./gradlew{{end}}'
   GOLANGCI_VERSION:
     sh: cat .golangci-lint-version
