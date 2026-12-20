@@ -30,6 +30,7 @@
   padding-left: 0.85rem;
 }
 :root[data-platform='windows'] .editor-top {
+  background: var(--window-chrome);
   flex-wrap: nowrap;
   gap: 0.35rem;
   padding: 0.35rem 0.65rem;
@@ -53,7 +54,7 @@
   flex: none;
   width: clamp(12rem, 19vw, 18rem);
   border-right: 1px solid var(--rule);
-  background: var(--paper);
+  background: var(--window-chrome, var(--paper));
   overflow: hidden;
 }
 .editor-entry {

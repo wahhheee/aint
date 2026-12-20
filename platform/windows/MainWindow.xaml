@@ -42,7 +42,7 @@
   </Window.Resources>
   <Grid x:Name="Layout">
     <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/></Grid.RowDefinitions>
-    <DockPanel>
+    <DockPanel x:Name="CaptionBar">
       <Image x:Name="CaptionIcon" Margin="14,0,8,0" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
       <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
         <Button Content="&#xE921;" AutomationProperties.Name="最小化" ToolTip="最小化" Click="Minimize"/>

@@ -131,8 +131,12 @@
   color-scheme: dark;
 }
 
-/* Windows 标题栏与页面共用这张底色，深色模式仍为卡片保留一层亮度差。 */
+/* Windows 导航区与宿主 Caption.SetTheme 的标题栏同色。 */
+:root[data-platform='windows'] {
+  --window-chrome: #f1f1ee;
+}
 :root.dark[data-platform='windows'] {
+  --window-chrome: #121214;
   --paper: #0d0d0e;
   --paper-raised: #171719;
   --paper-sunken: #202023;

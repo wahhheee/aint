@@ -112,6 +112,8 @@ public partial class MainWindow
         dark = night;
         var paper = night ? Color.FromRgb(13, 13, 14) : Color.FromRgb(250, 250, 248);
         Background = new SolidColorBrush(paper);
+        // 与界面的 --window-chrome 对齐，标题栏和导航形成连续底色。
+        CaptionBar.Background = new SolidColorBrush(night ? Color.FromRgb(18, 18, 20) : Color.FromRgb(241, 241, 238));
         Foreground = new SolidColorBrush(night ? Color.FromRgb(236, 233, 227) : Color.FromRgb(25, 25, 27));
         Web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(paper.R, paper.G, paper.B);
         Resources["Hover"] = new SolidColorBrush(night ? Color.FromArgb(30, 255, 255, 255) : Color.FromArgb(18, 0, 0, 0));

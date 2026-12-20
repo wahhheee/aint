@@ -240,7 +240,11 @@ function ReaderView({
   return (
     <ReaderContext.Provider value={ctx}>
       <MarkupProvider value={markupCtx}>
-        <div className="work-root relative isolate flex h-full overflow-hidden bg-paper" style={readingStyle}>
+        <div
+          className="work-root relative isolate flex h-full overflow-hidden bg-paper"
+          style={readingStyle}
+          data-themed={!!theme}
+        >
           {/* 作品主题的背景图（低透明度的纸纹、雾气等），在舞台背景之下 */}
           {theme?.reading.backdrop && (
             <div aria-hidden className="work-backdrop pointer-events-none absolute inset-0 bg-cover bg-center" />

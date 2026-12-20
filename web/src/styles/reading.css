@@ -136,6 +136,9 @@
   scale: 0.7;
 }
 
+:root[data-platform='windows'] .work-root[data-themed='false'] .reader-index > div {
+  background: var(--window-chrome);
+}
 /* 两侧栏共用时长与曲线，版心随可用宽度连续移动。 */
 .reader-side {
   flex-shrink: 0;
