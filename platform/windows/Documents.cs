@@ -40,9 +40,14 @@ public partial class MainWindow
                 var picker = new OpenFolderDialog { Title = "选择包含 work.yaml 的作品文件夹" };
                 return picker.ShowDialog(this) == true ? picker.FolderName : "";
             case "preview":
-                var open = new OpenFileDialog { Title = "选择 AINT 数据包", Filter = "AINT 数据包|*.aint.zip;*.zip" };
+                var open = new OpenFileDialog { Title = "选择 AINT 数据包或旧版数据 ZIP", Filter = "AINT 数据包和旧版 ZIP|*.zip" };
                 if (open.ShowDialog(this) != true) return "";
                 request = request with { File = open.FileName };
+                break;
+            case "previewFolder":
+                var legacy = new OpenFolderDialog { Title = "选择含有 aint.db 的旧版 aint-data 文件夹" };
+                if (legacy.ShowDialog(this) != true) return "";
+                request = request with { File = legacy.FolderName };
                 break;
             case "backup" or "download":
                 bool backup = command.Action == "backup";

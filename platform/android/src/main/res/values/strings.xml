@@ -7,6 +7,7 @@
     <string name="confirm">确定</string>
     <string name="no_picker">此设备没有可用的系统文件选择器。</string>
     <string name="no_document">无法读写所选文件，请检查可用空间或选择其他文件夹。</string>
+    <string name="no_legacy_folder">无法完整读取旧版文件夹。请确认所选目录含有 aint.db 且文件已下载到本机，也可改选该目录的 ZIP 压缩包。</string>
     <string name="file_busy">正在处理其他文件，请稍后再试。</string>
     <string name="render_recovery">界面进程已退出，正在重新打开。</string>
     <string name="webview_obsolete">系统的 WebView 版本过低（Chromium %1$d）。请在应用商店或系统更新中将 Android System WebView 更新到 111 或更高版本，再打开 AINT。无需卸载 AINT。</string>

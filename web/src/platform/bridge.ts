@@ -71,6 +71,7 @@ type Action =
   | 'fonts'
   | 'backup'
   | 'preview'
+  | 'previewFolder'
   | 'restore'
   | 'discard'
   | 'download'

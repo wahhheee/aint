@@ -1,4 +1,4 @@
-import { ArchiveRestore, FileDown, FileUp, LoaderCircle } from 'lucide-react'
+import { ArchiveRestore, FileDown, FileUp, FolderOpen, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -20,6 +20,7 @@ import { SettingGroup, SettingRow } from './SettingRow'
 
 interface Preview {
   token: string
+  legacy?: boolean
   summary: {
     created_at: number
     expanded_bytes: number
@@ -31,7 +32,7 @@ interface Preview {
   }
 }
 
-type Operation = 'preview' | 'backup' | 'rollback' | 'restore'
+type Operation = 'preview' | 'previewFolder' | 'backup' | 'rollback' | 'restore'
 
 type TransferDialog =
   { kind: 'busy'; action: Operation } | { kind: 'confirm'; preview: Preview } | { kind: 'failed'; message: string }
@@ -79,9 +80,13 @@ export function TransferGroup() {
             {t('settings.storage.export')}
           </Button>
         </SettingRow>
-        <SettingRow icon={FileUp} label={t('settings.storage.import')} hint={t('settings.storage.importHint')}>
+        <SettingRow wide icon={FileUp} label={t('settings.storage.import')} hint={t('settings.storage.importHint')}>
           <Button disabled={!!busy} size="sm" variant="outline" onClick={() => void start('preview')}>
             {t('settings.storage.choose')}
+          </Button>
+          <Button disabled={!!busy} size="sm" variant="outline" onClick={() => void start('previewFolder')}>
+            <FolderOpen />
+            {t('settings.storage.chooseFolder')}
           </Button>
         </SettingRow>
         <SettingRow
@@ -132,7 +137,7 @@ export function TransferGroup() {
                   <DialogHeader>
                     <DialogTitle>{t('settings.storage.confirm')}</DialogTitle>
                     <DialogDescription>
-                      {t('settings.storage.date', {
+                      {t(preview.legacy ? 'settings.storage.legacy' : 'settings.storage.date', {
                         date: formatDateTime(preview.summary.created_at),
                         size: formatBytes(preview.summary.expanded_bytes),
                       })}

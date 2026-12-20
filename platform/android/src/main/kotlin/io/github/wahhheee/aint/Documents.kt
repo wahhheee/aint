@@ -30,7 +30,7 @@ private inline fun <T : Any> openDocumentStream(open: () -> T?): T {
     }
 }
 
-private fun ContentResolver.readDocument(uri: Uri): InputStream = openDocumentStream { openInputStream(uri) }
+internal fun ContentResolver.readDocument(uri: Uri): InputStream = openDocumentStream { openInputStream(uri) }
 
 // 仅用于 CreateDocument 刚创建的新文件。按系统默认的 w 模式写入，兼容只提供单向管道的服务。
 internal fun ContentResolver.writeNewDocument(uri: Uri): OutputStream = openDocumentStream { openOutputStream(uri) }
@@ -46,6 +46,7 @@ internal class Documents(
         selected(it)
     }
     private val open = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { selected(it) }
+    private val tree = activity.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { selected(it) }
 
     fun handle(message: JSONObject) {
         val client = view() ?: return
@@ -65,6 +66,7 @@ internal class Documents(
                 }
                 // 一些云盘把二次扩展名识别成通用二进制流，格式由引擎检查。
                 "preview" -> open.launch(arrayOf("*/*"))
+                "previewFolder" -> tree.launch(null)
                 else -> run(request, null)
             }
         } catch (_: ActivityNotFoundException) {
@@ -93,8 +95,11 @@ internal class Documents(
                     val resolver = activity.contentResolver
                     when {
                         uri == null -> engine.request(header)
-                        request.action == "preview" -> resolver.readDocument(uri).use {
-                            engine.request(header, source = it)
+                        request.action == "previewFolder" -> engine.request(header.put("action", "preview")) { out ->
+                            LegacyTree(resolver, uri).write(out)
+                        }
+                        request.action == "preview" -> resolver.readDocument(uri).use { input ->
+                            engine.request(header) { out -> input.copyTo(out, 128 shl 10) }
                         }
                         else -> resolver.writeNewDocument(uri).use {
                             engine.request(header, destination = it)
@@ -108,7 +113,8 @@ internal class Documents(
                 if (response.has("error")) finish(request, response.getString("error"), true)
                 else finish(request, response.optString("value"))
             } catch (_: IOException) {
-                finish(request, activity.getString(R.string.no_document), true)
+                val error = if (request.action == "previewFolder") R.string.no_legacy_folder else R.string.no_document
+                finish(request, activity.getString(error), true)
             } catch (_: SecurityException) {
                 finish(request, activity.getString(R.string.no_document), true)
             }

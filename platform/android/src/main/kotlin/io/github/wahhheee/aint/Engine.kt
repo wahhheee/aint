@@ -226,7 +226,11 @@ internal class Engine private constructor(private val process: Process, private 
         }
     }
 
-    fun request(header: JSONObject, source: InputStream? = null, destination: OutputStream? = null): Frame {
+    fun request(
+        header: JSONObject,
+        destination: OutputStream? = null,
+        source: ((OutputStream) -> Unit)? = null,
+    ): Frame {
         val id = sequence.incrementAndGet()
         val request = Request(destination)
         requests[id] = request
@@ -242,16 +246,25 @@ internal class Engine private constructor(private val process: Process, private 
         }
     }
 
-    private fun upload(id: Int, source: InputStream, request: Request) {
+    private class UploadStopped : IOException()
+
+    // 普通文件和系统目录的 ZIP 流共用传输通道。核心提前拒绝时停止读取文档，仍发送尾帧。
+    private fun upload(id: Int, source: (OutputStream) -> Unit, request: Request) {
         val part = JSONObject().put("kind", "data").put("id", id)
         val end = JSONObject().put("kind", "end").put("id", id)
-        val buffer = ByteArray(128 shl 10)
-        try {
-            while (!request.result.isDone) {
-                val size = source.read(buffer)
-                if (size < 0) break
-                write(Frame(part, if (size == buffer.size) buffer else buffer.copyOf(size)))
+        val sink = object : OutputStream() {
+            override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+            override fun write(bytes: ByteArray, off: Int, len: Int) {
+                if (request.result.isDone) throw UploadStopped()
+                val body = if (off == 0 && len == bytes.size) bytes else bytes.copyOfRange(off, off + len)
+                this@Engine.write(Frame(part, body))
             }
+        }.buffered(128 shl 10)
+        try {
+            source(sink)
+            sink.close()
+        } catch (_: UploadStopped) {
+            // 真正的错误由核心响应返回。
         } catch (ex: Exception) {
             end.put("error", "canceled")
             throw ex
