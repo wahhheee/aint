@@ -81,7 +81,7 @@ internal class Engine private constructor(private val process: Process, private 
         }
         try {
             val ready = read().header
-            if (ready.optString("kind") != "ready" || ready.optString("value") != "3") {
+            if (ready.optString("kind") != "ready" || ready.optString("value") != "4") {
                 throw IOException("应用与核心的协议版本不同")
             }
         } catch (ex: Exception) {
@@ -184,7 +184,7 @@ internal class Engine private constructor(private val process: Process, private 
                     request.error = ex
                 }
             }
-            "resource", "document", "web" -> {
+            "resource", "document", "web", "update" -> {
                 val error = request.error
                 if (error != null) request.result.completeExceptionally(error)
                 else if (!request.result.complete(frame)) frame.resource?.close()

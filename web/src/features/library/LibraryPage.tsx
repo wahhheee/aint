@@ -1,7 +1,8 @@
 import { ChevronRight, LayoutGrid, List, PackageOpen, PenLine, Plus, Search, X } from 'lucide-react'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { useWindowTitle } from '@/platform/navigation'
-import { platform } from '@/platform/bridge'
+import { native, platform } from '@/platform/bridge'
+import { UpdateNotice } from './UpdateNotice'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -148,6 +149,7 @@ export function LibraryPage({ studio = false }: { studio?: boolean }) {
         }
       />
 
+      {native && !studio && !searching && <UpdateNotice />}
       {searching && (
         <div className="relative mb-5">
           <Search aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" />

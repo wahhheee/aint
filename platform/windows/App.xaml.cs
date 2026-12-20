@@ -18,6 +18,7 @@ public partial class App : Application
         base.OnStartup(e);
         try
         {
+            _ = PortableUpdate.CleanupAsync();
             var data = Path.Combine(AppContext.BaseDirectory, "aint-data");
             var args = new List<string>();
             for (int i = 0; i < e.Args.Length; i++)

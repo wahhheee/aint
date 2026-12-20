@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { tellHost } from '@/platform/bridge'
+import { useUpdateMonitor } from '@/platform/update'
 
 import { SettingsSync } from './providers'
 
 /** 横幅和页面共用可见视口。手机软键盘弹出或收起时，两者一起跟随可见区域。 */
 export function AppViewport({ children }: { children: ReactNode }) {
+  useUpdateMonitor()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     tellHost('ready')

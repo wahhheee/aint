@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
     private var client: LocalView? = null
     private val documents = Documents(this) { client }
     private val network = NetworkAccess(this) { client }
+    private val updates = Updates(this) { client }
     private var chooser: ValueCallback<Array<Uri>>? = null
     private val preferences by lazy { getSharedPreferences("window", MODE_PRIVATE) }
     private var renderExit = 0L
@@ -224,6 +225,8 @@ class MainActivity : ComponentActivity() {
             }
             "preview", "previewFolder", "backup", "download", "restore", "discard", "rollback" -> documents.handle(message)
             "localNetwork", "webStatus", "startWeb", "stopWeb" -> network.handle(message)
+            "updateAuto", "updateStatus", "updateCheck", "updateDownload", "updateCancel", "updateInstall" ->
+                updates.handle(message)
         }
     }
 

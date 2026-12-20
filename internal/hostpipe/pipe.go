@@ -11,9 +11,11 @@ import (
 	"sync"
 
 	"github.com/wahhheee/aint/internal/app"
+	"github.com/wahhheee/aint/internal/buildinfo"
 	"github.com/wahhheee/aint/internal/native"
 	"github.com/wahhheee/aint/internal/pkg/errs"
 	"github.com/wahhheee/aint/internal/pkg/jsonx"
+	"github.com/wahhheee/aint/internal/update"
 )
 
 type header struct {
@@ -33,6 +35,7 @@ const (
 )
 
 type pipe struct {
+	updates  *update.Manager
 	core     *app.Native
 	endpoint *native.Endpoint
 	out      io.Writer
@@ -89,7 +92,8 @@ func (p *pipe) send(h header, data []byte) error {
 // stdin 关闭意味着窗口已退出或崩溃，取消剩余工作再释放数据库。
 func Serve(core *app.Native, in io.Reader, out io.Writer) error {
 	p := &pipe{core: core, endpoint: native.New(http.HandlerFunc(core.ServeUI)), out: out}
-	if err := p.send(header{Kind: "ready", Value: "3"}, nil); err != nil {
+	p.updates = update.New(buildinfo.Version, core.Dirs.Cache)
+	if err := p.send(header{Kind: "ready", Value: "4"}, nil); err != nil {
 		return err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -107,6 +111,7 @@ func Serve(core *app.Native, in io.Reader, out io.Writer) error {
 			bridge.Close()
 		}
 		work.Wait()
+		p.updates.Wait()
 	}()
 	for {
 		h, data, err := readFrame(in)
@@ -156,7 +161,7 @@ func Serve(core *app.Native, in io.Reader, out io.Writer) error {
 				// 预览校验提前失败会关闭读端，宿主还在传输的尾块此后直接丢弃。
 				_, _ = upload.Write(data)
 			}
-		case "resource", "document", "web":
+		case "resource", "document", "web", "update":
 			var input *io.PipeReader
 			if h.Kind == "document" && h.Action == "preview" && h.File == "" {
 				if upload != nil {
@@ -181,6 +186,19 @@ func (p *pipe) handle(ctx context.Context, h header, input *io.PipeReader) {
 	reply := header{Kind: h.Kind, ID: h.ID}
 	var data []byte
 	switch h.Kind {
+	case "update":
+		var result any
+		var err error
+		if h.Action == "updateInstall" {
+			result, err = p.updates.Install(h.Value)
+		} else {
+			result, err = p.updates.Command(ctx, h.Action, h.Value)
+		}
+		if err != nil {
+			reply.Error = err.Error()
+		} else {
+			reply.Value = string(jsonx.MustMarshal(result))
+		}
 	case "resource":
 		res := p.endpoint.Resource(ctx, h.Value)
 		reply.Status = res.Status

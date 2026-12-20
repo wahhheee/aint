@@ -8,6 +8,7 @@ import {
   Layers,
   ListChecks,
   Puzzle,
+  RefreshCw,
   Shield,
   Wrench,
   type LucideIcon,
@@ -30,10 +31,22 @@ import { ReadingSection } from './sections/ReadingSection'
 import { SkillSection } from './sections/SkillSection'
 import { StorageSection } from './sections/StorageSection'
 import { AccessSection } from './sections/AccessSection'
+import { UpdateSection } from './sections/UpdateSection'
 
 const SECTIONS = (
-  ['providers', 'background', 'context', 'reading', 'storage', 'access', 'skill', 'developer', 'about'] as const
-).filter((s) => s !== 'skill' || platform === 'windows')
+  [
+    'providers',
+    'background',
+    'context',
+    'reading',
+    'storage',
+    'access',
+    'skill',
+    'developer',
+    'update',
+    'about',
+  ] as const
+).filter((s) => (s !== 'skill' || platform === 'windows') && (s !== 'update' || native))
 type Section = (typeof SECTIONS)[number]
 
 const ICONS: Record<Section, LucideIcon> = {
@@ -45,6 +58,7 @@ const ICONS: Record<Section, LucideIcon> = {
   storage: HardDrive,
   skill: Puzzle,
   developer: Wrench,
+  update: RefreshCw,
   about: Info,
 }
 
@@ -92,6 +106,7 @@ export function SettingsPage() {
             {current === 'access' && <AccessSection />}
             {current === 'skill' && <SkillSection />}
             {current === 'developer' && <DeveloperSection />}
+            {current === 'update' && <UpdateSection />}
             {current === 'about' && <AboutSection />}
           </div>
         )}
@@ -111,7 +126,12 @@ function SettingsMenu({ current }: { current?: Section }) {
           const title = t(`settings.sections.${s}`)
           const desc = native && s === 'storage' ? t('settings.transferHint') : t(`settings.hints.${s}`)
           return (
-            <li key={s} className={cn((s === 'storage' || s === 'about') && 'mt-2 border-t border-rule pt-2')}>
+            <li
+              key={s}
+              className={cn(
+                (s === 'storage' || s === (native ? 'update' : 'about')) && 'mt-2 border-t border-rule pt-2',
+              )}
+            >
               <NavLink
                 to={`/settings/${s}`}
                 state={!current ? { fromSettings: true } : undefined}

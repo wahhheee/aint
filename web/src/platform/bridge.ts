@@ -60,7 +60,11 @@ function post(prefix: '!' | '@', request: object) {
   else queue.push(message)
 }
 
+export type UpdateAction =
+  'updateAuto' | 'updateCheck' | 'updateStatus' | 'updateDownload' | 'updateCancel' | 'updateInstall'
+
 type Action =
+  | UpdateAction
   | 'skillStatus'
   | 'skillChange'
   | 'webViewInfo'

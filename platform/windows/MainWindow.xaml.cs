@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private readonly string[] args;
     private readonly Task<CoreWebView2Environment> webEnvironment;
     private CoreClient? client;
+    private PortableUpdate? update;
     private int page;
     private readonly DispatcherTimer startup = new() { Interval = TimeSpan.FromSeconds(30) };
     private bool dirty, closing, failed, choosing;
@@ -210,11 +211,44 @@ public partial class MainWindow : Window
                     SkillInstaller.Current().Status(), JsonSerializerOptions.Web)),
                 "webStatus" or "startWeb" or "stopWeb" =>
                     (await client!.RequestAsync(new("web", Action: command.Action, Value: command.Value))).Header.Value,
+                "updateAuto" or "updateStatus" or "updateCheck" or "updateDownload" or "updateCancel" =>
+                    (await client!.RequestAsync(new("update", Action: command.Action, Value: command.Value))).Header.Value,
+                "updateInstall" => await PrepareUpdateAsync(command.Value),
                 _ => await DocumentAsync(command)
             };
             Reply("response", result);
         }
         catch (Exception ex) { Reply("error", ex.Message); }
+    }
+
+    private async Task<string> PrepareUpdateAsync(string version)
+    {
+        if (choosing || dirty) throw new InvalidOperationException("请先完成文件操作并保存改动，再安装更新。");
+        if (MessageBox.Show(this, $"要重启并更新至 {version} 吗？请确认生成任务已经结束。", "AINT",
+            MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK)
+            return "";
+        choosing = true;
+        Web.IsEnabled = false;
+        try
+        {
+            var reply = await client!.RequestAsync(new("update", Action: "updateInstall", Value: version));
+            var package = JsonSerializer.Deserialize<UpdatePackage>(reply.Header.Value, JsonSerializerOptions.Web);
+            if (package == null || package.Version != version) throw new InvalidDataException("请重新检查版本。");
+            update = await Task.Run(() => PortableUpdate.Prepare(package, AppContext.BaseDirectory, data));
+        }
+        finally
+        {
+            choosing = false;
+            if (!closing) Web.IsEnabled = true;
+        }
+        if (!closing && !failed && !dirty) Close();
+        if (update != null && (!closing || failed))
+        {
+            update.Dispose();
+            update = null;
+            throw new InvalidOperationException("应用未能正常关闭，更新已暂停。");
+        }
+        return "";
     }
 
     private void Post(int source, string message)
@@ -265,7 +299,16 @@ public partial class MainWindow : Window
         {
             Web.Dispose();
             if (client != null) await client.DisposeAsync();
+            if (update != null && !failed) await Task.Run(() => update.Restart(args));
         }
-        finally { Application.Current.Shutdown(); }
+        catch (Exception error) when (update != null)
+        {
+            MessageBox.Show(error.Message, "AINT 更新未完成", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            update?.Dispose();
+            Application.Current.Shutdown();
+        }
     }
 }
