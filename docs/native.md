@@ -6,6 +6,7 @@ AINT 的主要入口是 Windows 窗口和 Android Activity。二者都能离线�
 
 | 变更 | 入口 | 首先验证 |
 | --- | --- | --- |
+| 应用更新 | [版本和下载](../internal/update)、[设置](../web/src/features/settings/sections/UpdateSection.tsx)、[Windows](../platform/windows/PortableUpdate.cs)、[Android](../platform/android/src/main/kotlin/io/github/wahhheee/aint/Updates.kt) | 无更新、预发布、损坏包、拒绝安装、进程重建、替换失败及还原 |
 | 标题栏、窗口、单实例 | [App.xaml.cs](../platform/windows/App.xaml.cs)、[MainWindow.xaml](../platform/windows/MainWindow.xaml)、[Caption.cs](../platform/windows/Caption.cs) | 恢复屏幕位置、分屏、缩放、Alt+F4、不同数据目录 |
 | Windows 创作技能 | [设置页](../web/src/features/settings/sections/SkillSection.tsx)、[安装与备份](../platform/windows/Skills/SkillInstaller.cs)、[文件与手动调用策略](../platform/windows/Skills/SkillPackage.cs) | 在隔离目录验证安装、缺文件回退、手动副本和卸载 |
 | 系统栏、返回键与生命周期 | [MainActivity.kt](../platform/android/src/main/kotlin/io/github/wahhheee/aint/MainActivity.kt)、[LocalView.kt](../platform/android/src/main/kotlin/io/github/wahhheee/aint/LocalView.kt) | 键盘、对话框、后台中断、被回收后重启 |
@@ -34,10 +35,18 @@ aint-cli.exe                               libaint.so（独立 PIE 可执行文�
 
 - `app.wire` 是装配入口。窗口进程不打开 SQLite，核心不弹对话框。本机请求通过 `ServeUI` 调用 `server.NewNative`，默认不监听端口。浏览器使用 `server.New`，入口可以是独立的 `serve` 进程或应用内按需启动的服务。两个入口保持相同的业务请求、错误和 SSE 事件格式。
 - `https://aint.invalid/app` 及其子路径统一指向嵌入的入口文档。子路径由 React Router 解释，应用内跳转使用 `Link` 和 `navigate`。资源路径从源地址根目录起算。`internal/native/endpoint.go` 仅放行构建资源、图标、允许的图片字体和稿件预览。外部页面、素材和任意 API 不能取得页面消息端口。本机连接不创建登录会话，也不向页面传递密钥。
-- 父进程使用标准输入输出独占管道。每帧以两个小端 uint32 指明 UTF-8 JSON 头及二进制负载长度，头部至多 256 KiB，单帧数据至多 256 MiB。诊断写标准错误。核心以 `ready` 和协议版本 `3` 握手。`attach` 绑定新文档并取消旧文档订阅，`page` 区分文档，`id` 区分并行请求。`detach` 和 EOF 负责收尾。协议改动同时检查 [Go](../internal/hostpipe/pipe.go)、[C#](../platform/windows/CoreClient.cs) 与 [Kotlin](../platform/android/src/main/kotlin/io/github/wahhheee/aint/Engine.kt)，不兼容变化递增握手版本。
+- 父进程使用标准输入输出独占管道。每帧以两个小端 uint32 指明 UTF-8 JSON 头及二进制负载长度，头部至多 256 KiB，单帧数据至多 256 MiB。诊断写标准错误。核心以 `ready` 和协议版本 `4` 握手。`attach` 绑定新文档并取消旧文档订阅，`page` 区分文档，`id` 区分并行请求。`detach` 和 EOF 负责收尾。协议改动同时检查 [Go](../internal/hostpipe/pipe.go)、[C#](../platform/windows/CoreClient.cs) 与 [Kotlin](../platform/android/src/main/kotlin/io/github/wahhheee/aint/Engine.kt)，不兼容变化递增握手版本。
 - 页面按前缀将业务请求 `!` 和宿主命令 `@` 分开。普通 API 和事件使用 [Channel](../internal/native/channel.go)，上传按确认分块，取消传递到请求上下文。媒体直接传二进制。Android 对大于 2 MiB 的素材使用打开后即取消目录项的临时文件，关闭读端时释放空间。
 - 文件操作由宿主向用户显示系统选择器。Windows 传选择结果给核心，Android 只把系统授予的 `content://` 流分块转发。页面只能请求已列明的操作，不得指定系统导出路径。Android 的原生备份页复用同一条导出通路。
 - Android 导出只写入 [CreateDocument 新建的文件](https://developer.android.com/training/data-storage/shared/documents-files#create-file)。不同[文档提供方的写入模式](https://developer.android.com/reference/android/content/ContentResolver)有差异。默认 `w` 可用于空文件，不能假定会截断旧内容。写入失败后请重新选择位置，不要重用可能已部分写入的目标。
+
+### 应用更新
+
+- **版本来源**　核心匿名读取 [GitHub Releases 列表](https://docs.github.com/en/rest/releases/releases#list-releases)，按语义版本比较所有公开版本。`eligible` 集中决定可选版本，未来增加频道时在此筛选，保留共用的排序、平台选择和安装逻辑。只接受本平台固定文件名，忽略草稿和未上传完成的文件。开发构建没有可比较的发布标签时不自动更新。
+- **限流和下载**　API 受限或连接失败时读取[近期公开订阅](https://github.com/wahhheee/aint/releases.atom)，从固定标签下的 `checksums.txt` 和安装包响应头取得摘要及大小。API 正常时使用发布文件的 `digest`。只跟随指定 GitHub 主机上的 HTTPS 跳转。包最大 512 MiB，大小和 SHA-256 均匹配后才提交下载。校验值与包由同一仓库发布，不能防止发布权限被盗。
+- **宿主通道**　`update` 帧只存在于本机管道。`updateAuto` 按间隔检查，`updateCheck` 强制刷新，`updateStatus` 读取进度，`updateDownload` 和 `updateCancel` 控制单个下载。`updateInstall` 仅接受已校验的目标版本，核心复核文件后只向宿主返回路径和摘要。页面不能指定可执行路径或下载地址。Activity 重建可继续读取核心状态。进程重启后重新从仓库取得摘要，再判断能否复用缓存。自动检查偏好留在本机，更新包不随资料库导出。
+- **Windows**　[打包清单](../cmd/release-assets/main.go)与 [安装允许的文件](../platform/windows/PortableUpdate.cs)需同步。安装前从同一只读句柄复核并展开 `AINT/`，拒绝越界、重复、链接和资料库目标。窗口等核心退出后在程序目录内移动文件，沿用 `--data` 等参数重启。替换或创建新进程失败会逆序还原。进程已启动后的异常和断电需要手动解压完整包恢复。安装不会改写用户在外部助手中安装的技能。
+- **Android**　只在用户选择安装时校验应用标识、版本名称、递增的安装版本号和签名。用 [系统设置](https://developer.android.com/reference/android/provider/Settings#ACTION_MANAGE_UNKNOWN_APP_SOURCES)请求安装来源权限，返回后重新校验。只把缓存中的 APK 以临时只读 URI 授权给系统安装器。拒绝、切后台和系统限制下均可稍后再试，保留手动覆盖安装路径。
 
 ### 访问与共享的边界
 

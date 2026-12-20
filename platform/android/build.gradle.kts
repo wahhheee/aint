@@ -20,7 +20,7 @@ android {
         applicationId = packageName
         minSdk = 31
         targetSdk = 37
-        versionCode = providers.gradleProperty("versionCode").getOrElse("5").toInt()
+        versionCode = providers.gradleProperty("versionCode").getOrElse("6").toInt()
         versionName = appVersion
         ndk {
             // 以显式 ABI 列表限制打包，避免 ndk 自动加入 32 位库。

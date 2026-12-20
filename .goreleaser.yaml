@@ -24,6 +24,7 @@ builds:
 archives:
   - name_template: '{{ .ProjectName }}-cli_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
     formats: [tar.gz]
+    wrap_in_directory: AINT
     files:
       - LICENSE
       - src: .release/使用说明.md
@@ -57,8 +58,9 @@ release:
     - glob: .release/apps/*.zip
     - glob: .release/apps/*.apk
   header: |
-    Windows 11 x64 请解压 aint-windows-x64.zip，双击 aint.exe。更新前关闭旧版，备份 aint-data，保留数据目录并同时更新两个程序文件和 skills/aint-work。
+    Windows 11 x64 请解压 aint-windows-x64.zip，打开 AINT 文件夹并双击 aint.exe。手动升级请先关闭旧版，备份 aint-data，将新包 AINT 文件夹中的内容复制到原程序目录。
     Android 12 及以上的 64 位设备可直接安装 aint-android.apk。更新请覆盖安装，卸载会清除应用私有数据。
+    两端可在「设置 → 应用更新」检查和下载后续版本，含预发布版。
     访问密码只保护浏览器。本机应用直接打开资料库。可在「设置 → 访问与分发」手动开启 Web 服务，共享前请先设置密码。
     跨设备迁移请在「设置 → 存储」导出 .aint.zip 数据包。导入会替换目标设备的内容，模型密钥需单独配置。
     已有旧版 aint-data 时，先退出旧程序，在「设置 → 存储 → 导入数据」选择该文件夹或直接压缩它得到的 ZIP。

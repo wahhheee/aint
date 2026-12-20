@@ -8,7 +8,7 @@ AINT 是一款在本机运行的 AI 互动小说与角色扮演工具。你可�
 
 ## 第一次游玩
 
-1. 在[发布页](https://github.com/wahhheee/aint/releases)选择对应的安装包。Windows 11 x64 解压 `aint-windows-x64.zip`，双击 `aint.exe`。Android 12 及以上的 64 位设备直接安装 `aint-android.apk`。两端均在本机运行，无需另开服务。
+1. 在[发布页](https://github.com/wahhheee/aint/releases)选择对应的安装包。Windows 11 x64 解压 `aint-windows-x64.zip`，打开 `AINT` 文件夹并双击 `aint.exe`。Android 12 及以上的 64 位设备直接安装 `aint-android.apk`。两端均在本机运行，无需另开服务。
 2. 打开「设置 → 模型」，填写模型服务商的 API 地址和密钥，选一个支持工具调用的模型来生成正文。模型服务商按其规则计费。
 3. 回到书架，打开一部内置作品，新建存档并选择开场。作品、设置和存档都保存在本机。
 
@@ -18,7 +18,7 @@ AINT 是一款在本机运行的 AI 互动小说与角色扮演工具。你可�
 
 **手里只有旧版 `aint-data` 时**，先退出旧程序。在 Windows 或 Android 的「设置 → 存储 → 导入数据」中选择整个文件夹，或选择直接压缩它得到的普通 ZIP。Android 可在手机上完成[旧版迁移](docs/usage.md#直接导入旧版-aint-data)。
 
-Windows 原地升级请保留 `aint-data` 并同时更新 `aint.exe`、`aint-cli.exe` 和 `skills/aint-work`。具体步骤、命令行工具和可选的浏览器服务见[使用说明](docs/usage.md)。
+**更新应用**　书架会提醒有新版本，也可从「设置 → 应用更新」检查、下载和安装。包含预发布版。旧版没有这个入口时，Windows 请将新包 `AINT` 文件夹里的内容复制到旧程序所在目录，保留 `aint-data`。Android 请直接覆盖安装。详见[升级说明](docs/usage.md#应用更新)。
 
 ## 一个回合是怎么写出来的
 

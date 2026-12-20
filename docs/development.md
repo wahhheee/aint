@@ -149,11 +149,13 @@ go run ./cmd/aint serve --data .devdata --fake-llm testdata/fake/my-case.yaml
 
 ```sh
 task build:web
-task package:windows VERSION=v0.5.0-alpha.5
-task package:android VERSION=v0.5.0-alpha.5 VERSION_CODE=5
+task package:windows VERSION=v0.5.0-alpha.6
+task package:android VERSION=v0.5.0-alpha.6 VERSION_CODE=6
 ```
 
-Windows 文件在 `bin/windows/`。分发 `dist/aint-windows-x64.zip` 时保留完整目录，压缩包仅从显式文件清单构建，不包含运行时目录。APK 暂存为 `dist/aint-android-unsigned.apk`，签名后才能安装。`task clean` 保留发布包以及开发数据。改动作品格式后运行 `go run ./cmd/schema-gen` 并检查示例、文档和 Schema 的差异。
+Windows 文件在 `bin/windows/`。Windows ZIP 和命令行 tar.gz 都只有一个顶层 `AINT/` 目录。Windows 包仅从显式文件清单构建，不包含运行时目录。APK 暂存为 `dist/aint-android-unsigned.apk`，签名后才能安装。`task clean` 保留发布包以及开发数据。改动作品格式后运行 `go run ./cmd/schema-gen` 并检查示例、文档和 Schema 的差异。
+
+**发布更新**　保持 `aint-windows-x64.zip`、`aint-android.apk` 和 `checksums.txt` 这三个文件名稳定。两端使用与发布标签相同的版本，APK 还要延续原签名并递增安装版本号。正式公开前检查清单、应用文件和标签来自同一构建。客户端会跳过草稿、同版本重打包和低版本。改变安装包布局前，请先让上一版更新器识别新布局，参见[更新协议](native.md#应用更新)。
 
 ### 5.2 Android 签名与换机
 

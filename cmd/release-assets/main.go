@@ -46,7 +46,7 @@ func packWindows(output string) error {
 			}
 			for _, file := range files {
 				name := strings.TrimPrefix(strings.TrimPrefix(filepath.ToSlash(file), "bin/windows/"), ".release/")
-				if err := addFile(archive, file, name); err != nil {
+				if err := addFile(archive, file, "AINT/"+name); err != nil {
 					return err
 				}
 			}
