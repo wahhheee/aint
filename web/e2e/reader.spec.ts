@@ -294,6 +294,15 @@ test('缺少本机密钥时可以退出设置，失败的自动保存不会重�
   await page.getByRole('button', { name: '放弃更改' }).click()
   await expect(calls).toHaveCount(0)
   expect(attempts).toBe(1)
+
+  await page.route('**/api/v1/models', (route) => route.fulfill({ json: [] }))
+  await page.reload()
+  await expect(trigger).toContainText('原模型已不可用')
+  await trigger.click()
+  await switcher.click()
+  await page.getByRole('link', { name: '前往模型设置' }).click()
+  await expect(page).toHaveURL(/\/settings\/providers$/)
+  expect(attempts).toBe(1)
 })
 
 test('后台任务默认关闭与模型设置入口', async ({ page, request }) => {

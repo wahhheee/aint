@@ -220,6 +220,7 @@ const zhCN = {
     model: '模型与推理',
     discard: '放弃更改',
     needsKey: '需填写密钥',
+    unavailable: '原模型已不可用',
     missingKey: '本机缺少此供应商的密钥。',
     toolbar: '输入与游玩设置',
     pace: '篇幅（当前存档）',

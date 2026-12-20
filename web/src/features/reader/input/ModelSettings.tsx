@@ -23,6 +23,11 @@ export function ModelSettings({ save, settings }: { save: Save; settings: PlaySe
   const providers = useProviders()
   const current = models.data?.find((m) => m.id === save.settings.narrator_model)
   const provider = providers.data?.find((p) => p.id === current?.provider_id)
+  const name =
+    current?.display_name ||
+    current?.name ||
+    (models.data ? t('playSettings.unavailable') : save.settings.narrator_model)
+  const detail = needsKey(provider) ? t('playSettings.needsKey') : provider?.name || current?.provider_id
   return (
     <PlaySettingsPopover
       settings={settings}
@@ -36,12 +41,10 @@ export function ModelSettings({ save, settings }: { save: Save; settings: PlaySe
           title={current ? modelLabel(current, providers.data) : save.settings.narrator_model}
         >
           <span className="min-w-0 text-left leading-tight">
-            <span className="block truncate">
-              {current?.display_name || current?.name || save.settings.narrator_model}
-            </span>
+            <span className="block truncate">{name}</span>
             <span className="block truncate text-[10px] text-ink-faint">
-              {provider?.name || current?.provider_id} · {t('newGame.reasoning')}{' '}
-              {t(`reasoning.${save.settings.reasoning}`)}
+              {detail && <>{detail} · </>}
+              {t('newGame.reasoning')} {t(`reasoning.${save.settings.reasoning}`)}
             </span>
           </span>
           <ChevronDown className="size-3 shrink-0" />
@@ -64,6 +67,7 @@ function ModelControls({ settings }: { settings: PlaySettings }) {
   const { value, change, disabled } = settings
   const model = models.data?.find((m) => m.id === value.narrator_model)
   const provider = providers.data?.find((p) => p.id === model?.provider_id)
+  const unavailable = !!models.data && !model
   const noReasoning = model?.caps.reasoning === 'none'
   const level = Math.max(0, LEVELS.indexOf(value.reasoning))
   // 拖动位置连续变化，提交的推理档位取最近一档。
@@ -118,7 +122,8 @@ function ModelControls({ settings }: { settings: PlaySettings }) {
           </div>
         ))}
       </div>
-      {groups.some((g) => g.missing) && (
+      {models.data?.length === 0 && <p className="px-2 text-sm text-ink-muted">{t('settings.providers.noModels')}</p>}
+      {(unavailable || groups.some((g) => g.missing)) && (
         <Link
           to="/settings/providers"
           onClick={settings.cancel}
@@ -140,13 +145,15 @@ function ModelControls({ settings }: { settings: PlaySettings }) {
           aria-label={t('playSettings.selectModel')}
           className="mx-auto mt-1 flex max-w-full items-center justify-center gap-1 rounded-md px-2 py-1 text-sm text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <span className="truncate">{model?.display_name || model?.name || value.narrator_model}</span>
+          <span className="truncate">
+            {unavailable ? t('playSettings.selectModel') : model?.display_name || model?.name || value.narrator_model}
+          </span>
           <ChevronRight className="size-3.5 shrink-0" />
         </button>
         <p className="mt-0.5 truncate text-[11px] text-ink-faint">{provider?.name || model?.provider_id}</p>
-        {needsKey(provider) && (
+        {(unavailable || needsKey(provider)) && (
           <p className="mt-2 text-xs leading-5 text-warn">
-            {t('playSettings.missingKey')}{' '}
+            {t(unavailable ? 'playSettings.unavailable' : 'playSettings.missingKey')}{' '}
             <Link to="/settings/providers" onClick={settings.cancel} className="underline underline-offset-4">
               {t('newGame.goSettings')}
             </Link>
