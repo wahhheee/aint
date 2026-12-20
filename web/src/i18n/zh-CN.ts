@@ -984,6 +984,8 @@ const zhCN = {
       version: '版本',
       prompts: '提示词版本',
       platform: '平台',
+      webView: 'WebView',
+      webViewUnknown: '无法获取版本',
       trace: '模型调用追踪',
       traceOn: '已开启（--trace-llm）',
       traceOff: '未开启',

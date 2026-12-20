@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
         }
         web = view
         // 旧系统镜像可能仍自带早期 WebView。定制内核没有版本号时以实际加载结果为准。
-        val chromium = Regex("""Chrome/(\d+)""").find(view.settings.userAgentString)?.groupValues?.get(1)?.toIntOrNull()
+        val chromium = view.chromiumVersion()?.substringBefore('.')?.toIntOrNull()
         if (chromium != null && chromium < 111) {
             showFailure(getString(R.string.webview_obsolete, chromium))
             return
@@ -195,6 +195,17 @@ class MainActivity : ComponentActivity() {
         view.loadUrl(APP + route)
     }
 
+    private fun WebView.chromiumVersion() =
+        Regex("""Chrome/(\d+(?:\.\d+)*)""").find(settings.userAgentString)?.groupValues?.get(1)
+
+    private fun webViewInfo(): String {
+        // 在 WebView 创建后查询当前进程加载的提供方。部分定制系统只能读到 Chromium 版本。
+        val provider = runCatching { WebView.getCurrentWebViewPackage() }.getOrNull()
+        val version = provider?.versionName?.takeIf { it.isNotBlank() }
+            ?: web?.chromiumVersion()?.let { "Chromium $it" }
+        return listOfNotNull(provider?.packageName, version).joinToString(" ")
+    }
+
     private fun action(message: JSONObject) {
         val value = message.optString("value")
         when (message.optString("action")) {
@@ -204,6 +215,7 @@ class MainActivity : ComponentActivity() {
                 preferences.edit { putBoolean("dark", night) }
             }
             "minimize" -> moveTaskToBack(true)
+            "webViewInfo" -> client?.reply(message.optInt("id"), webViewInfo())
             "saveRoute" -> preferences.edit { putString("route", value) }
             "ready" -> {
                 frame.removeCallbacks(loadingTimeout)

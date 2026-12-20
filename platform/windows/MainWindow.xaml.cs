@@ -203,6 +203,7 @@ public partial class MainWindow : Window
         {
             string result = command.Action switch
             {
+                "webViewInfo" => "Microsoft Edge WebView2 " + Web.CoreWebView2.Environment.BrowserVersionString,
                 "fonts" => await Task.Run(SystemFontsJson),
                 "webStatus" or "startWeb" or "stopWeb" =>
                     (await client!.RequestAsync(new("web", Action: command.Action, Value: command.Value))).Header.Value,

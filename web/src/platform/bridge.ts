@@ -61,6 +61,7 @@ function post(prefix: '!' | '@', request: object) {
 }
 
 type Action =
+  | 'webViewInfo'
   | 'localNetwork'
   | 'webStatus'
   | 'startWeb'
