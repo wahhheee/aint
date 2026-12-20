@@ -149,8 +149,8 @@ go run ./cmd/aint serve --data .devdata --fake-llm testdata/fake/my-case.yaml
 
 ```sh
 task build:web
-task package:windows VERSION=v0.5.0-alpha.3
-task package:android VERSION=v0.5.0-alpha.3 VERSION_CODE=3
+task package:windows VERSION=v0.5.0-alpha.5
+task package:android VERSION=v0.5.0-alpha.5 VERSION_CODE=5
 ```
 
 Windows 文件在 `bin/windows/`。分发 `dist/aint-windows-x64.zip` 时保留完整目录，压缩包仅从显式文件清单构建，不包含运行时目录。APK 暂存为 `dist/aint-android-unsigned.apk`，签名后才能安装。`task clean` 保留发布包以及开发数据。改动作品格式后运行 `go run ./cmd/schema-gen` 并检查示例、文档和 Schema 的差异。
@@ -159,7 +159,7 @@ Windows 文件在 `bin/windows/`。分发 `dist/aint-windows-x64.zip` 时保留�
 
 **首次选择的签名决定同包名应用以后能否覆盖安装。** 已有发布密钥时复用原密钥，先核对证书指纹。请勿提交密钥文件、密码或编码后的副本。
 
-- 已有密钥可在构建环境提供 `AINT_KEYSTORE`、`AINT_STORE_PASS`。别名默认 `aint`，密钥密码默认同密钥库。可分别用 `AINT_KEY_ALIAS`、`AINT_KEY_PASS` 覆盖。`task release:android VERSION_CODE=3` 重新构建并签名。若已经生成待签名的包，运行 `task sign:android` 即可。
+- 已有密钥可在构建环境提供 `AINT_KEYSTORE`、`AINT_STORE_PASS`。别名默认 `aint`，密钥密码默认同密钥库。可分别用 `AINT_KEY_ALIAS`、`AINT_KEY_PASS` 覆盖。`task release:android VERSION_CODE=5` 重新构建并签名。若已经生成待签名的包，运行 `task sign:android` 即可。
 - Windows 本地可使用 PowerShell 7.2 以上版本。只有从未创建过本地密钥时才执行 `pwsh -File scripts/sign-local.ps1 -CreateKey`。每次签名用 `pwsh -File scripts/sign-local.ps1`，产物为 `dist/aint-android.apk`。脚本会校验 APK 的 16 KB 对齐和签名，并显示证书指纹。
 - `.exclude/native/signing/` 内的 PKCS#12 以及 DPAPI 密码文件依赖当前 Windows 用户环境。在更换电脑、重装或清理仓库前执行 `pwsh -File scripts/sign-local.ps1 -Backup 'D:\离线保管\aint.p12'`，改用自己的安全路径。目录需已存在，目标文件须为新文件。在控制台为离线副本设置独立密码，妥善保管。换机后按第一项使用离线副本并核对签名。
 

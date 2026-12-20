@@ -16,7 +16,9 @@ AINT 是一款在本机运行的 AI 互动小说与角色扮演工具。你可�
 
 如需在浏览器中使用，打开应用的「设置 → 访问与分发 → Web 服务」。默认只开放给本机。共享给其他设备前请先设置[浏览器访问密码](docs/usage.md#访问密码)。本机应用打开时无需登录。
 
-旧版 Windows 用户请先关闭旧程序，保留 `aint-data` 并同时更新 `aint.exe`、`aint-cli.exe` 和 `skills/aint-work`。旧版 Termux 用户可在手机上导出原数据。具体步骤、命令行工具和可选的浏览器服务见[使用说明](docs/usage.md)。
+**手里只有旧版 `aint-data` 时**，先退出旧程序。在 Windows 或 Android 的「设置 → 存储 → 导入数据」中选择整个文件夹，或选择直接压缩它得到的普通 ZIP。Android 可在手机上完成[旧版迁移](docs/usage.md#直接导入旧版-aint-data)。
+
+Windows 原地升级请保留 `aint-data` 并同时更新 `aint.exe`、`aint-cli.exe` 和 `skills/aint-work`。具体步骤、命令行工具和可选的浏览器服务见[使用说明](docs/usage.md)。
 
 ## 一个回合是怎么写出来的
 

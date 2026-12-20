@@ -71,7 +71,15 @@ WPF 绘制圆角图标、前后导航、侧栏和系统按钮。标题栏根据�
 
 ## 数据包与回退
 
-`.aint.zip` 是跨平台交换格式。它保留存档、所有分支、各节点的原作品版本、状态、记忆、上传图片、用量、模型配置、托管稿件和试玩。导入会整库替换，不能用于多设备增量同步。使用步骤和旧版 Termux 的迁移命令见[使用说明](usage.md)。
+`.aint.zip` 是跨平台交换格式。它保留存档、所有分支、各节点的原作品版本、状态、记忆、上传图片、用量、模型配置、托管稿件和试玩。导入会整库替换，不能用于多设备增量同步。已有旧版目录或普通 ZIP 时见[直接导入旧版数据](usage.md#直接导入旧版-aint-data)。
+
+### 旧版目录与普通 ZIP
+
+- `previewFolder` 在 Windows 由系统选择器提供绝对路径。核心拒绝当前资料库，检查已有实例锁，并在复制前后核对数据库和 WAL 的文件信息。页面不能自行指定路径。
+- Android 使用[系统目录选择器](https://developer.android.com/training/data-storage/shared/documents-files#grant-access-directory)。[LegacyTree](../platform/android/src/main/kotlin/io/github/wahhheee/aint/LegacyTree.kt) 按目录查询文档，把必要文件打成 ZIP 流交给现有 `preview` 通道。不持久化 URI 授权，不把系统路径传给 Go。读取中断时由尾帧标记失败。
+- [旧库转换](../internal/transfer/legacy.go)识别 ZIP 根部或一层目录内的 `aint.db`。只复制主库、`aint.db-wal`、`blobs` 和 `drafts`。在应用私有副本上核对[结构与完整性](../internal/store/snapshot.go)，应用内置迁移脚本，再生成标准数据包。`legacy: true` 告知页面显示迁移提示。下次启动会清理中断时遗留的副本。
+
+### 标准数据包与替换
 
 1. [格式清单](../internal/transfer/format.go)定义 `format=aint`、`version=1`、表的固定列顺序及上限。`tables/*.jsonl` 每行是一组列值，`blobs/` 按内容哈希存放，`drafts/` 使用包内序号和相对路径。清单记录表行数、SHA-256 和稿件文件信息。稿件的摘要包含作品 ID、相对路径、目录标记与每个文件的 SHA-256。初版 v1 包未提供稿件摘要时仍核对 ZIP 文件大小与 CRC。总展开量限 8 GiB，条目数限 20 万。校验可发现内容损坏，无法证明来源可信。
 2. 确认前把用户选中的流固定在本机私有临时目录。预览显示清单摘要，完整校验在导入时执行。页面只拿到单次确认号。导入要求运行时空闲，独占期间旧请求不会排队执行到新库。
