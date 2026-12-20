@@ -1,16 +1,75 @@
 <h1 align="center"><img src="web/public/favicon.svg" width="64" height="64" alt="" align="middle"> AINT</h1>
 
-<p align="center"><strong><a href="https://www.bilibili.com/video/BV1GRxF6dEd5">介绍视频</a> · <a href="https://www.bilibili.com/video/BV1Bd4A61EQV">AINT 格式作品创作指南</a></strong></p>
+<p align="center"><strong><a href="https://github.com/wahhheee/aint/releases">下载应用</a> · <a href="https://www.bilibili.com/video/BV1GRxF6dEd5">介绍视频</a> · <a href="https://www.bilibili.com/video/BV1Bd4A61EQV">作品创作教程</a></strong></p>
 
 <p align="center">AINT Is Not Tavern，也读作 <i>Agentic Interactive Narrative Theatre</i>。</p>
 
-AINT 是一款在本机运行的 AI 互动小说与角色扮演工具。你可以点选故事给出的选项，也可以直接写下想说的话、想做的事。模型会根据作品设定和当前存档续写。想试试另一种选择时，可以回到之前的回合，保留两个分支。
+AINT 是一款在本机运行的 AI 互动小说与角色扮演工具，支持 Windows 和 Android。你可以点选故事给出的选项，也可以直接写下想说的话、想做的事。模型会根据作品设定和当前存档续写。想试试另一种选择时，可以回到之前的回合，保留两个分支。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-library-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/windows-library.webp">
+  <img src="docs/images/windows-library.webp" alt="Windows 版书架，上方可以继续阅读最近的存档，下方陈列《雾港来信》《倒悬的街角》和《第一个故事》。">
+</picture>
 
 ## 第一次游玩
 
-1. 在[发布页](https://github.com/wahhheee/aint/releases)选择对应的安装包。Windows 11 x64 解压 `aint-windows-x64.zip`，打开 `AINT` 文件夹并双击 `aint.exe`。Android 12 及以上的 64 位设备直接安装 `aint-android.apk`。两端均在本机运行，无需另开服务。
-2. 打开「设置 → 模型」，填写模型服务商的 API 地址和密钥，选一个支持工具调用的模型来生成正文。模型服务商按其规则计费。
-3. 回到书架，打开一部内置作品，新建存档并选择开场。作品、设置和存档都保存在本机。
+从[发布页](https://github.com/wahhheee/aint/releases)下载对应的安装包。两端都能独立运行，无需另开服务。
+
+- **Windows 11 x64**　解压 `aint-windows-x64.zip`，打开 `AINT` 文件夹并双击 `aint.exe`。
+- **Android 12 及以上的 64 位设备**　直接在手机上安装 `aint-android.apk`。
+
+### 配置模型
+
+打开「设置 → 模型」，点击「添加供应商」，填写 API 地址和密钥。把支持工具调用的模型设为「主笔」，让它续写正文。也可以另选一个轻量模型来整理上下文、生成存档标题。下图是示例配置，实际调用由模型服务商按其规则计费。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-models-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/windows-models.webp">
+  <img src="docs/images/windows-models.webp" alt="Windows 版的模型设置，可以调整默认推理强度、添加供应商、指定主笔和轻量模型。">
+</picture>
+
+### 开始故事
+
+回到书架，打开内置作品《第一个故事》或《倒悬的街角》，新建存档并选择开场。作品、设置和存档都保存在本机。
+
+> **下图仅作游玩界面演示，非模型实际生成内容。** 正文和选项来自测试作品[《雾港来信》](testdata/works/misty-harbor/)的[固定开场「邮局醒来」](testdata/works/misty-harbor/prompts/openings/post-office.md)。这部作品需要单独导入。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-play-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/windows-play.webp">
+  <img src="docs/images/windows-play.webp" alt="Windows 版《雾港来信》游玩演示，左侧是回合目录，中间是预写的开场和三个行动选项，右侧是笔记本。仅供演示，非模型实际生成内容。">
+</picture>
+
+### 在 Android 上继续阅读
+
+Android 版支持在手机上阅读和创作。导入 Windows 版的备份后，就能从上次的回合接着玩。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/android-about-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/android-about.png">
+    <img src="docs/images/android-about.png" width="256" alt="Android 版的关于页面，底部可以切换书架、创作和设置。">
+  </picture>
+</p>
+
+## 让 AI 帮你创作
+
+Windows 版随包提供 [`aint-work` 创作技能](skills/aint-work/SKILL.md)。打开「设置 → 创作技能」，在你常用的 AI 编程助手（Harness）旁点击「安装」。可以选择 Claude Code、Codex、OpenCode、Pi、DeepSeek Harness，也可以安装到通用全局目录。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-skill-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/windows-skill.webp">
+  <img src="docs/images/windows-skill.webp" alt="Windows 版的创作技能页，列出各个助手的安装路径、手动调用命令和安装按钮。">
+</picture>
+
+`aint-work` 需要手动调用。点击助手名称旁的命令即可复制，粘贴到助手里，再写下你的创意。下面的例子用 Codex 创作一部旅店悬疑故事。
+
+> `$aint-work` 帮我创作一部悬疑故事。玩家是山间旅店的掌柜。暴雪封山，客房已经住满，柜台上却还挂着一把钥匙。设计两个不同的开场，在侧栏记录玩家发现的线索。请把作品保存为可以直接导入 AINT 的文件夹。
+
+回到 AINT 书架，点击「导入作品」，选择助手生成的作品文件夹或 ZIP 包。确认导入后，打开作品并新建存档就能试玩。详见[安装位置和手动调用方式](docs/authoring.md#使用-ai-创作技能)。
+
+## 迁移、访问与更新
 
 **换设备前先备份。** 在「设置 → 存储」导出 `.aint.zip`，到另一台设备预览并确认替换。存档的作品版本、分支、记忆、图片和已保存的稿件会一起迁移。请在新设备重新填写模型密钥。
 
@@ -39,8 +98,6 @@ AINT 把 Agent 的思路用在了故事续写上。每个回合要查什么、�
 如果有些事希望模型一直记得，可以在 `prompts/memory.md` 里写清楚，比如哪些人物关系要跟踪、哪些线索要保留、笔记该怎么分类。`prompts/compaction.md` 则用于故事太长、需要整理上下文的时候：你可以指定哪些细节要保留在摘要里。
 
 如果作品要记录物品、关系或任务进度，可以在 `state.yaml` 里定义字段，用 `ui/` 下的 Liquid 模板把它们显示在面板上。打开「创作」就能边写边试玩。也可以用文本编辑器和 Git 管理这些文件，写好后打成 zip 分享。
-
-Windows 用户还可以在「设置 → 创作技能」把 `aint-work` 安装到常用的编程助手。点击助手旁的命令即可复制，粘贴到助手里再描述作品需求。详见[安装位置和手动调用方式](docs/authoring.md#使用-ai-创作技能)。
 
 [创作指南](docs/authoring.md) · [作品格式参考](skills/aint-work/references/format.md) · [AI 创作技能](skills/aint-work/SKILL.md)
 
