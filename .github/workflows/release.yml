@@ -15,6 +15,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: 发布标签必须对应主分支提交和同版本说明
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-zA-Z.-]+)?$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          [[ "$(head -n 1 "$notes")" == "# AINT $GITHUB_REF_NAME · "?* ]]
+          grep -q '[^[:space:]]' < <(tail -n +2 "$notes")
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -60,6 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -75,15 +85,44 @@ jobs:
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: v2.19.0
-          args: release --clean ${{ github.event_name == 'workflow_dispatch' && '--snapshot' || '' }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          args: release --clean --skip=publish ${{ github.event_name == 'workflow_dispatch' && '--snapshot' || '' }}
+      - name: 核对六份分发包和应用更新使用的校验清单
+        run: |
+          set -euo pipefail
+          mkdir release-artifacts
+          cp dist/release/{*.tar.gz,checksums.txt} .release/apps/{*.zip,*.apk} release-artifacts/
+          cd release-artifacts
+          apk=aint-debug.apk
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then apk=aint-android.apk; fi
+          test -s "$apk"
+          test -s aint-windows-x64.zip
+          [[ $(wc -l < checksums.txt) -eq 6 ]]
+          for os in darwin linux; do
+            for arch in amd64 arm64; do
+              package=(aint-cli_*_"${os}_$arch.tar.gz")
+              if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+                [[ "${package[*]}" == "aint-cli_${GITHUB_REF_NAME#v}_${os}_$arch.tar.gz" ]]
+              fi
+              tar -tzf "${package[0]}" | awk '!/^AINT\// {exit 1} $0=="AINT/aint" {ok=1} END {if (!ok) exit 1}'
+            done
+          done
+          sha256sum --check --strict checksums.txt
+          diff -u <(printf '%s\n' *.tar.gz *.apk *.zip | sort) <(awk '{print $2}' checksums.txt | sort)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-artifacts
-          path: |
-            dist/release/*.tar.gz
-            dist/release/checksums.txt
-            .release/apps/*.zip
-            .release/apps/*.apk
-          include-hidden-files: true
+          path: release-artifacts/
+          if-no-files-found: error
+      - name: 按版本说明创建发布草稿
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          title=$(head -n 1 "$notes")
+          sed '1d;2{/^$/d;}' "$notes" > "$RUNNER_TEMP/notes.md"
+          flags=(--draft --verify-tag)
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}" --title "${title#\# }" \
+            --notes-file "$RUNNER_TEMP/notes.md" release-artifacts/*

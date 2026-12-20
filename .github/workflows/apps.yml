@@ -42,6 +42,18 @@ jobs:
           dotnet-version: '10.0.x'
       - run: task check:windows
       - run: task package:windows
+      - name: 从便携包启动命令行并核对版本
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'portable'
+          Expand-Archive dist/aint-windows-x64.zip -DestinationPath $dest
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { git describe --tags --always }
+          $info = & "$dest/AINT/aint-cli.exe" version
+          $info
+          if ($LASTEXITCODE -ne 0 -or $info[0] -cne "aint $version") { throw '核心版本与构建版本不符' }
+          if (!(Test-Path "$dest/AINT/aint.exe") -or !(Test-Path "$dest/AINT/skills/aint-work/SKILL.md")) {
+            throw '便携包缺少桌面程序或创作技能'
+          }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-windows
@@ -68,8 +80,16 @@ jobs:
       - uses: ./.github/actions/android-ndk
       - name: 构建可安装的测试包并检查 Android 代码
         run: platform/android/gradlew -p platform/android lintDebug lintRelease assembleDebug
-      - name: 构建双架构正式包
-        run: task package:android VERSION_CODE="$((10000 + GITHUB_RUN_NUMBER))"
+      - name: 构建双架构正式包并检查应用标识及版本
+        run: |
+          set -euo pipefail
+          code=$((10000 + GITHUB_RUN_NUMBER))
+          version=$(git describe --tags --always)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then version="$GITHUB_REF_NAME"; fi
+          task package:android VERSION_CODE="$code"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging dist/aint-android-unsigned.apk > "$RUNNER_TEMP/badging"
+          grep -F "package: name='io.github.wahhheee.aint' versionCode='$code' versionName='$version'" "$RUNNER_TEMP/badging"
+          grep -Fx "native-code: 'arm64-v8a' 'x86_64'" "$RUNNER_TEMP/badging"
       - name: 校验原生库的 ABI、页对齐和系统解析器
         run: |
           set -euo pipefail
@@ -82,8 +102,30 @@ jobs:
             "$tool" --dyn-syms --wide "$so" > "$RUNNER_TEMP/dyn-$abi.txt"
             grep -E 'UND getaddrinfo(@LIBC)?$' "$RUNNER_TEMP/dyn-$abi.txt"
           done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.release && 'android-unsigned' || 'app-android' }}
+          path: ${{ inputs.release && 'dist/aint-android-unsigned.apk' || 'platform/android/build/outputs/apk/debug/aint-debug.apk' }}
+          if-no-files-found: error
+          retention-days: 7
+
+  # 签名运行器不执行 Gradle、项目构建或测试，只取本次已核验的正式包。
+  sign:
+    needs: android
+    if: inputs.release && github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/sign-android.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-unsigned
+          path: dist
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0"'
       - name: 用发布密钥签名
-        if: inputs.release
         shell: bash
         env:
           STORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -98,8 +140,13 @@ jobs:
           printf '%s' "${STORE_BASE64:?缺少 Android 发布密钥}" | base64 --decode > "$AINT_KEYSTORE"
           unset STORE_BASE64
           node scripts/sign-android.mjs
+      - name: 核对与已安装版本相同的签名证书
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs dist/aint-android.apk > "$RUNNER_TEMP/certs"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 37a8536109ea7cdc0007581adc2395157a84a13a6c3d5c6fa020c7ea870aa073' "$RUNNER_TEMP/certs"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-android
-          path: ${{ inputs.release && 'dist/aint-android.apk' || 'platform/android/build/outputs/apk/debug/aint-debug.apk' }}
+          path: dist/aint-android.apk
           if-no-files-found: error

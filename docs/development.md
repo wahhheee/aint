@@ -169,7 +169,12 @@ Windows 文件在 `bin/windows/`。Windows ZIP 和命令行 tar.gz 都只有一�
 
 仓库使用 [GoReleaser 配置](../.goreleaser.yaml) 生成 Linux 和 macOS 的 amd64、arm64 命令行包。模拟完整发布时，先构建界面，确保 `.release/apps/` 只放本次的 Windows zip 和**已签名** APK，再运行 `goreleaser check` 与 `goreleaser release --snapshot --clean`。快照不上传。只清理 `dist/release/`，该目录的 `checksums.txt` 应覆盖四个命令行包及两个应用包。把六份文件放到同一目录后核对校验值。Windows 构建尚未配置 Authenticode 签名。
 
-[CI](../.github/workflows/ci.yml) 及[发布工作流](../.github/workflows/release.yml) 调用[应用构建](../.github/workflows/apps.yml)。手动运行发布工作流只生成快照，Android 产物使用调试包名。推送 `v*` 标签会以同一提交构建两端并创建草稿。配置仓库机密 `ANDROID_KEYSTORE_BASE64`、`ANDROID_STORE_PASS`，需要时设置 `ANDROID_KEY_ALIAS` 和 `ANDROID_KEY_PASS`。只有标签构建的签名步骤读取它们，缺少密钥会中止发布。正式版本号为 `10000 + GITHUB_RUN_NUMBER`，迁移工作流或使用其他构建机时要核对它大于上次发布值。仅发布任务需要 `contents: write`。
+[CI](../.github/workflows/ci.yml) 和[发布工作流](../.github/workflows/release.yml) 复用[应用构建](../.github/workflows/apps.yml)。手动运行发布工作流可以演练打包和校验，Android 使用调试包名，不签正式包、不建草稿。
+
+1. 在 `docs/releases/<标签>.md` 写从上一次公开发布以来的用户可见变化。第一行写 `# AINT <标签> · 本次主题`，空一行后写正文。合入 `main`，等该提交的 CI 通过后再推送对应的 `v*` 标签。
+2. 标签构建会检查提交属于 `main`、说明与标签一致，再从同一提交构建两端。Android 安装版本号为 `10000 + GITHUB_RUN_NUMBER`，更换工作流或构建机时要确认它高于已分发的版本。仅标签构建的独立签名任务使用仓库机密 `ANDROID_KEYSTORE_BASE64` 和 `ANDROID_STORE_PASS`，可选 `ANDROID_KEY_ALIAS` 和 `ANDROID_KEY_PASS`。必须沿用原签名，缺少密钥或证书指纹不符都会中止发布。
+3. GoReleaser 只打包和计算校验值。流水线核对六份分发包及 `checksums.txt`，将同一组文件上传到 `release-artifacts` 和 GitHub 发布草稿。带预发布后缀的标签自动标记为预发布。仅创建草稿的任务需要 `contents: write`。
+4. 从草稿下载文件，按[升级与验收](native.md#升级与验收)核对内容、安装和旧版升级，确认发布说明、预发布标记与附件都正确后再公开。
 
 ## 6. 分发与创作者工具调试
 
