@@ -57,7 +57,7 @@ release:
     - glob: .release/apps/*.zip
     - glob: .release/apps/*.apk
   header: |
-    Windows 11 x64 请解压 aint-windows-x64.zip，双击 aint.exe。更新前关闭旧版，备份 aint-data，保留数据目录并同时更新两个程序文件。
+    Windows 11 x64 请解压 aint-windows-x64.zip，双击 aint.exe。更新前关闭旧版，备份 aint-data，保留数据目录并同时更新两个程序文件和 skills/aint-work。
     Android 12 及以上的 64 位设备可直接安装 aint-android.apk。更新请覆盖安装，卸载会清除应用私有数据。
     访问密码只保护浏览器。本机应用直接打开资料库。可在「设置 → 访问与分发」手动开启 Web 服务，共享前请先设置密码。
     跨设备迁移请在「设置 → 存储」导出 .aint.zip 数据包。导入会替换目标设备的内容，模型密钥需单独配置。

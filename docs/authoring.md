@@ -93,6 +93,23 @@ aint work pack my-story -o my-story.zip
 
 ## 使用 AI 创作技能
 
-仓库的 [skills/aint-work](../skills/aint-work/SKILL.md) 是完整的技能目录，包含 `SKILL.md` 与 `references/`。将整个目录复制到所用助手的技能目录，或让支持读取本地文件的助手读取 `SKILL.md`，然后描述作品题材、玩家身份、文风和希望使用的功能。
+在 Windows 版 AINT 打开「设置 → 创作技能」，选择一个位置，点击「安装」。点击助手名称旁的命令可复制，在助手里输入该命令，再描述题材、玩家身份、文风和玩法。若助手没有发现新技能，重新加载技能或重启助手。
+
+| 安装位置与官方说明 | 默认用户目录 | 手动调用 |
+| --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/aint-work` | `/aint-work` |
+| [Codex 专用目录](https://github.com/openai/skills/blob/main/skills/.system/skill-installer/SKILL.md) | `~/.codex/skills/aint-work` | `$aint-work` |
+| [OpenCode](https://opencode.ai/docs/skills/) | `~/.config/opencode/skills/aint-work` | `@aint-work` |
+| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/configuration.md) | `~/.pi/agent/skills/aint-work` | [`/skill:aint-work`](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md) | [`~/.dsh/skills/aint-work`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/util/home-paths/README.md) | `/aint-work` |
+| [通用全局目录](https://learn.chatgpt.com/docs/build-skills) | `~/.agents/skills/aint-work` | 按所用助手的方式调用 |
+
+`~` 表示当前用户的主目录。若助手用了自定义配置目录，启动 AINT 时也要能读到相同的环境变量。AINT 识别 `CLAUDE_CONFIG_DIR`、`CODEX_HOME`、`OPENCODE_CONFIG_DIR`、`XDG_CONFIG_HOME`、`PI_CODING_AGENT_DIR` 和 `DSH_HOME`，操作前可在界面核对实际路径。
+
+Codex 专用目录采用 OpenAI 官方安装器的默认位置。Codex 也支持通用全局目录，Pi、OpenCode 和 DeepSeek Harness 等助手可能共用它。若助手已找到技能，无需重复安装。卸载通用目录中的副本会影响所有读取它的助手。
+
+**刷新和卸载**　点击「重新检测」只检查本机。安装和刷新优先使用程序旁的 `skills/aint-work`。若文件缺失，或开启「使用 GitHub 最新版」，点击安装或刷新时会从 [AINT 的 main 分支](https://github.com/wahhheee/aint/tree/main/skills/aint-work)获取。下载失败会保留原副本。刷新或卸载手动安装、有本地改动的技能时，确认后会将原目录移到 `skills` 之外。界面会显示备份位置。
+
+也可以手动复制整个 [skills/aint-work](../skills/aint-work/SKILL.md) 目录，保留 `references/` 和 [`agents/openai.yaml`](../skills/aint-work/agents/openai.yaml)。技能文件声明 `disable-model-invocation: true`，Codex 策略设置 `allow_implicit_invocation: false`。请使用支持这些设置的助手版本。
 
 [写作说明](../skills/aint-work/references/writing.md)涵盖执笔指令、开场、设定与命令文本；[设计说明](../skills/aint-work/references/design.md)涵盖状态、面板、视角与素材。技能与创作者文档共用同一份格式参考。

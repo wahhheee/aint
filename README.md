@@ -16,7 +16,7 @@ AINT 是一款在本机运行的 AI 互动小说与角色扮演工具。你可�
 
 如需在浏览器中使用，打开应用的「设置 → 访问与分发 → Web 服务」。默认只开放给本机。共享给其他设备前请先设置[浏览器访问密码](docs/usage.md#访问密码)。本机应用打开时无需登录。
 
-旧版 Windows 用户请先关闭旧程序，保留 `aint-data` 并同时更新 `aint.exe` 和 `aint-cli.exe`。旧版 Termux 用户可在手机上导出原数据。具体步骤、命令行工具和可选的浏览器服务见[使用说明](docs/usage.md)。
+旧版 Windows 用户请先关闭旧程序，保留 `aint-data` 并同时更新 `aint.exe`、`aint-cli.exe` 和 `skills/aint-work`。旧版 Termux 用户可在手机上导出原数据。具体步骤、命令行工具和可选的浏览器服务见[使用说明](docs/usage.md)。
 
 ## 一个回合是怎么写出来的
 
@@ -37,6 +37,8 @@ AINT 把 Agent 的思路用在了故事续写上。每个回合要查什么、�
 如果有些事希望模型一直记得，可以在 `prompts/memory.md` 里写清楚，比如哪些人物关系要跟踪、哪些线索要保留、笔记该怎么分类。`prompts/compaction.md` 则用于故事太长、需要整理上下文的时候：你可以指定哪些细节要保留在摘要里。
 
 如果作品要记录物品、关系或任务进度，可以在 `state.yaml` 里定义字段，用 `ui/` 下的 Liquid 模板把它们显示在面板上。打开「创作」就能边写边试玩。也可以用文本编辑器和 Git 管理这些文件，写好后打成 zip 分享。
+
+Windows 用户还可以在「设置 → 创作技能」把 `aint-work` 安装到常用的编程助手。点击助手旁的命令即可复制，粘贴到助手里再描述作品需求。详见[安装位置和手动调用方式](docs/authoring.md#使用-ai-创作技能)。
 
 [创作指南](docs/authoring.md) · [作品格式参考](skills/aint-work/references/format.md) · [AI 创作技能](skills/aint-work/SKILL.md)
 

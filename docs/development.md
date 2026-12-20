@@ -136,7 +136,8 @@ go run ./cmd/aint serve --data .devdata --fake-llm testdata/fake/my-case.yaml
 ## 4. 测试
 
 - `task check` 检查 Go 模块、静态分析、Go 测试、界面类型、格式和单元测试。Go 测试使用临时数据库，模型适配器回放本地 SSE 夹具。Go 与 TypeScript 解析器共用 [叙事标记向量](../testdata/markup)。
-- `task check:windows` 将编译警告视为错误，并检查 C# 格式。`task check:android` 构建双架构调试包并检查调试和正式两个变体的 Android Lint。
+- `task check:windows` 将编译警告视为错误，并检查 C# 格式。在 Windows 上还会运行[创作技能安装测试](../platform/windows-tests/SkillInstallerTests.cs)，使用临时主目录和模拟下载，无需安装或启动任何编程助手。
+- `task check:android` 构建双架构调试包并检查调试和正式两个变体的 Android Lint。
 - `task test:e2e` 串行验证窄屏、桌面和手机交互。定位单个流程时可在 `web/` 运行 `pnpm test:e2e studio.spec.ts --project=mobile`。包装脚本等待服务退出后清理独立的临时目录，失败追踪保存在 `web/test-results/`。排版、系统文件选择器、窗口交互与输入法使用[本机验收清单](native.md#升级与验收)人工检查。
 - 变更事件、取消、互斥或数据迁移时，在有 C 编译工具链的环境运行 `go test -race -timeout=300s ./internal/native ./internal/hostpipe ./internal/app ./internal/transfer ./internal/work ./internal/runtime`。用 `go test -run '^$' -bench '^BenchmarkShelf' -benchmem ./internal/work` 分别观察重复查询和每次清空封面索引时的开销。
 

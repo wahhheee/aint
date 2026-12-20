@@ -7,6 +7,7 @@ AINT 的主要入口是 Windows 窗口和 Android Activity。二者都能离线�
 | 变更 | 入口 | 首先验证 |
 | --- | --- | --- |
 | 标题栏、窗口、单实例 | [App.xaml.cs](../platform/windows/App.xaml.cs)、[MainWindow.xaml](../platform/windows/MainWindow.xaml)、[Caption.cs](../platform/windows/Caption.cs) | 恢复屏幕位置、分屏、缩放、Alt+F4、不同数据目录 |
+| Windows 创作技能 | [设置页](../web/src/features/settings/sections/SkillSection.tsx)、[安装与备份](../platform/windows/Skills/SkillInstaller.cs)、[文件与手动调用策略](../platform/windows/Skills/SkillPackage.cs) | 在隔离目录验证安装、缺文件回退、手动副本和卸载 |
 | 系统栏、返回键与生命周期 | [MainActivity.kt](../platform/android/src/main/kotlin/io/github/wahhheee/aint/MainActivity.kt)、[LocalView.kt](../platform/android/src/main/kotlin/io/github/wahhheee/aint/LocalView.kt) | 键盘、对话框、后台中断、被回收后重启 |
 | 页面和布局 | [路由](../web/src/app/router.tsx)、[导航](../web/src/platform/navigation.ts)、[界面功能](../web/src/features) | 浏览器根路径、本机 `/app`、前进后退、窄屏 |
 | 本机身份与可选 Web 服务 | [监听生命周期](../internal/app/web.go)、[认证](../internal/server/api_access.go)、[应用开关](../web/src/features/settings/sections/WebServiceGroup.tsx)、[Android 前台服务](../platform/android/src/main/kotlin/io/github/wahhheee/aint/WebService.kt) | 本机直达、浏览器会话、停服、权限拒绝、导入时断开 |
@@ -53,6 +54,10 @@ WPF 绘制圆角图标、前后导航、侧栏和系统按钮。标题栏根据�
 字体枚举在用户主动打开[字体选择器](../platform/windows/Fonts.cs)时进行。[三类字体偏好](../web/src/platform/desktopFonts.ts)只保存在本机。图标源文件为 [favicon.svg](../web/public/favicon.svg)。在 `web` 目录执行 `pnpm icon:windows` 可更新多尺寸 ICO，安装所需的 Chromium 见[开发说明](development.md)。
 
 默认数据目录是可执行文件旁的 `aint-data/`。双击时按目录唤醒窗口，同时由核心持有目录锁，避免 GUI、兼容服务和命令行导入同时写入。`aint-cli.exe` 既能独立提供创作者命令，也是窗口的核心进程。模板仍走可终止的工作进程。用户有未保存编辑或文件传输时处理关闭提示，退出后检查子进程是否一并释放。
+
+「创作技能」只在 Windows 设置中显示。宿主用 `skillStatus` 检查本机，用 `skillChange` 按目标标识安装、刷新或卸载。页面不能指定写入路径或下载地址，Go 核心和 Web 服务均不提供这些操作。各助手的默认目录与调用方式见[创作指南](authoring.md#使用-ai-创作技能)。
+
+安装优先使用程序旁的技能。文件缺失或用户选择 GitHub 时，从项目 main 分支的一份快照读取 `SKILL.md` 和三份参考文档。手动调用策略由宿主补齐。增减文件时同步检查 `SkillPackage` 的文档清单、[宿主项目](../platform/windows/Aint.csproj)和[打包清单](../cmd/release-assets/main.go)。安装收据只用于识别本地改动。替换时先移出旧目录，手动副本和有改动的副本保留在助手的配置目录中。
 
 ### Android 12 及以上
 
