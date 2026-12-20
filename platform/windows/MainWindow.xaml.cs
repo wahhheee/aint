@@ -1,3 +1,4 @@
+using Aint.Skills;
 using Microsoft.Web.WebView2.Core;
 using System.ComponentModel;
 using System.IO;
@@ -205,6 +206,8 @@ public partial class MainWindow : Window
             {
                 "webViewInfo" => "Microsoft Edge WebView2 " + Web.CoreWebView2.Environment.BrowserVersionString,
                 "fonts" => await Task.Run(SystemFontsJson),
+                "skillStatus" => await Task.Run(() => JsonSerializer.Serialize(
+                    SkillInstaller.Current().Status(), JsonSerializerOptions.Web)),
                 "webStatus" or "startWeb" or "stopWeb" =>
                     (await client!.RequestAsync(new("web", Action: command.Action, Value: command.Value))).Header.Value,
                 _ => await DocumentAsync(command)

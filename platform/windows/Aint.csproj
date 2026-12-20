@@ -21,5 +21,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="[1.0.4402.50]" />
     <Resource Include="app.ico" />
+    <Content Include="../../skills/aint-work/**/*.md;../../skills/aint-work/**/openai.yaml"
+             Link="skills/aint-work/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <EmbeddedResource Include="../../skills/aint-work/agents/openai.yaml" LogicalName="Aint.CodexPolicy" />
+    <InternalsVisibleTo Include="Aint.Windows.Tests" />
   </ItemGroup>
 </Project>

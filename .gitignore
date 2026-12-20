@@ -15,6 +15,9 @@ aint-data/
 /coverage.*
 /platform/windows/bin/
 /platform/windows/obj/
+/platform/windows-tests/bin/
+/platform/windows-tests/obj/
+/platform/windows-tests/TestResults/
 /platform/windows/*.user
 /platform/android/.gradle/
 /platform/android/.kotlin/

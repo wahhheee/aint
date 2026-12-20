@@ -37,7 +37,8 @@ func packWindows(output string) error {
 		for _, pattern := range []string{
 			"bin/windows/aint.exe", "bin/windows/aint-cli.exe", "LICENSE",
 			".release/使用说明.md", ".release/创作指南.md", ".release/examples/*.zip",
-			"skills/aint-work/SKILL.md", "skills/aint-work/references/*.md", "schemas/*.md", "schemas/*.json",
+			"skills/aint-work/SKILL.md", "skills/aint-work/references/*.md", "skills/aint-work/agents/openai.yaml",
+			"schemas/*.md", "schemas/*.json",
 		} {
 			files, err := filepath.Glob(pattern)
 			if err != nil || len(files) == 0 {

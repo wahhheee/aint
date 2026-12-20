@@ -61,6 +61,8 @@ function post(prefix: '!' | '@', request: object) {
 }
 
 type Action =
+  | 'skillStatus'
+  | 'skillChange'
   | 'webViewInfo'
   | 'localNetwork'
   | 'webStatus'

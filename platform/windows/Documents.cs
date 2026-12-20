@@ -1,5 +1,7 @@
+using Aint.Skills;
 using Microsoft.Win32;
 using System.Diagnostics;
+using System.Text.Json;
 
 namespace Aint;
 
@@ -9,7 +11,14 @@ public partial class MainWindow
     {
         if (choosing) throw new InvalidOperationException("请先完成当前文件操作");
         choosing = true;
-        try { return await SelectFileAsync(command); }
+        try
+        {
+            if (command.Action != "skillChange") return await SelectFileAsync(command);
+            var change = JsonSerializer.Deserialize<SkillChange>(command.Value, JsonSerializerOptions.Web)
+                ?? throw new ArgumentException("缺少技能操作");
+            var result = await Task.Run(() => SkillInstaller.Current().ChangeAsync(change));
+            return JsonSerializer.Serialize(result, JsonSerializerOptions.Web);
+        }
         finally
         {
             choosing = false;

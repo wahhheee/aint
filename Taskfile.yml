@@ -222,10 +222,12 @@ tasks:
       - node scripts/sign-android.mjs
 
   check:windows:
-    desc: 检查 Windows 端构建与代码格式
+    desc: 检查 Windows 端构建、代码格式与本机文件操作
     cmds:
       - dotnet build platform/windows/Aint.csproj -c Release -p:EnableWindowsTargeting=true -warnaserror
       - dotnet format whitespace platform/windows/Aint.csproj --no-restore --verify-no-changes
+      - cmd: dotnet test platform/windows-tests/Aint.Windows.Tests.csproj -c Release
+        platforms: [windows]
 
   check:android:
     desc: 编译 Android 端并运行 Android Lint

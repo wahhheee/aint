@@ -7,6 +7,7 @@ import {
   Info,
   Layers,
   ListChecks,
+  Puzzle,
   Shield,
   Wrench,
   type LucideIcon,
@@ -26,10 +27,13 @@ import { ContextSection } from './sections/ContextSection'
 import { DeveloperSection } from './sections/DeveloperSection'
 import { ProvidersSection } from './sections/ProvidersSection'
 import { ReadingSection } from './sections/ReadingSection'
+import { SkillSection } from './sections/SkillSection'
 import { StorageSection } from './sections/StorageSection'
 import { AccessSection } from './sections/AccessSection'
 
-const SECTIONS = ['providers', 'background', 'context', 'reading', 'storage', 'access', 'developer', 'about'] as const
+const SECTIONS = (
+  ['providers', 'background', 'context', 'reading', 'storage', 'access', 'skill', 'developer', 'about'] as const
+).filter((s) => s !== 'skill' || platform === 'windows')
 type Section = (typeof SECTIONS)[number]
 
 const ICONS: Record<Section, LucideIcon> = {
@@ -39,6 +43,7 @@ const ICONS: Record<Section, LucideIcon> = {
   context: Layers,
   reading: BookOpen,
   storage: HardDrive,
+  skill: Puzzle,
   developer: Wrench,
   about: Info,
 }
@@ -85,6 +90,7 @@ export function SettingsPage() {
             {current === 'reading' && <ReadingSection />}
             {current === 'storage' && <StorageSection />}
             {current === 'access' && <AccessSection />}
+            {current === 'skill' && <SkillSection />}
             {current === 'developer' && <DeveloperSection />}
             {current === 'about' && <AboutSection />}
           </div>

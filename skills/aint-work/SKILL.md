@@ -1,5 +1,6 @@
 ---
 name: aint-work
+disable-model-invocation: true
 description: 为 AINT（本地运行的 AI 互动小说运行时）创作或修改作品：根据用户的自然语言描述与参考图片，生成可直接导入的作品目录（work.yaml、执笔指令、开场、设定、状态、命令、样式标签、面板、主题与素材）。用户想做一部 AINT 作品、互动小说、文字冒险或角色扮演故事，或想调整已有 AINT 作品的文风、玩法与界面时使用。
 ---
 
