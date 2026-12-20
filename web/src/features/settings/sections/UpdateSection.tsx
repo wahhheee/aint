@@ -1,20 +1,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowDownToLine, Check, Clock, LoaderCircle, PackageCheck, RefreshCw } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorMessage } from '@/api/errors'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { formatBytes, formatDateTime } from '@/lib/format'
 import { hostAction, platform, type UpdateAction } from '@/platform/bridge'
-import { autoCheck, setAutoCheck, updateCommand, updateKey, useUpdateStatus } from '@/platform/update'
+import { updateCommand, updateKey, useUpdateStatus } from '@/platform/update'
 import { SectionTitle, SettingGroup, SettingRow } from './SettingRow'
 
 export function UpdateSection() {
   const { t } = useTranslation()
   const client = useQueryClient()
   const { data, error } = useUpdateStatus()
-  const [auto, setAuto] = useState(autoCheck)
   const target = data?.target
   const action = useMutation({
     mutationFn: async (name: UpdateAction) => {
@@ -22,7 +20,8 @@ export function UpdateSection() {
         await hostAction(name, target?.version)
         return
       }
-      const result = await updateCommand(name, target?.version)
+      const value = name === 'updatePreference' ? (data?.automatic ? 'off' : 'on') : target?.version
+      const result = await updateCommand(name, value)
       client.setQueryData(updateKey, result)
     },
     onSettled: () => client.invalidateQueries({ queryKey: updateKey }),
@@ -138,13 +137,10 @@ export function UpdateSection() {
       <SettingGroup title={t('settings.update.preferences')}>
         <SettingRow icon={Clock} label={t('settings.update.auto')} hint={t('settings.update.autoHint')}>
           <Switch
-            checked={auto}
+            checked={data?.automatic ?? false}
+            disabled={!data || action.isPending}
             aria-label={t('settings.update.auto')}
-            onCheckedChange={(enabled) => {
-              setAutoCheck(enabled)
-              setAuto(enabled)
-              void client.invalidateQueries({ queryKey: updateKey })
-            }}
+            onCheckedChange={() => action.mutate('updatePreference')}
           />
         </SettingRow>
       </SettingGroup>

@@ -148,6 +148,36 @@ func TestDownloadAndRecheckOnInstall(t *testing.T) {
 	}
 }
 
+func TestDisableCheckPersistsAcrossProcessAndVersionChanges(t *testing.T) {
+	dir := t.TempDir()
+	if s, err := New("v0.5.0-alpha.5", dir).Command(t.Context(), "updatePreference", "off"); err != nil || s.Automatic {
+		t.Fatal(s, err)
+	}
+	next := New(tag, dir)
+	count := 0
+	next.client.Transport = roundTrip(func(*http.Request) *http.Response {
+		count++
+		return response(200, "[]")
+	})
+	if _, err := next.Command(t.Context(), "updateAuto", ""); err != nil {
+		t.Fatal(err)
+	}
+	next.Wait()
+	if count != 0 {
+		t.Fatal("关闭后仍发出网络请求")
+	}
+	if _, err := next.Command(t.Context(), "updateCheck", ""); err != nil {
+		t.Fatal(err)
+	}
+	next.Wait()
+	if count != 1 || next.status.Automatic {
+		t.Fatal("手动检查改变了偏好或未发出请求")
+	}
+	if _, err := next.Command(t.Context(), "updatePreference", "on"); err != nil || !New(tag, dir).status.Automatic {
+		t.Fatal(err)
+	}
+}
+
 func TestCancelDoesNotPublishPartialDownload(t *testing.T) {
 	m := New("v0.5.0-alpha.2", t.TempDir())
 	started := make(chan struct{})

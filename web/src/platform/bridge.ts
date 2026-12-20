@@ -61,7 +61,13 @@ function post(prefix: '!' | '@', request: object) {
 }
 
 export type UpdateAction =
-  'updateAuto' | 'updateCheck' | 'updateStatus' | 'updateDownload' | 'updateCancel' | 'updateInstall'
+  | 'updateAuto'
+  | 'updateCheck'
+  | 'updateStatus'
+  | 'updateDownload'
+  | 'updateCancel'
+  | 'updateInstall'
+  | 'updatePreference'
 
 type Action =
   | UpdateAction

@@ -211,7 +211,7 @@ public partial class MainWindow : Window
                     SkillInstaller.Current().Status(), JsonSerializerOptions.Web)),
                 "webStatus" or "startWeb" or "stopWeb" =>
                     (await client!.RequestAsync(new("web", Action: command.Action, Value: command.Value))).Header.Value,
-                "updateAuto" or "updateStatus" or "updateCheck" or "updateDownload" or "updateCancel" =>
+                "updateAuto" or "updateStatus" or "updateCheck" or "updateDownload" or "updateCancel" or "updatePreference" =>
                     (await client!.RequestAsync(new("update", Action: command.Action, Value: command.Value))).Header.Value,
                 "updateInstall" => await PrepareUpdateAsync(command.Value),
                 _ => await DocumentAsync(command)

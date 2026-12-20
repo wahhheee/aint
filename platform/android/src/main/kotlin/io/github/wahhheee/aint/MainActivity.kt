@@ -225,7 +225,7 @@ class MainActivity : ComponentActivity() {
             }
             "preview", "previewFolder", "backup", "download", "restore", "discard", "rollback" -> documents.handle(message)
             "localNetwork", "webStatus", "startWeb", "stopWeb" -> network.handle(message)
-            "updateAuto", "updateStatus", "updateCheck", "updateDownload", "updateCancel", "updateInstall" ->
+            "updateAuto", "updateStatus", "updateCheck", "updateDownload", "updateCancel", "updateInstall", "updatePreference" ->
                 updates.handle(message)
         }
     }

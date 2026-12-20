@@ -44,7 +44,8 @@ aint-cli.exe                               libaint.so（独立 PIE 可执行文�
 
 - **版本来源**　核心匿名读取 [GitHub Releases 列表](https://docs.github.com/en/rest/releases/releases#list-releases)，按语义版本比较所有公开版本。`eligible` 集中决定可选版本，未来增加频道时在此筛选，保留共用的排序、平台选择和安装逻辑。只接受本平台固定文件名，忽略草稿和未上传完成的文件。开发构建没有可比较的发布标签时不自动更新。
 - **限流和下载**　API 受限或连接失败时读取[近期公开订阅](https://github.com/wahhheee/aint/releases.atom)，从固定标签下的 `checksums.txt` 和安装包响应头取得摘要及大小。API 正常时使用发布文件的 `digest`。只跟随指定 GitHub 主机上的 HTTPS 跳转。包最大 512 MiB，大小和 SHA-256 均匹配后才提交下载。校验值与包由同一仓库发布，不能防止发布权限被盗。
-- **宿主通道**　`update` 帧只存在于本机管道。`updateAuto` 按间隔检查，`updateCheck` 强制刷新，`updateStatus` 读取进度，`updateDownload` 和 `updateCancel` 控制单个下载。`updateInstall` 仅接受已校验的目标版本，核心复核文件后只向宿主返回路径和摘要。页面不能指定可执行路径或下载地址。Activity 重建可继续读取核心状态。进程重启后重新从仓库取得摘要，再判断能否复用缓存。自动检查偏好留在本机，更新包不随资料库导出。
+- **宿主通道**　`update` 帧只存在于本机管道。`updateAuto` 按间隔检查，`updateCheck` 强制刷新，`updateStatus` 读取进度，`updateDownload` 和 `updateCancel` 控制单个下载。`updateInstall` 仅接受已校验的目标版本，核心复核文件后只向宿主返回路径和摘要。页面不能指定可执行路径或下载地址。Activity 重建可继续读取核心状态。进程重启后重新从仓库取得摘要，再判断能否复用缓存。
+- **本机偏好**　`updatePreference` 写入或移除资料库中的 `cache/updates/automatic.disabled` 后再应答。即使系统随即结束应用进程，重新打开也能遵循已保存的选择。关闭自动检查不影响手动操作。该偏好和更新包不随资料库导出。
 - **Windows**　[打包清单](../cmd/release-assets/main.go)与 [安装允许的文件](../platform/windows/PortableUpdate.cs)需同步。安装前从同一只读句柄复核并展开 `AINT/`，拒绝越界、重复、链接和资料库目标。窗口等核心退出后在程序目录内移动文件，沿用 `--data` 等参数重启。替换或创建新进程失败会逆序还原。进程已启动后的异常和断电需要手动解压完整包恢复。安装不会改写用户在外部助手中安装的技能。
 - **Android**　只在用户选择安装时校验应用标识、版本名称、递增的安装版本号和签名。用 [系统设置](https://developer.android.com/reference/android/provider/Settings#ACTION_MANAGE_UNKNOWN_APP_SOURCES)请求安装来源权限，返回后重新校验。只把缓存中的 APK 以临时只读 URI 授权给系统安装器。拒绝、切后台和系统限制下均可稍后再试，保留手动覆盖安装路径。
 

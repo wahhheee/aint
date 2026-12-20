@@ -19,6 +19,7 @@ import (
 
 type Status struct {
 	Current   string     `json:"current"`
+	Automatic bool       `json:"automatic"`
 	CheckedAt int64      `json:"checked_at"`
 	Target    *Candidate `json:"target,omitzero"`
 	Busy      string     `json:"busy"`
@@ -36,23 +37,30 @@ type Package struct {
 
 // Manager 的生命周期和核心进程一致。Activity 重建、页面导航不会丢弃下载。
 type Manager struct {
-	mu      sync.Mutex
-	work    sync.WaitGroup
-	client  *http.Client
-	file    string
-	name    string
-	status  Status
-	retryAt time.Time
-	cancel  context.CancelFunc
+	mu           sync.Mutex
+	work         sync.WaitGroup
+	client       *http.Client
+	disabledFile string
+	file         string
+	name         string
+	status       Status
+	retryAt      time.Time
+	cancel       context.CancelFunc
 }
 
 func New(current, cache string) *Manager {
+	// 关闭标记保存在本机资料库内，独立于系统可清理的下载目录和 WebView 缓存。
+	disabledFile := filepath.Join(cache, "updates", "automatic.disabled")
+	_, prefErr := os.Stat(disabledFile)
 	name := windowsAsset
 	if runtime.GOOS == "android" {
 		// Engine 把 TMPDIR 设为 Android cacheDir，供只读 FileProvider 定向授权。
 		name, cache = androidAsset, os.TempDir()
 	}
-	m := &Manager{client: githubClient(), file: filepath.Join(cache, "updates", name), name: name, status: Status{Current: current}}
+	m := &Manager{
+		client: githubClient(), file: filepath.Join(cache, "updates", name), name: name,
+		disabledFile: disabledFile, status: Status{Current: current, Automatic: errors.Is(prefErr, os.ErrNotExist)},
+	}
 	if version(current) == "" || development.MatchString(current) {
 		m.status.Problem = "开发构建无法比较发布版本，请使用带版本号的安装包"
 	}
@@ -67,6 +75,26 @@ const checkInterval = 6 * time.Hour
 func (m *Manager) Command(ctx context.Context, action, expected string) (Status, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if action == "updatePreference" {
+		// 必须先落盘再应答。Android 在用户切到后台后可能立即结束应用进程。
+		var err error
+		switch expected {
+		case "off":
+			err = fsx.WriteFileAtomic(m.disabledFile, nil, fsx.PrivateFilePerm)
+		case "on":
+			err = os.Remove(m.disabledFile)
+			if errors.Is(err, os.ErrNotExist) {
+				err = nil
+			}
+		default:
+			return Status{}, errors.New("无效的更新偏好")
+		}
+		if err != nil {
+			return Status{}, errors.New("无法保存更新偏好，请检查本机目录的写入权限")
+		}
+		m.status.Automatic = expected == "on"
+		return m.status, nil
+	}
 	if version(m.status.Current) == "" || development.MatchString(m.status.Current) {
 		return m.status, nil
 	}
@@ -78,7 +106,7 @@ func (m *Manager) Command(ctx context.Context, action, expected string) (Status,
 	}
 	switch action {
 	case "updateAuto", "updateCheck":
-		if action == "updateAuto" && time.Now().Before(m.retryAt) {
+		if action == "updateAuto" && (!m.status.Automatic || time.Now().Before(m.retryAt)) {
 			break
 		}
 		m.status.Busy = "check"
@@ -156,7 +184,7 @@ func (m *Manager) check(ctx context.Context, auto bool) {
 		return
 	}
 	m.retryAt = now.Add(checkInterval)
-	m.status = Status{Current: current, CheckedAt: now.UnixMilli(), Target: target, Ready: ready}
+	m.status = Status{Current: current, Automatic: m.status.Automatic, CheckedAt: now.UnixMilli(), Target: target, Ready: ready}
 }
 
 func matches(path string, c *Candidate) bool {
