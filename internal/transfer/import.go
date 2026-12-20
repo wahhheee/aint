@@ -26,13 +26,14 @@ import (
 
 // restore 必须在独占运行时、建立回退副本后调用。只替换业务表，不导入 SQL 或覆盖本机迁移记录。
 // 稿件进入全新的目录，提交后才可见。回滚时可能剩下无引用的内容对象，由常规存储清理回收。
-func (l *Library) restore(ctx context.Context, path string) error {
+func (l *Library) restore(ctx context.Context, path string, keys *keyChange) error {
 	a, err := openArchive(path)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = a.Close() }()
 	var dirs []string
+	var staged bool
 	err = l.db.Tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, "PRAGMA defer_foreign_keys=ON"); err != nil {
 			return err
@@ -67,8 +68,18 @@ func (l *Library) restore(ctx context.Context, path string) error {
 				return err
 			}
 		}
-		return validate(ctx, tx)
+		if err := validate(ctx, tx); err != nil {
+			return err
+		}
+		if err := keys.stage(ctx, tx); err != nil {
+			return err
+		}
+		staged = true
+		return nil
 	})
+	if staged {
+		keys.finish(err == nil)
+	}
 	if err != nil {
 		for _, dir := range dirs {
 			_ = os.RemoveAll(dir)

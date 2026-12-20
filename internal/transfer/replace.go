@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/wahhheee/aint/internal/pkg/ids"
+	"github.com/wahhheee/aint/internal/provider"
 )
 
 func (l *Library) backupDir() string {
@@ -47,6 +48,13 @@ func (l *Library) Previous() (string, error) {
 // Replace 每次导入（包括恢复上次备份）都先完整保存当前数据。
 // 没有足够空间时直接失败。只在事务成功后轮换本包创建的旧副本。
 func (l *Library) Replace(ctx context.Context, path string) error {
+	return l.ReplaceWithKeys(ctx, path, nil, Credentials{})
+}
+
+func (l *Library) ReplaceWithKeys(ctx context.Context, path string, secrets *provider.Secrets, incoming Credentials) error {
+	if secrets == nil && incoming.Count() != 0 {
+		return errors.New("未打开本机密钥文件")
+	}
 	if _, err := Inspect(path); err != nil {
 		return err
 	}
@@ -64,7 +72,11 @@ func (l *Library) Replace(ctx context.Context, path string) error {
 		_ = os.Remove(backup)
 		return fmt.Errorf("无法重新读取本机备份，已取消导入：%w", err)
 	}
-	if err := l.restore(ctx, path); err != nil {
+	keys, err := l.prepareKeys(ctx, secrets, incoming, backup, old)
+	if err == nil {
+		err = l.restore(ctx, path, keys)
+	}
+	if err != nil {
 		_ = snapshot.Close()
 		_ = os.Remove(backup)
 		return err

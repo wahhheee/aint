@@ -163,3 +163,4 @@
 | D-79 | 密码只保护浏览器访问。独立服务和应用开启的服务都按浏览器会话鉴权，宿主经独立处理器直接访问。共享仅在本次运行生效，整库替换时断开。 | `internal/app/web.go`、`internal/server/` |
 | D-80 | 补充 D-78。Android 用户启用共享时由前台服务管理监听，应用退到后台仍允许浏览器操作。服务停止且应用不可见时中断生成，不在进程重建时自动恢复监听或重发请求。 | `platform/android/`、`internal/app/native.go` |
 | D-81 | Windows 使用逐屏 DPI、系统合成边框与工作区像素坐标。标题栏承载前后导航与当前页面的侧栏入口。三个字体族可单独覆盖，仅保存在该电脑的本机配置中。 | `platform/windows/`、`web/src/platform/` |
+| D-82 | 补充 D-77。普通包保持 v1 和无密钥语义。两端通过独立密码加密整份备份，按用户选择携带供应商凭据。旧目录及其 ZIP 须在预览中主动选择迁移凭据。恢复导入前的数据时，本机密钥与回退包单独保管。 | `internal/transfer/encrypted.go`、`internal/transfer/credentials.go` |

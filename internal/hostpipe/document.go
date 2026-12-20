@@ -45,7 +45,7 @@ func (p *pipe) document(ctx context.Context, h header, input *io.PipeReader) (st
 		return p.core.Dirs.Root, nil
 	case "openLogs":
 		return p.core.Dirs.Logs, nil
-	case "backup", "download":
+	case "backup", "backupEncrypted", "download":
 		if h.File == "" {
 			buf := bufio.NewWriterSize(streamWriter{p, h.ID}, 128<<10)
 			d.Output = buf
@@ -54,8 +54,12 @@ func (p *pipe) document(ctx context.Context, h header, input *io.PipeReader) (st
 			}
 			return "ok", buf.Flush()
 		}
-		if !strings.EqualFold(filepath.Ext(h.File), ".zip") || !filepath.IsAbs(h.File) {
-			return "", errors.New("请选择以 .zip 结尾的文件名")
+		ext := ".zip"
+		if h.Action == "backupEncrypted" {
+			ext = ".age"
+		}
+		if !strings.EqualFold(filepath.Ext(h.File), ext) || !filepath.IsAbs(h.File) {
+			return "", errors.New("请选择以 " + ext + " 结尾的文件名")
 		}
 		err := fsx.WriteAtomic(h.File, fsx.PrivateFilePerm, func(dst io.Writer) error {
 			d.Output = dst

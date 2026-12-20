@@ -24,7 +24,7 @@ internal class LegacyTree(private val resolver: ContentResolver, private val tre
     fun write(out: OutputStream) {
         try {
             val root = DocumentsContract.getTreeDocumentId(tree)
-            // 不在共享存储创建压缩包。跳过访问密钥、日志、缓存和历史备份，空的稿件目录也要保留。
+            // 仅交给本机核心筛选模型凭据，不在共享存储创建压缩包。
             ZipOutputStream(out).use { zip ->
                 zip.setLevel(Deflater.BEST_SPEED)
                 visit(zip, root, "", 0)
@@ -45,7 +45,7 @@ internal class LegacyTree(private val resolver: ContentResolver, private val tre
             ) throw IOException()
             while (it.moveToNext()) {
                 val name = it.getString(1) ?: throw IOException()
-                if (root && name != "aint.db" && name != "aint.db-wal" && name != "blobs" && name != "drafts") continue
+                if (root && name !in setOf("aint.db", "aint.db-wal", "secrets.json", "blobs", "drafts")) continue
                 if (++count > 200_000 || name.isEmpty() || name == "." || name == ".." ||
                     name.any { c -> c == '/' || c == '\\' || c == ':' || c == '\u0000' }
                 ) throw IOException()

@@ -81,7 +81,7 @@ internal class Engine private constructor(private val process: Process, private 
         }
         try {
             val ready = read().header
-            if (ready.optString("kind") != "ready" || ready.optString("value") != "4") {
+            if (ready.optString("kind") != "ready" || ready.optString("value") != "5") {
                 throw IOException("应用与核心的协议版本不同")
             }
         } catch (ex: Exception) {

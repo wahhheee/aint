@@ -29,13 +29,15 @@ const (
 )
 
 type Summary struct {
-	CreatedAt     int64  `json:"created_at"`
-	ExpandedBytes uint64 `json:"expanded_bytes"`
-	Works         int    `json:"works"`
-	Saves         int    `json:"saves"`
-	Nodes         int    `json:"nodes"`
-	Drafts        int    `json:"drafts"`
-	Providers     int    `json:"providers"`
+	Keys          Credentials `json:"-"`
+	InvalidKeys   bool        `json:"invalid_keys,omitzero"`
+	CreatedAt     int64       `json:"created_at"`
+	ExpandedBytes uint64      `json:"expanded_bytes"`
+	Works         int         `json:"works"`
+	Saves         int         `json:"saves"`
+	Nodes         int         `json:"nodes"`
+	Drafts        int         `json:"drafts"`
+	Providers     int         `json:"providers"`
 }
 
 type manifest struct {

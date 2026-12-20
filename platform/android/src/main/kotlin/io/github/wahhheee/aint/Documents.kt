@@ -16,9 +16,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-internal fun backupName(): String {
+internal fun backupName(encrypted: Boolean = false): String {
     val now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-    return "AINT-$now.aint.zip"
+    return "AINT-$now.aint." + if (encrypted) "age" else "zip"
 }
 
 // 只在打开外部提供方的流时转换异常。部分网盘以运行时异常报告不支持的模式或已失效的文档。
@@ -45,6 +45,9 @@ internal class Documents(
     private val create = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {
         selected(it)
     }
+    private val encrypted = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
+        selected(it)
+    }
     private val open = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { selected(it) }
     private val tree = activity.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { selected(it) }
 
@@ -60,6 +63,7 @@ internal class Documents(
         try {
             when (request.action) {
                 "backup" -> create.launch(backupName())
+                "backupEncrypted" -> encrypted.launch(backupName(encrypted = true))
                 "download" -> {
                     val name = request.value.substringBefore('/').takeIf { it.matches(Regex("[A-Za-z0-9._-]{1,120}")) }
                     create.launch((name ?: "AINT") + ".zip")

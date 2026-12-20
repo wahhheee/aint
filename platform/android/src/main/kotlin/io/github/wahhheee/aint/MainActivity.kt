@@ -223,7 +223,8 @@ class MainActivity : ComponentActivity() {
                 frame.removeView(progress)
                 web?.requestFocus()
             }
-            "preview", "previewFolder", "backup", "download", "restore", "discard", "rollback" -> documents.handle(message)
+            "preview", "previewFolder", "backup", "backupEncrypted", "unlock", "download",
+            "restore", "discard", "rollback" -> documents.handle(message)
             "localNetwork", "webStatus", "startWeb", "stopWeb" -> network.handle(message)
             "updateAuto", "updateStatus", "updateCheck", "updateDownload", "updateCancel", "updateInstall", "updatePreference" ->
                 updates.handle(message)

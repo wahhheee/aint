@@ -80,6 +80,8 @@ type Action =
   | 'stopWeb'
   | 'fonts'
   | 'backup'
+  | 'backupEncrypted'
+  | 'unlock'
   | 'preview'
   | 'previewFolder'
   | 'restore'

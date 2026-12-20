@@ -93,7 +93,7 @@ func (p *pipe) send(h header, data []byte) error {
 func Serve(core *app.Native, in io.Reader, out io.Writer) error {
 	p := &pipe{core: core, endpoint: native.New(http.HandlerFunc(core.ServeUI)), out: out}
 	p.updates = update.New(buildinfo.Version, core.Dirs.Cache)
-	if err := p.send(header{Kind: "ready", Value: "4"}, nil); err != nil {
+	if err := p.send(header{Kind: "ready", Value: "5"}, nil); err != nil {
 		return err
 	}
 	ctx, cancel := context.WithCancel(context.Background())

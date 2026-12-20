@@ -40,7 +40,7 @@ public partial class MainWindow
                 var picker = new OpenFolderDialog { Title = "选择包含 work.yaml 的作品文件夹" };
                 return picker.ShowDialog(this) == true ? picker.FolderName : "";
             case "preview":
-                var open = new OpenFileDialog { Title = "选择 AINT 数据包或旧版数据 ZIP", Filter = "AINT 数据包和旧版 ZIP|*.zip" };
+                var open = new OpenFileDialog { Title = "选择 AINT 数据包或旧版数据 ZIP", Filter = "AINT 数据包和旧版 ZIP|*.zip;*.age" };
                 if (open.ShowDialog(this) != true) return "";
                 request = request with { File = open.FileName };
                 break;
@@ -49,21 +49,23 @@ public partial class MainWindow
                 if (legacy.ShowDialog(this) != true) return "";
                 request = request with { File = legacy.FolderName };
                 break;
-            case "backup" or "download":
-                bool backup = command.Action == "backup";
+            case "backup" or "backupEncrypted" or "download":
+                bool backup = command.Action != "download";
+                bool encrypted = command.Action == "backupEncrypted";
+                string extension = encrypted ? ".age" : ".zip";
                 var save = new SaveFileDialog
                 {
                     Title = backup ? "导出 AINT 数据" : "导出作品版本",
-                    Filter = "ZIP 压缩包|*.zip",
-                    FileName = backup ? $"AINT-{DateTime.Now:yyyyMMdd-HHmmss}.aint.zip" : "AINT-作品.zip",
-                    DefaultExt = ".zip",
+                    Filter = encrypted ? "AINT 加密备份|*.age" : "ZIP 压缩包|*.zip",
+                    FileName = backup ? $"AINT-{DateTime.Now:yyyyMMdd-HHmmss}.aint{extension}" : "AINT-作品.zip",
+                    DefaultExt = extension,
                     AddExtension = true,
                     OverwritePrompt = true
                 };
                 if (save.ShowDialog(this) != true) return "";
                 request = request with { File = save.FileName };
                 break;
-            case "restore" or "discard" or "rollback": break;
+            case "unlock" or "restore" or "discard" or "rollback": break;
             default: throw new ArgumentException("未知的文件操作");
         }
         return (await client!.RequestAsync(request)).Header.Value ?? "";

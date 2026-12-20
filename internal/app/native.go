@@ -36,7 +36,7 @@ type Native struct {
 	cancel    context.CancelFunc
 	streams   sync.WaitGroup
 	documents sync.Mutex
-	pending   string
+	pending   preview // 仅在持有 documents 锁时访问。
 }
 
 func OpenNative(ctx context.Context, opts Options) (*Native, error) {

@@ -14,7 +14,7 @@ import (
 //	aint-data/
 //	├── aint.db           SQLite（WAL）：作品、存档、全部设置
 //	├── blobs/            大于 64 KiB 的 blob
-//	├── secrets.json      API Key 与访问密码哈希（永不导出）
+//	├── secrets.json      模型凭据与本机授权（文件本身不导出）
 //	├── backup/           结构迁移前的自动备份（最近 3 份）
 //	├── cache/derived/    图片派生缓存（可随时删除）
 //	├── tmp/              临时文件：imports/ 是导入暂存（启动时清空）

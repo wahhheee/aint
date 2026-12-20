@@ -35,7 +35,7 @@ aint-cli.exe                               libaint.so（独立 PIE 可执行文�
 
 - `app.wire` 是装配入口。窗口进程不打开 SQLite，核心不弹对话框。本机请求通过 `ServeUI` 调用 `server.NewNative`，默认不监听端口。浏览器使用 `server.New`，入口可以是独立的 `serve` 进程或应用内按需启动的服务。两个入口保持相同的业务请求、错误和 SSE 事件格式。
 - `https://aint.invalid/app` 及其子路径统一指向嵌入的入口文档。子路径由 React Router 解释，应用内跳转使用 `Link` 和 `navigate`。资源路径从源地址根目录起算。`internal/native/endpoint.go` 仅放行构建资源、图标、允许的图片字体和稿件预览。外部页面、素材和任意 API 不能取得页面消息端口。本机连接不创建登录会话，也不向页面传递密钥。
-- 父进程使用标准输入输出独占管道。每帧以两个小端 uint32 指明 UTF-8 JSON 头及二进制负载长度，头部至多 256 KiB，单帧数据至多 256 MiB。诊断写标准错误。核心以 `ready` 和协议版本 `4` 握手。`attach` 绑定新文档并取消旧文档订阅，`page` 区分文档，`id` 区分并行请求。`detach` 和 EOF 负责收尾。协议改动同时检查 [Go](../internal/hostpipe/pipe.go)、[C#](../platform/windows/CoreClient.cs) 与 [Kotlin](../platform/android/src/main/kotlin/io/github/wahhheee/aint/Engine.kt)，不兼容变化递增握手版本。
+- 父进程使用标准输入输出独占管道。每帧以两个小端 uint32 指明 UTF-8 JSON 头及二进制负载长度，头部至多 256 KiB，单帧数据至多 256 MiB。诊断写标准错误。核心以 `ready` 和协议版本 `5` 握手。`attach` 绑定新文档并取消旧文档订阅，`page` 区分文档，`id` 区分并行请求。`detach` 和 EOF 负责收尾。协议改动同时检查 [Go](../internal/hostpipe/pipe.go)、[C#](../platform/windows/CoreClient.cs) 与 [Kotlin](../platform/android/src/main/kotlin/io/github/wahhheee/aint/Engine.kt)，不兼容变化递增握手版本。
 - 页面按前缀将业务请求 `!` 和宿主命令 `@` 分开。普通 API 和事件使用 [Channel](../internal/native/channel.go)，上传按确认分块，取消传递到请求上下文。媒体直接传二进制。Android 对大于 2 MiB 的素材使用打开后即取消目录项的临时文件，关闭读端时释放空间。
 - 文件操作由宿主向用户显示系统选择器。Windows 传选择结果给核心，Android 只把系统授予的 `content://` 流分块转发。页面只能请求已列明的操作，不得指定系统导出路径。Android 的原生备份页复用同一条导出通路。
 - Android 导出只写入 [CreateDocument 新建的文件](https://developer.android.com/training/data-storage/shared/documents-files#create-file)。不同[文档提供方的写入模式](https://developer.android.com/reference/android/content/ContentResolver)有差异。默认 `w` 可用于空文件，不能假定会截断旧内容。写入失败后请重新选择位置，不要重用可能已部分写入的目标。
@@ -83,18 +83,25 @@ WPF 绘制圆角图标、前后导航、侧栏和系统按钮。标题栏根据�
 
 `.aint.zip` 是跨平台交换格式。它保留存档、所有分支、各节点的原作品版本、状态、记忆、上传图片、用量、模型配置、托管稿件和试玩。导入会整库替换，不能用于多设备增量同步。已有旧版目录或普通 ZIP 时见[直接导入旧版数据](usage.md#直接导入旧版-aint-data)。
 
+### 加密备份
+
+- `backup` 始终写普通包。`backupEncrypted` 接收 `{password, include_keys}`，用 [age](https://pkg.go.dev/filippo.io/age) 的 scrypt 口令模式流式写出 `.aint.age`，两端工作因子均为 17，读取时也限制上限。密码不写入配置、日志、文件名或系统选择器。Android 应急备份和 CLI 仍使用普通包。
+- [加密内容](../internal/transfer/encrypted.go)从四字节大端长度开始，随后是至多 8 MiB 的 UTF-8 JSON 头和普通 v1 ZIP。头部为 `format=aint-backup`、`version=1` 和按供应商 ID 索引的 `keys`。只导出本机正在引用的 `provider:` 凭据，排除环境变量、设备授权、回退凭据和孤立条目。原密钥引用不会跨设备复用。
+- `preview` 按文件内容识别。加密包先返回 `locked` 和临时确认号。`unlock` 接收 `{token, password}`，必须验证到流末尾并检查内层 ZIP 才签发新确认号。密码错误可重试。页面只能得到数量 `key_count` 和普通预览摘要。`restore` 接收 `{token, include_keys}`，旧的纯确认号仍按跳过密钥处理。`discard`、更换文件、恢复和退出清理暂存。
+- [密钥切换](../internal/transfer/credentials.go)在导入事务内核对供应商 ID、协议、地址、请求头和选项，先原子写入新引用再提交数据库。失败时撤销新引用，成功后回收旧引用。回退 ZIP 仍是普通包，对应的凭据保留在本机 `secrets.json`，仅 `rollback` 可以关联。即使外部文件同名，也不能借用这些凭据。
+
 ### 旧版目录与普通 ZIP
 
 - `previewFolder` 在 Windows 由系统选择器提供绝对路径。核心拒绝当前资料库，检查已有实例锁，并在复制前后核对数据库和 WAL 的文件信息。页面不能自行指定路径。
 - Android 使用[系统目录选择器](https://developer.android.com/training/data-storage/shared/documents-files#grant-access-directory)。[LegacyTree](../platform/android/src/main/kotlin/io/github/wahhheee/aint/LegacyTree.kt) 按目录查询文档，把必要文件打成 ZIP 流交给现有 `preview` 通道。不持久化 URI 授权，不把系统路径传给 Go。读取中断时由尾帧标记失败。
-- [旧库转换](../internal/transfer/legacy.go)识别 ZIP 根部或一层目录内的 `aint.db`。只复制主库、`aint.db-wal`、`blobs` 和 `drafts`。在应用私有副本上核对[结构与完整性](../internal/store/snapshot.go)，应用内置迁移脚本，再生成标准数据包。`legacy: true` 告知页面显示迁移提示。下次启动会清理中断时遗留的副本。
+- [旧库转换](../internal/transfer/legacy.go)识别 ZIP 根部或一层目录内的 `aint.db`。复制主库、`aint.db-wal`、`blobs` 和 `drafts`，在应用私有副本上核对[结构与完整性](../internal/store/snapshot.go)，应用内置迁移脚本，再生成标准数据包。同级 `secrets.json` 单独在内存中解析，损坏时提示并允许继续迁移作品。`legacy: true` 让界面默认关闭凭据导入。下次启动会清理中断时遗留的副本。
 
 ### 标准数据包与替换
 
 1. [格式清单](../internal/transfer/format.go)定义 `format=aint`、`version=1`、表的固定列顺序及上限。`tables/*.jsonl` 每行是一组列值，`blobs/` 按内容哈希存放，`drafts/` 使用包内序号和相对路径。清单记录表行数、SHA-256 和稿件文件信息。稿件的摘要包含作品 ID、相对路径、目录标记与每个文件的 SHA-256。初版 v1 包未提供稿件摘要时仍核对 ZIP 文件大小与 CRC。总展开量限 8 GiB，条目数限 20 万。校验可发现内容损坏，无法证明来源可信。
 2. 确认前把用户选中的流固定在本机私有临时目录。预览显示清单摘要，完整校验在导入时执行。页面只拿到单次确认号。导入要求运行时空闲，独占期间旧请求不会排队执行到新库。
 3. [替换流程](../internal/transfer/replace.go)会先写入当前资料库的便携备份。备份失败则取消操作。写事务中按表依赖恢复，依次检查哈希、行数、外键、存档树、内容引用和设置。没有执行导入包中任意 SQL 的入口。稿件写进新建目录。提交后重新装配服务，清理旧连接和事件游标。失败回到原库。只在成功后轮换到最新一份自动备份，恢复上一次备份也遵循同样的替换流程。
-4. 不携带 `secrets.json`、旧供应商密钥引用、浏览器监听范围、外部目录链接、缓存或设备授权。导入时为供应商分配新的密钥引用，防止其他设备的同名条目拿到本机密钥。用户需核对服务地址后重新填写密钥。自定义服务地址和额外请求头仍是配置的一部分。包未加密，不能用整库备份分享作品。
+4. 普通 ZIP 不携带 `secrets.json`、旧供应商密钥引用、浏览器监听范围、外部目录链接、缓存或设备授权。导入时为供应商分配新的密钥引用，防止其他设备的同名条目拿到本机密钥。未导入凭据时需核对服务地址后重新填写。自定义服务地址和额外请求头仍是配置的一部分，不能用整库备份分享作品。
 5. 托管稿件在本机使用 `drafts/work-数字` 目录。读取旧的绝对路径时以当前数据根目录定位托管副本。导入后仅回收与备份逐项一致的原托管文件，发现额外内容或符号链接时保留目录。开发目录始终由作者管理。
 
 ### 修改格式时

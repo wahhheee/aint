@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/wahhheee/aint/internal/provider"
 	"github.com/wahhheee/aint/internal/save"
 	"github.com/wahhheee/aint/internal/store"
 )
@@ -57,7 +58,7 @@ func TestLegacySnapshots(t *testing.T) {
 			}
 			summary, legacy, err := PrepareImport(ctx, out, folder)
 			check(t, err)
-			if !legacy || summary.Saves != 1 || summary.Drafts != 1 {
+			if !legacy || summary.Saves != 1 || summary.Drafts != 1 || !summary.InvalidKeys || summary.Keys.Count() != 0 {
 				t.Fatalf("预览错误 %+v", summary)
 			}
 			to := empty(t)
@@ -82,6 +83,56 @@ func TestLegacySnapshots(t *testing.T) {
 			check(t, err)
 			if !bytes.Equal(before, after) {
 				t.Fatal("迁移改变了原库")
+			}
+		})
+	}
+}
+
+func TestLegacyKeySelection(t *testing.T) {
+	ctx := t.Context()
+	from := empty(t)
+	check(t, from.db.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO providers(id,name,protocol,base_url,secret_ref,created_at) VALUES
+			('p','旧模型','anthropic','https://example.invalid','provider:previous',1),
+			('env','外部','anthropic','https://example.invalid','env:TEST_TRANSFER',1),
+			('other','非模型授权','anthropic','https://example.invalid','github_token',1)`)
+		return err
+	}))
+	t.Setenv("TEST_TRANSFER", "env-value")
+	check(t, os.WriteFile(filepath.Join(from.root, "secrets.json"), []byte(`{"provider:previous":"legacy-key","github_token":"private","provider:unused":"unused"}`), 0o600))
+	for _, mode := range []string{"文件夹", "ZIP"} {
+		t.Run(mode, func(t *testing.T) {
+			out := filepath.Join(t.TempDir(), "import.zip")
+			folder := from.root
+			if mode == "ZIP" {
+				legacyZip(t, out, from.root, "aint-data/")
+				folder = ""
+			}
+			s, legacy, err := PrepareImport(ctx, out, folder)
+			check(t, err)
+			if !legacy || s.Keys.Count() != 1 || s.InvalidKeys {
+				t.Fatal("应只提供在用模型凭据")
+			}
+			to := empty(t)
+			keys, err := provider.OpenSecrets(filepath.Join(to.root, "secrets.json"))
+			check(t, err)
+			check(t, keys.Set("provider:p", "old-target"))
+			check(t, to.ReplaceWithKeys(ctx, out, keys, Credentials{}))
+			readKey := func() string {
+				var ref string
+				check(t, to.db.Read().QueryRowContext(ctx, "SELECT secret_ref FROM providers WHERE id='p'").Scan(&ref))
+				return keys.ModelKey(ref)
+			}
+			if readKey() != "" {
+				t.Fatal("跳过凭据时绑定了来源或目标设备的密钥")
+			}
+			check(t, to.ReplaceWithKeys(ctx, out, keys, s.Keys))
+			if readKey() != "legacy-key" {
+				t.Fatal("未恢复旧库密钥")
+			}
+			s.Keys.entries["p"] = credential{Binding: "different", Value: "untrusted"}
+			if err = to.ReplaceWithKeys(ctx, out, keys, s.Keys); err == nil || readKey() != "legacy-key" {
+				t.Fatal("凭据与配置不匹配时应保留原库和原密钥")
 			}
 		})
 	}

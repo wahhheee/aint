@@ -16,7 +16,7 @@ import (
 	"github.com/wahhheee/aint/internal/transfer"
 )
 
-// Document 的流只能由系统文件选择器提供。网页只能交回一次性确认号或作品版本标识。
+// Document 的路径和流只能由系统文件选择器提供。页面传入的密码只在当前操作中使用。
 type Document struct {
 	Action string
 	Value  string
@@ -26,15 +26,25 @@ type Document struct {
 }
 
 type preview struct {
-	Token   string           `json:"token"`
-	Summary transfer.Summary `json:"summary"`
-	Legacy  bool             `json:"legacy,omitzero"`
+	Token     string           `json:"token"`
+	Summary   transfer.Summary `json:"summary"`
+	Legacy    bool             `json:"legacy,omitzero"`
+	Locked    bool             `json:"locked,omitzero"`
+	Encrypted bool             `json:"encrypted,omitzero"`
+	KeyCount  int              `json:"key_count"`
+}
+
+type transferOptions struct {
+	Token       string `json:"token"`
+	Password    string `json:"password"`
+	IncludeKeys bool   `json:"include_keys"`
 }
 
 func (n *Native) stagingPath() string { return filepath.Join(n.Dirs.Tmp, "pending.aint.zip") }
 
 func (n *Native) clearStaging() {
 	_ = os.Remove(n.stagingPath())
+	_ = os.Remove(n.stagingPath() + ".age")
 	_ = os.RemoveAll(n.stagingPath() + ".legacy")
 	// 系统在复制过程中终止进程时，WriteAtomic 的清理回调可能没有执行。
 	files, _ := os.ReadDir(n.Dirs.Tmp)
@@ -43,7 +53,7 @@ func (n *Native) clearStaging() {
 			_ = os.Remove(filepath.Join(n.Dirs.Tmp, file.Name()))
 		}
 	}
-	n.pending = ""
+	n.pending = preview{}
 }
 
 // 浏览器上传会在读取正文期间占用资料库。给普通操作留出完成时间，慢连接不能让
@@ -79,22 +89,36 @@ func (n *Native) Document(ctx context.Context, d Document) (string, error) {
 		return "", err
 	}
 	if d.Action == "discard" {
-		if d.Value == n.pending {
+		if d.Value == n.pending.Token {
 			n.clearStaging()
 		}
 		return "", nil
 	}
 
-	if d.Action == "restore" {
-		if d.Value == "" || d.Value != n.pending {
+	var options transferOptions
+	switch d.Action {
+	case "restore", "unlock", "backupEncrypted":
+		if d.Action == "restore" && ids.Valid(d.Value) {
+			options.Token = d.Value
+		} else if jsonx.Unmarshal([]byte(d.Value), &options) != nil {
+			return "", errors.New("无效的备份参数")
+		}
+	}
+	if d.Action == "restore" || d.Action == "unlock" {
+		if options.Token == "" || options.Token != n.pending.Token || n.pending.Locked != (d.Action == "unlock") {
 			return "", errors.New("预览已失效，请重新选择数据包")
+		}
+	}
+	if d.Action == "restore" {
+		if options.IncludeKeys && n.pending.KeyCount == 0 {
+			return "", errors.New("预览中没有可导入的密钥")
 		}
 		// 先断开网络，再等在途调用退出。慢速上传和事件订阅不能阻止恢复或跨到新库。
 		n.StopWeb()
 	}
 	// 文件选择和预览不影响读取。导入和导出独占业务请求，避免稿件与数据库来自两个时刻。
 	switch d.Action {
-	case "backup":
+	case "backup", "backupEncrypted":
 		if err := n.lockForExport(ctx); err != nil {
 			return "", err
 		}
@@ -111,12 +135,19 @@ func (n *Native) Document(ctx context.Context, d Document) (string, error) {
 	}
 	lib := transfer.New(n.db)
 	switch d.Action {
-	case "backup":
+	case "backup", "backupEncrypted":
 		if d.Output == nil {
 			return "", errors.New("未选择导出位置")
 		}
 		if err := n.svc.api.Runtime.RequireIdle(); err != nil {
 			return "", err
+		}
+		if d.Action == "backupEncrypted" {
+			keys := n.svc.api.Secrets
+			if !options.IncludeKeys {
+				keys = nil
+			}
+			return "ok", lib.WriteEncrypted(ctx, d.Output, options.Password, keys)
 		}
 		return "ok", lib.Write(ctx, d.Output)
 	case "download":
@@ -135,7 +166,7 @@ func (n *Native) Document(ctx context.Context, d Document) (string, error) {
 			return "", err
 		}
 		defer f.Close()
-		return n.preview(ctx, f, "")
+		return n.preview(ctx, f, "", transfer.PreviousCredentials(n.svc.api.Secrets, path))
 	case "previewFolder":
 		if n.Sandboxed() || !filepath.IsAbs(d.Folder) {
 			return "", errors.New("请使用系统文件夹选择器")
@@ -147,12 +178,20 @@ func (n *Native) Document(ctx context.Context, d Document) (string, error) {
 		if lock != nil {
 			defer func() { _ = lock.Close() }()
 		}
-		return n.preview(ctx, nil, d.Folder)
+		return n.preview(ctx, nil, d.Folder, transfer.Credentials{})
 	case "preview":
 		if d.Input == nil {
 			return "", errors.New("未选择数据包")
 		}
-		return n.preview(ctx, d.Input, "")
+		return n.preview(ctx, d.Input, "", transfer.Credentials{})
+	case "unlock":
+		path := n.stagingPath()
+		s, err := transfer.Unlock(ctx, path+".age", path, options.Password)
+		if err != nil {
+			return "", err
+		}
+		_ = os.Remove(path + ".age")
+		return n.prepare(preview{Summary: s, Encrypted: true}), nil
 	case "restore":
 		// 确认号只使用一次，包括当前存在生成任务、无法取得独占访问权的情况。
 		defer n.clearStaging()
@@ -161,9 +200,14 @@ func (n *Native) Document(ctx context.Context, d Document) (string, error) {
 		}
 		// 完成后重建运行时，丢弃旧模型连接、作品编译缓存、事件游标和存档会话。
 		// 即使恢复失败，也应重新打开原有数据库。
+		secrets := n.svc.api.Secrets
+		var keys transfer.Credentials
+		if options.IncludeKeys {
+			keys = n.pending.Summary.Keys
+		}
 		err := n.stop()
 		if err == nil {
-			err = lib.Replace(ctx, n.stagingPath())
+			err = lib.ReplaceWithKeys(ctx, n.stagingPath(), secrets, keys)
 		}
 		if startErr := n.start(); startErr != nil {
 			return "", errors.Join(err, fmt.Errorf("重新打开数据库失败，请重启应用：%w", startErr))
@@ -175,16 +219,16 @@ func (n *Native) Document(ctx context.Context, d Document) (string, error) {
 }
 
 // preview 在应用私有目录固定选中的内容，确认时不重新打开可能变化的系统文档。
-func (n *Native) preview(ctx context.Context, src io.Reader, folder string) (string, error) {
+func (n *Native) preview(ctx context.Context, src io.Reader, folder string, previous transfer.Credentials) (string, error) {
 	n.clearStaging()
 	path := n.stagingPath()
 	if src != nil {
 		err := fsx.WriteAtomic(path, fsx.PrivateFilePerm, func(w io.Writer) error {
-			size, err := io.Copy(w, io.LimitReader(src, transfer.MaxFileSize+1))
+			size, err := io.Copy(w, io.LimitReader(src, transfer.MaxInputSize+1))
 			if err != nil {
 				return err
 			}
-			if size > transfer.MaxFileSize {
+			if size > transfer.MaxInputSize {
 				return errors.New("数据包过大")
 			}
 			return ctx.Err()
@@ -192,14 +236,34 @@ func (n *Native) preview(ctx context.Context, src io.Reader, folder string) (str
 		if err != nil {
 			return "", err
 		}
+		encrypted, err := transfer.Encrypted(path)
+		if err == nil && encrypted {
+			err = os.Rename(path, path+".age")
+		}
+		if err != nil {
+			n.clearStaging()
+			return "", err
+		}
+		if encrypted {
+			return n.prepare(preview{Locked: true, Encrypted: true}), nil
+		}
 	}
 	s, legacy, err := transfer.PrepareImport(ctx, path, folder)
 	if err != nil {
 		n.clearStaging()
 		return "", err
 	}
-	n.pending = ids.New()
-	return string(jsonx.MustMarshal(preview{Token: n.pending, Summary: s, Legacy: legacy})), nil
+	if previous.Count() > 0 && !legacy {
+		s.Keys = previous
+	}
+	return n.prepare(preview{Summary: s, Legacy: legacy}), nil
+}
+
+func (n *Native) prepare(p preview) string {
+	p.Token = ids.New()
+	p.KeyCount = p.Summary.Keys.Count()
+	n.pending = p
+	return string(jsonx.MustMarshal(p))
 }
 
 // 只尝试锁定已存在的锁文件。老版本可能没有锁文件，不能为此修改所选目录。

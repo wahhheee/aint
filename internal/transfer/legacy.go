@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/wahhheee/aint/internal/pkg/fsx"
+	"github.com/wahhheee/aint/internal/pkg/jsonx"
 	"github.com/wahhheee/aint/internal/pkg/zipx"
 	"github.com/wahhheee/aint/internal/store"
 	"github.com/wahhheee/aint/internal/work"
@@ -70,14 +71,16 @@ func PrepareImport(ctx context.Context, staged, folder string) (Summary, bool, e
 	} else if err = s.copyFolder(ctx, folder); err != nil {
 		return Summary{}, false, err
 	}
-	if err = convertSnapshot(ctx, dir, staged); err != nil {
+	if err = s.convertSnapshot(ctx, dir, staged); err != nil {
 		return Summary{}, false, fmt.Errorf("无法迁移旧版数据，请确认旧程序已退出且文件完整：%w", err)
 	}
 	summary, err := Inspect(staged)
+	summary.Keys = s.keys
+	summary.InvalidKeys = s.invalid
 	return summary, true, err
 }
 
-func convertSnapshot(ctx context.Context, dir, staged string) error {
+func (s *snapshot) convertSnapshot(ctx context.Context, dir, staged string) error {
 	db, err := store.Open(ctx, filepath.Join(dir, "aint.db"))
 	if err != nil {
 		return err
@@ -86,21 +89,30 @@ func convertSnapshot(ctx context.Context, dir, staged string) error {
 	if err := db.UpgradeSnapshot(ctx); err != nil {
 		return err
 	}
+	if len(s.local) > 0 {
+		s.keys, _, err = collectCredentials(ctx, db.Read(), func(ref string) string { return s.local[ref] })
+		if err != nil {
+			return err
+		}
+	}
 	return New(db).Export(ctx, staged)
 }
 
 type snapshot struct {
-	dst   *os.Root
-	left  int64
-	count int
-	buf   []byte
+	local   map[string]string
+	invalid bool
+	keys    Credentials
+	dst     *os.Root
+	left    int64
+	count   int
+	buf     []byte
 }
 
-// secrets.json、旧备份、日志、缓存和派生的共享内存文件都不参与迁移。
+// 旧备份、日志、缓存和派生的共享内存文件都不参与迁移。
 // WAL 中可能有最后一次已经提交但还没有写回主库的存档。
 func needed(name string) bool {
 	head, _, _ := strings.Cut(name, "/")
-	return name == "aint.db" || name == "aint.db-wal" || head == "blobs" || head == "drafts"
+	return name == "aint.db" || name == "aint.db-wal" || name == "secrets.json" || head == "blobs" || head == "drafts"
 }
 
 func (s *snapshot) copyFolder(ctx context.Context, folder string) error {
@@ -200,6 +212,25 @@ func (s *snapshot) copyEntry(ctx context.Context, name string, info fs.FileInfo,
 	s.count++
 	if s.count > maxEntries || strings.Count(name, "/") > work.DefaultLimits.MaxDepth+2 {
 		return errors.New("旧版数据的文件过多或目录过深")
+	}
+	if name == "secrets.json" {
+		// 损坏或重复的密钥文件不影响作品恢复。只在内存中解析，预览时由用户选择。
+		if s.local != nil || s.invalid || !info.Mode().IsRegular() || info.Size() < 1 || info.Size() > maxCredentials {
+			s.invalid = true
+			s.local = nil
+			return nil
+		}
+		r, err := open()
+		if err == nil {
+			defer func() { _ = r.Close() }()
+			b, readErr := io.ReadAll(io.LimitReader(r, maxCredentials+1))
+			if readErr == nil && int64(len(b)) == info.Size() && jsonx.Unmarshal(b, &s.local) == nil && s.local != nil {
+				return nil
+			}
+		}
+		s.invalid = true
+		s.local = nil
+		return nil
 	}
 	local, err := filepath.Localize(name)
 	if err != nil || strings.ContainsAny(name, ":\\\x00") {
