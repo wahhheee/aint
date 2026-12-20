@@ -6,9 +6,6 @@ import (
 	"io"
 	"math"
 	"strings"
-	"unicode/utf8"
-
-	"golang.org/x/text/encoding/simplifiedchinese"
 
 	"github.com/wahhheee/aint/internal/pkg/errs"
 	"github.com/wahhheee/aint/internal/pkg/zipx"
@@ -46,9 +43,9 @@ func fromZip(r io.ReaderAt, size int64, lim Limits, subdir *string) (*FileSet, e
 	files := make([]srcFile, 0, len(zr.File))
 	archiveRoot := ""
 	for _, f := range zr.File {
-		name, err := zipName(f)
+		name, err := zipx.Name(f)
 		if err != nil {
-			return nil, err
+			return nil, rejectf("%s", err)
 		}
 		if f.Flags&0x1 != 0 {
 			return nil, rejectf("不支持加密的 zip 包：%s", name)
@@ -95,19 +92,6 @@ func fromZip(r io.ReaderAt, size int64, lim Limits, subdir *string) (*FileSet, e
 		})
 	}
 	return collect(files, lim)
-}
-
-// zipName 返回条目名。没有 UTF-8 标记、且不是合法 UTF-8 的名称按 GB18030 解码——
-// 中文 Windows 自带的"压缩文件夹"及一些旧工具用 GBK 写文件名。
-func zipName(f *zip.File) (string, error) {
-	if utf8.ValidString(f.Name) || !f.NonUTF8 {
-		return f.Name, nil
-	}
-	name, err := simplifiedchinese.GB18030.NewDecoder().String(f.Name)
-	if err != nil || !utf8.ValidString(name) {
-		return "", rejectf("zip 中的文件名编码无法识别：%q（请用支持 UTF-8 文件名的工具重新打包）", f.Name)
-	}
-	return name, nil
 }
 
 func clampInt64(u uint64) int64 {

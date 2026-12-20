@@ -145,7 +145,7 @@ func (a *archive) read(name string, limit int64) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(r, limit+1))
 }
 
-func openArchive(path string) (*archive, error) {
+func openZIP(path string) (*archive, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -162,9 +162,20 @@ func openArchive(path string) (*archive, error) {
 	r, err := zip.NewReader(file, stat.Size())
 	if err != nil {
 		_ = file.Close()
-		return nil, errors.New("无法打开 AINT 数据包，请选择完整的 .aint.zip 文件")
+		return nil, errors.New("无法打开 ZIP，请选择完整的 .aint.zip 数据包或旧版 aint-data 压缩包")
 	}
-	a := &archive{Reader: r, Closer: file, files: make(map[string]*zip.File)}
+	if len(r.File) > maxEntries {
+		_ = file.Close()
+		return nil, errors.New("数据包条目过多")
+	}
+	return &archive{Reader: r, Closer: file, files: make(map[string]*zip.File)}, nil
+}
+
+func openArchive(path string) (*archive, error) {
+	a, err := openZIP(path)
+	if err != nil {
+		return nil, err
+	}
 	if err := a.inspect(); err != nil {
 		_ = a.Close()
 		return nil, err
@@ -173,9 +184,6 @@ func openArchive(path string) (*archive, error) {
 }
 
 func (a *archive) inspect() error {
-	if len(a.File) > maxEntries {
-		return errors.New("数据包条目过多")
-	}
 	for _, f := range a.File {
 		if !fs.ValidPath(f.Name) || strings.ContainsAny(f.Name, "\\:\x00") || !f.Mode().IsRegular() || a.files[f.Name] != nil {
 			return errors.New("数据包包含重复或无效的文件名")

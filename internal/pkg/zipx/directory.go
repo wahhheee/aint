@@ -2,11 +2,30 @@
 package zipx
 
 import (
+	"archive/zip"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"math"
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding/simplifiedchinese"
 )
+
+// Name 兼容中文 Windows 旧版压缩工具使用的 GBK 文件名。调用方仍须验证路径和文件类型。
+func Name(f *zip.File) (string, error) {
+	if utf8.ValidString(f.Name) {
+		return f.Name, nil
+	}
+	if f.NonUTF8 {
+		name, err := simplifiedchinese.GB18030.NewDecoder().String(f.Name)
+		if err == nil && utf8.ValidString(name) {
+			return name, nil
+		}
+	}
+	return "", fmt.Errorf("zip 中的文件名编码无法识别：%q（请用支持 UTF-8 文件名的工具重新打包）", f.Name)
+}
 
 // EntryCount 从目录结束记录读出条目总数，在 zip.NewReader 把整个中央目录读进内存之前拒绝条目数异常的包。
 // 读不出来时返回 false，由 zip.NewReader 报告格式错误。解析方式与 archive/zip 一致。

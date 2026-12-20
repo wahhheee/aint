@@ -22,17 +22,20 @@ type Document struct {
 	Value  string
 	Input  io.Reader
 	Output io.Writer
+	Folder string // 仅限 Windows 原生目录选择器，不能从页面的 Value 取路径。
 }
 
 type preview struct {
 	Token   string           `json:"token"`
 	Summary transfer.Summary `json:"summary"`
+	Legacy  bool             `json:"legacy,omitzero"`
 }
 
 func (n *Native) stagingPath() string { return filepath.Join(n.Dirs.Tmp, "pending.aint.zip") }
 
 func (n *Native) clearStaging() {
 	_ = os.Remove(n.stagingPath())
+	_ = os.RemoveAll(n.stagingPath() + ".legacy")
 	// 系统在复制过程中终止进程时，WriteAtomic 的清理回调可能没有执行。
 	files, _ := os.ReadDir(n.Dirs.Tmp)
 	for _, file := range files {
@@ -132,12 +135,24 @@ func (n *Native) Document(ctx context.Context, d Document) (string, error) {
 			return "", err
 		}
 		defer f.Close()
-		return n.preview(ctx, f)
+		return n.preview(ctx, f, "")
+	case "previewFolder":
+		if n.Sandboxed() || !filepath.IsAbs(d.Folder) {
+			return "", errors.New("请使用系统文件夹选择器")
+		}
+		lock, err := n.checkSource(d.Folder)
+		if err != nil {
+			return "", err
+		}
+		if lock != nil {
+			defer func() { _ = lock.Close() }()
+		}
+		return n.preview(ctx, nil, d.Folder)
 	case "preview":
 		if d.Input == nil {
 			return "", errors.New("未选择数据包")
 		}
-		return n.preview(ctx, d.Input)
+		return n.preview(ctx, d.Input, "")
 	case "restore":
 		// 确认号只使用一次，包括当前存在生成任务、无法取得独占访问权的情况。
 		defer n.clearStaging()
@@ -160,27 +175,53 @@ func (n *Native) Document(ctx context.Context, d Document) (string, error) {
 }
 
 // preview 在应用私有目录固定选中的内容，确认时不重新打开可能变化的系统文档。
-func (n *Native) preview(ctx context.Context, src io.Reader) (string, error) {
+func (n *Native) preview(ctx context.Context, src io.Reader, folder string) (string, error) {
 	n.clearStaging()
 	path := n.stagingPath()
-	err := fsx.WriteAtomic(path, fsx.PrivateFilePerm, func(w io.Writer) error {
-		size, err := io.Copy(w, io.LimitReader(src, transfer.MaxFileSize+1))
+	if src != nil {
+		err := fsx.WriteAtomic(path, fsx.PrivateFilePerm, func(w io.Writer) error {
+			size, err := io.Copy(w, io.LimitReader(src, transfer.MaxFileSize+1))
+			if err != nil {
+				return err
+			}
+			if size > transfer.MaxFileSize {
+				return errors.New("数据包过大")
+			}
+			return ctx.Err()
+		})
 		if err != nil {
-			return err
+			return "", err
 		}
-		if size > transfer.MaxFileSize {
-			return errors.New("数据包过大")
-		}
-		return ctx.Err()
-	})
-	if err != nil {
-		return "", err
 	}
-	s, err := transfer.Inspect(path)
+	s, legacy, err := transfer.PrepareImport(ctx, path, folder)
 	if err != nil {
 		n.clearStaging()
 		return "", err
 	}
 	n.pending = ids.New()
-	return string(jsonx.MustMarshal(preview{Token: n.pending, Summary: s})), nil
+	return string(jsonx.MustMarshal(preview{Token: n.pending, Summary: s, Legacy: legacy})), nil
+}
+
+// 只尝试锁定已存在的锁文件。老版本可能没有锁文件，不能为此修改所选目录。
+func (n *Native) checkSource(folder string) (*os.File, error) {
+	current, err := os.Stat(n.Dirs.DB)
+	if err != nil {
+		return nil, err
+	}
+	other, err := os.Stat(filepath.Join(folder, "aint.db"))
+	if err == nil && os.SameFile(current, other) {
+		return nil, errors.New("这是当前正在使用的数据目录，请选择另一份旧版 aint-data")
+	}
+	f, err := os.Open(filepath.Join(folder, ".aint.lock"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := lockFile(f); err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	return f, nil
 }

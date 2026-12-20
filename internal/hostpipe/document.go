@@ -39,6 +39,8 @@ func (p *pipe) document(ctx context.Context, h header, input *io.PipeReader) (st
 	switch h.Action {
 	case "folder":
 		return "ok", nil
+	case "previewFolder":
+		d.Folder = h.File
 	case "openData":
 		return p.core.Dirs.Root, nil
 	case "openLogs":

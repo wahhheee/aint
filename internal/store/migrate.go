@@ -27,6 +27,12 @@ type migration struct {
 	sql     string
 }
 
+const createMigrations = `CREATE TABLE IF NOT EXISTS schema_migrations (
+		version    INTEGER PRIMARY KEY,
+		name       TEXT NOT NULL,
+		applied_at INTEGER NOT NULL
+	)`
+
 // Migrate 把数据库结构升级到当前程序所需的版本。
 //
 //   - 新库：直接执行全部脚本；
@@ -35,15 +41,15 @@ type migration struct {
 //
 // 新增迁移在 migrations/ 下追加 NNNN_说明.sql，编号连续。预览版发布过的脚本保留原样（D-43）。
 func (db *DB) Migrate(ctx context.Context, backupDir string) error {
+	return db.migrate(ctx, backupDir, true)
+}
+
+func (db *DB) migrate(ctx context.Context, backupDir string, backup bool) error {
 	all, err := loadMigrations()
 	if err != nil {
 		return err
 	}
-	if _, err := db.write.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
-		version    INTEGER PRIMARY KEY,
-		name       TEXT NOT NULL,
-		applied_at INTEGER NOT NULL
-	)`); err != nil {
+	if _, err := db.write.ExecContext(ctx, createMigrations); err != nil {
 		return fmt.Errorf("创建迁移记录表失败: %w", err)
 	}
 
@@ -60,7 +66,7 @@ func (db *DB) Migrate(ctx context.Context, backupDir string) error {
 	if len(pending) == 0 {
 		return nil
 	}
-	if current > 0 {
+	if current > 0 && backup {
 		if err := db.backup(ctx, backupDir, current); err != nil {
 			return fmt.Errorf("迁移前备份失败（为安全起见已停止迁移）: %w", err)
 		}
