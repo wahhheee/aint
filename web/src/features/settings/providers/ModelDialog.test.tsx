@@ -64,7 +64,7 @@ const preset: ModelPreset = {
 }
 
 describe('模型预设', () => {
-  it('能力应用到表单，保存时保留名称与中转站报价', () => {
+  it('能力应用到表单，保存时保留名称与第三方供应商报价', () => {
     mocks.preset = preset
     render(<ModelDialog model={model} onOpenChange={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: '应用预设能力参数' }))

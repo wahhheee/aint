@@ -15,7 +15,7 @@ import (
 )
 
 // 夹具来自真实调用：同一个"先说一句话，再同时查询两地天气"的请求，
-// 分别经中转站调用 claude-sonnet-5-5 与 DeepSeek 的 Anthropic 兼容接口。
+// 分别经三方供应商调用 claude-sonnet-5-5 与 DeepSeek 的 Anthropic 兼容接口。
 
 func serve(t *testing.T, fixture string, check func(r *http.Request, body []byte)) *Provider {
 	t.Helper()

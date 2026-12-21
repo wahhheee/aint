@@ -65,7 +65,7 @@ func (m *Manager) calibrate(modelID string, raw, actual int) {
 		return
 	}
 	ratio := float64(actual) / float64(raw)
-	if ratio < 0.2 || ratio > 5 { // 用量口径异常（如中转站不报缓存部分）时不参与校准
+	if ratio < 0.2 || ratio > 5 { // 用量口径异常（如第三方供应商不报缓存部分）时不参与校准
 		return
 	}
 	m.cal.mu.Lock()

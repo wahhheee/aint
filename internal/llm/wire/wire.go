@@ -3,7 +3,7 @@
 // 职责：
 //   - Endpoint：拼接地址、加鉴权与额外请求头、发请求；非 2xx 统一转为 *llm.APIError
 //     （状态码 → 错误种类、Retry-After、从各家错误 JSON 中取出 message）；
-//   - SSE：逐个读取 Server-Sent Events（event / data），容忍中转站在 JSON 后补空格、注释行等；
+//   - SSE：逐个读取 Server-Sent Events（event / data），容忍第三方供应商在 JSON 后补空格、注释行等；
 //   - 原始报文追踪（--trace-llm）：请求体与原样响应字节写到追踪目录，鉴权头脱敏。
 //     这些文件也是录制回放测试的夹具来源。
 //
@@ -216,7 +216,7 @@ func (e *Endpoint) statusError(resp *http.Response, body []byte) error {
 
 // ErrorMessage 从各家错误 JSON 中取出错误信息与类型 / 错误码：
 // Anthropic {"type":"error","error":{"type","message"}}；OpenAI {"error":{"message","type","code"}}；
-// Gemini {"error":{"code","message","status"}}；中转站常见 {"message"} 或 {"error":"…"}。
+// Gemini {"error":{"code","message","status"}}；三方供应商常见 {"message"} 或 {"error":"…"}。
 func ErrorMessage(body []byte) (msg, code string) {
 	var v struct {
 		Error   jsonx.Value `json:"error"`

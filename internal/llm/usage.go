@@ -50,7 +50,7 @@ func (p *Price) CurrencyOrDefault() string {
 	return p.Currency
 }
 
-// Scaled 返回乘以倍率后的价格（中转站的分组倍率，D-48）。倍率 ≤ 0 或为 1 时原样返回。
+// Scaled 返回乘以倍率后的价格（供应商的分组倍率，D-48）。倍率 ≤ 0 或为 1 时原样返回。
 func (p *Price) Scaled(multiplier float64) *Price {
 	if p == nil || multiplier <= 0 || multiplier == 1 {
 		return p

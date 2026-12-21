@@ -1,6 +1,6 @@
 /**
  * 模型设置：窗口、输出上限、能力、推理与缓存方式、价格。
- * 已知模型添加时已按内置预设填好；这里给需要修正的人用（如中转站的价格、能力差异）。
+ * 已知模型添加时已按内置预设填好；这里给需要修正的人用（如第三方供应商的价格、能力差异）。
  */
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'

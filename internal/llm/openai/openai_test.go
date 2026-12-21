@@ -15,7 +15,7 @@ import (
 )
 
 // 夹具来自真实调用："先说一句话，再同时查询两地天气"，
-// 分别经中转站调用 gpt-6.1-sol 与 DeepSeek 的 Responses 兼容接口。
+// 分别经三方供应商调用 gpt-6.1-sol 与 DeepSeek 的 Responses 兼容接口。
 
 func serve(t *testing.T, fixture string, check func(r *http.Request, body []byte)) *Provider {
 	t.Helper()

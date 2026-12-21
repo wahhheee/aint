@@ -621,7 +621,7 @@ export interface ProviderView {
   base_url: string
   headers?: Record<string, string>
   key_masked: string
-  /** 价格倍率（中转站分组倍率，D-48）：实际费用 = 模型单价 × 倍率 */
+  /** 价格倍率（供应商分组倍率，D-48）：实际费用 = 模型单价 × 倍率 */
   price_multiplier: number
   /** 最近一次连接测试的结果；为空表示没测试过 */
   test_ok?: boolean

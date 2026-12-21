@@ -46,7 +46,7 @@ func TestProviderCRUD(t *testing.T) {
 		t.Fatal("额外请求头里放密钥应被拒绝")
 	}
 
-	p, err := s.Create(ctx, ProviderInput{Name: "我的中转站", Protocol: llm.ProtocolGemini, APIKey: "sk-secret-value-1234", PriceMultiplier: 2})
+	p, err := s.Create(ctx, ProviderInput{Name: "我的供应商", Protocol: llm.ProtocolGemini, APIKey: "sk-secret-value-1234", PriceMultiplier: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
